@@ -17,10 +17,11 @@
   }
 }
 
-/* Con un diseño de perfil activo, la hoja se pinta en el contenedor del perfil (debajo de la
-   barra superior, del riel y del aviso de cuenta): el diseño llena ese espacio completo y no
-   un cuadro, sin dejar franjas del tema. La marca `data-diseno` la pone DisenoService. */
-:host-context([data-diseno]) .shell {
+/* En la vista de perfil la hoja se pinta en el contenedor del perfil (debajo de la barra
+   superior, del riel y del aviso de cuenta): el diseño llena ese espacio completo y no un
+   cuadro, sin dejar franjas del tema. Solo en el perfil: `data-diseno` ahora está activo en
+   toda la app (para los colores), así que no debe quitar el fondo a las demás vistas. */
+:host-context([data-vista-perfil]) .shell {
   background-image: none;
 }
 
@@ -82,8 +83,7 @@
 
   /* En la vista de perfil no se recorta el ancho ni se añade padding lateral: eso era el
      marco que rodeaba la tarjeta. Va DESPUÉS de la regla de 900px para ganarle. */
-  :host-context([data-vista-perfil]) .shell__main,
-  :host-context([data-diseno]) .shell__main {
+  :host-context([data-vista-perfil]) .shell__main {
     width: 100%;
     max-width: none;
     margin: 0;
@@ -100,8 +100,7 @@
 
   /* En la vista de perfil, esta regla volvía a encerrar la hoja en 1000px centrados: era la
      franja gris de los lados en monitores anchos. Va después para ganarle. */
-  :host-context([data-vista-perfil]) .shell__main,
-  :host-context([data-diseno]) .shell__main {
+  :host-context([data-vista-perfil]) .shell__main {
     width: 100%;
     max-width: none;
     margin: 0;
@@ -119,8 +118,7 @@
    hueco: sin ancho máximo ni padding. Antes quedaba en 900–1000px centrados, y ese sobra era
    el marco del tema que se veía alrededor de la tarjeta. También se descuenta la tab-bar de
    abajo, que si no dejaba una banda bajo el contenido en pantallas estrechas. */
-:host-context([data-vista-perfil]) .shell__main,
-:host-context([data-diseno]) .shell__main {
+:host-context([data-vista-perfil]) .shell__main {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -134,9 +132,10 @@
   min-height: 0;
 }
 
-/* Con diseño, la hoja del layout no pinta fondo: así no asoma ninguna franja del tema
-   alrededor del diseño (ni a los lados, ni abajo, ni bajo el riel). */
-:host-context([data-diseno]) .shell__body {
+/* En la vista de perfil la hoja del layout no pinta fondo: así no asoma ninguna franja del
+   tema alrededor del diseño. Solo el perfil: en las demás vistas el diseño está activo para
+   los colores, y no debe tocarles el fondo ni el alto. */
+:host-context([data-vista-perfil]) .shell__body {
   background: transparent;
 }
 
@@ -150,8 +149,7 @@
 }
 
 
-:host-context([data-vista-perfil]) .shell__main > *,
-:host-context([data-diseno]) .shell__main > * {
+:host-context([data-vista-perfil]) .shell__main > * {
   flex: 1 1 auto;
   /* El alto justo bajo la barra superior y por encima de la tab-bar (si la hay): ni un
      píxel de más ni de menos, para que no quede banda del tema al pie. */
@@ -159,8 +157,7 @@
 }
 
 /* El pie no se pinta sobre el perfil: tapaba el fondo con una franja del tema. */
-:host-context([data-vista-perfil]) .shell__footer,
-:host-context([data-diseno]) .shell__footer {
+:host-context([data-vista-perfil]) .shell__footer {
   display: none;
 }
 

@@ -176,26 +176,9 @@ select:focus-visible {
 /* Un perfil con diseño manda sobre el tema: la app no pinta ni el modo oscuro ni el claro
    encima del diseño (antes se mezclaban los colores y quedaban letras sin contraste).
    Mientras `data-diseno` esté en <html>, las reglas del tema se rinden. */
-:root[data-diseno] {
-  color-scheme: light;
-
-  --bg-main: var(--base-main);
-  --bg-dark: var(--base-main);
-  --bg-elevated: var(--base-elevated);
-  --bg-card: var(--base-card);
-  --bg-sidebar: var(--base-sidebar);
-  --bg-input: var(--base-input);
-  --bg-hover: var(--base-hover);
-  --bg-border: var(--base-border);
-  --border-soft: var(--base-border);
-  --bg-navbar: rgba(255, 255, 255, 0.92);
-  --bg-navbar-scrolled: #ffffff;
-
-  --text-primary: #161a1f;
-  --text-secondary: #5a646f;
-  --text-muted: #5a646f;
-  --text-faint: #666f7a;
-}
+/* Con un diseño activo el tema NO se rinde: las superficies y las letras siguen saliendo de
+   `:root` (oscuro) y `:root[data-tema='claro']` (claro), para que las letras sean legibles en
+   ambos modos. El color del usuario manda por encima gracias a `:root[data-diseno][data-tema]`. */
 
 :root[data-diseno] select {
   color-scheme: light;

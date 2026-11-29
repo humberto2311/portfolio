@@ -358,12 +358,32 @@ export class DisenoService {
 
     if (!diseno.activo) {
       this.escribir(HOJA_PROPIA, null);
+      // Sin diseño propio no hay color que mostrar: se retira la marca de <html>.
+      this.ponerMarca(false);
       return;
     }
 
+    // El diseño está activo: la marca va en <html> SIEMPRE, no solo dentro del perfil. Antes
+    // se ponía únicamente al entrar al perfil, así que fuera de él (logo del riel, mensajes,
+    // feed, proyectos) el bloque de variables no matcheaba y el tema pintaba su azul.
+    this.ponerMarca(true, true);
+
     const css = await this.compilar(diseno.css);
 
-    this.escribir(HOJA_PROPIA, this.hojaDelDiseno(diseno, CLASE_VISITA, css));
+    // Las variables (acento, secundario y superficies) van a `:root[data-diseno][data-tema]`
+    // para que alcancen TODAS las vistas: logo, feed, proyectos, mensajes. El `[data-tema]`
+    // sube la especificidad a (0,3,0) y así gana al tema de la app, que define `--accent` en
+    // `:root[data-tema='claro']`/`[data-tema='oscuro']` con (0,2,0): sin él, el azul del tema
+    // tapaba el color del usuario en claro y en oscuro. El CSS libre del usuario sigue
+    // encerrado en `.diseno-visita` para que no desmonte las demás pantallas.
+    this.escribir(HOJA_PROPIA, [
+      // Un bloque por modo: cada uno lleva las superficies y las letras de SU tema. Antes
+      // había uno solo con `claro=false, soloClaro=true`, que escribía letras de modo oscuro
+      // sobre superficies claras (títulos casi invisibles en claro) y no distinguía el modo.
+      this.bloque(diseno, `:root[${ATRIBUTO_DISENO}][data-tema='claro']`, true, false),
+      this.bloque(diseno, `:root[${ATRIBUTO_DISENO}][data-tema='oscuro']`, false, false),
+      this.hojaDelDiseno(diseno, CLASE_VISITA, css),
+    ].join('\n'));
   }
 
   /**
@@ -627,7 +647,10 @@ export class DisenoService {
       return;
     }
 
-    const marca = this.esPropio() ? 'si' : MARCA_DISENO_VISITA;
+    // Si el dueño de la sesión tiene diseño activo, la marca se queda en 'si' aunque se esté
+    // mirando el perfil de otra persona: su color debe seguir mandando en el resto de la app.
+    // El diseño del visitado se aplica con su propia clase (`.diseno-visita`), no con la marca.
+    const marca = this.esPropio() || this.propio()?.activo ? 'si' : MARCA_DISENO_VISITA;
 
     if (raiz.getAttribute(ATRIBUTO_DISENO) !== marca) {
       raiz.setAttribute(ATRIBUTO_DISENO, marca);
@@ -644,25 +667,13 @@ export class DisenoService {
   }
 
   private temaNeutro(): string {
+    // El tema claro/oscuro sigue vivo: aquí NO se fijan superficies (`--base-*`) ni letras
+    // (`--text-*`), porque eran justo lo que apagaba el modo oscuro y dejaba las letras
+    // grises sobre el diseño. Solo se declara `color-scheme` para que los controles nativos
+    // (select, barras de desplazamiento) acompañen al modo activo.
     return [
-      `:root[${ATRIBUTO_DISENO}] {`,
-      '  color-scheme: light;',
-      '  --base-main: #f5f6f8; --base-elevated: #eef0f4; --base-card: #ffffff;',
-      '  --base-sidebar: #eef0f4; --base-input: #ffffff; --base-hover: #e7eaef;',
-      '  --base-border: #d9dee5;',
-      '  --base-claro-main: #f5f6f8; --base-claro-elevated: #eef0f4; --base-claro-card: #ffffff;',
-      '  --base-claro-sidebar: #eef0f4; --base-claro-input: #ffffff; --base-claro-hover: #e7eaef;',
-      '  --text-primary: #161a1f; --text-secondary: #5a646f; --text-muted: #5a646f;',
-      '  --text-faint: #666f7a;',
-      '  --bg-navbar: rgba(255, 255, 255, 0.92); --bg-navbar-scrolled: #ffffff;',
-      '}',
-      `:root[${ATRIBUTO_DISENO}][data-tema='claro'] {`,
-      '  --base-main: #f5f6f8; --base-elevated: #eef0f4; --base-card: #ffffff;',
-      '  --base-sidebar: #eef0f4; --base-input: #ffffff; --base-hover: #e7eaef;',
-      '  --base-border: #d9dee5;',
-      '  --text-primary: #161a1f; --text-secondary: #5a646f; --text-muted: #5a646f;',
-      '  --text-faint: #666f7a;',
-      '}',
+      `:root[${ATRIBUTO_DISENO}] { color-scheme: light; }`,
+      `:root[${ATRIBUTO_DISENO}][data-tema='oscuro'] { color-scheme: dark; }`,
     ].join('\n');
   }
 

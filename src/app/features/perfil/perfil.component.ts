@@ -201,7 +201,8 @@ export class PerfilComponent implements OnInit, OnDestroy {
     this.diseno.ponerVistaPerfil(false);
     this.disenoAplicado.set(false);
     this.diseno.limpiarAjeno();
-    this.diseno.ponerMarca(false);
+    // No se retira la marca del diseño: el color del usuario debe seguir viéndose en el
+    // logo, el feed, los mensajes y los proyectos. Solo se quita el fondo de la vista.
   }
 
   cambiarSeccion(tab: TabId): void {

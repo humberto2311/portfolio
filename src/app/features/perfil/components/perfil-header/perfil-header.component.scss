@@ -175,7 +175,9 @@
   padding: 0 20px 20px;
   position: relative;
   z-index: 1;
-  container-type: inline-size;
+  /* Sin `container-type`: el header medía SU propio ancho y se reorganizaba según la tarjeta,
+     así que el perfil propio y el visitado se veían distintos. Las media queries miden la
+     ventana, que es la misma para los dos. */
 }
 
 .header-row {
@@ -459,11 +461,13 @@
   @include acciones-en-cuadricula;
 }
 
-@container (max-width: 560px) {
+/* Equivalentes en media queries de los antiguos `@container`: la tarjeta mide 1100px como
+   máximo, así que 560px de tarjeta son ~940px de ventana y 430px son ~800px. */
+@media (max-width: 940px) {
   @include cabecera-vertical;
 }
 
-@container (max-width: 430px) {
+@media (max-width: 800px) {
   @include acciones-en-cuadricula;
 }
 

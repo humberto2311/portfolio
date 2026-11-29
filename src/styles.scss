@@ -109,7 +109,7 @@
   --success: #1a7f37;
 }
 
-.diseno-visita {
+.diseno-propio {
   background-image: var(--fondo-imagen);
   background-size: cover;
   background-position: center top;
@@ -184,49 +184,56 @@ select:focus-visible {
   color-scheme: light;
 }
 
-/* El diseño cubre toda la hoja del perfil y no un cuadro: el fondo del diseño (imagen o
-   color) llena todo el espacio entre el riel, la barra superior y el borde de abajo, y la
-   tarjeta va centrada encima. La hoja del layout deja de pintar su propio fondo. */
-:root[data-diseno] .perfil-container {
+/* ---------- Geometría del perfil ----------
+   La CAJA del perfil NO depende del diseño: se ve igual en todos los perfiles, con diseño
+   guardado o sin él, propio o visitado. Antes estas reglas colgaban de `data-diseno`, que solo
+   existe si el dueño tiene diseño activo, y por eso unos perfiles salían a sangre y otros con
+   márgenes. Solo el COLOR depende del diseño (bloque de abajo). */
+:root[data-vista-perfil] .perfil-container {
   max-width: none;
   margin: 0;
   padding: 0;
   border-radius: 0;
   min-height: calc(100dvh - var(--layout-alto-barra, 60px) - var(--layout-alto-tabbar, 0px));
-  /* El fondo del diseño llega hasta el último píxel del hueco, aunque la tarjeta sea más
-     corta que la pantalla. Sin `attachment: fixed`: esa regla se recortaba al propio
-     contenedor y dejaba ver el fondo del tema por los bordes. */
-  background-color: var(--bg-main);
-  background-image: var(--fondo-imagen);
-  background-size: cover;
-  background-position: center;
 }
 
-/* Sin aire extra a los lados: el diseño propio llega hasta el hueco del riel flotante, que ya
-   deja su margen. Así no queda ninguna franja del tema alrededor. */
-:root[data-diseno] .shell__main {
+/* Sin aire extra a los lados: el fondo llega hasta el hueco del riel flotante, que ya deja su
+   margen. Así no queda ninguna franja del tema alrededor. */
+:root[data-vista-perfil] .shell__main {
   padding-left: 0;
   padding-right: 0;
 }
 
-/* El aire arriba y abajo va dentro de la columna centrada (`.perfil-centro`), no en el
-   contenedor: así el fondo del diseño sigue llegando a los bordes. */
-:root[data-diseno] .perfil-centro {
+:root[data-vista-perfil] .perfil-centro {
   padding-top: 1rem;
   padding-bottom: 3rem;
 }
 
-@media (max-width: 768px) {
-  :root[data-diseno] .perfil-container {
-    padding: 0;
-    min-height: calc(100dvh - var(--layout-alto-barra, 60px) - var(--layout-alto-tabbar, 0px));
-  }
+/* ---------- Color del perfil ----------
+   Lo único que aporta el diseño del dueño: fondo y color. Nunca ancho, alto ni márgenes, así
+   que un diseño personalizado no puede romper la responsividad de la vista. */
+:root[data-vista-perfil] .perfil-container {
+  background-color: var(--bg-main);
+  background-image: var(--fondo-imagen);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
 
-  :root[data-diseno] .perfil-centro {
+@media (max-width: 768px) {
+  :root[data-vista-perfil] .perfil-centro {
     padding-top: 0.75rem;
     padding-bottom: 2.5rem;
     padding-left: 0.85rem;
     padding-right: 0.85rem;
+  }
+}
+
+@media (max-width: 430px) {
+  :root[data-vista-perfil] .perfil-centro {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+    padding-bottom: 2rem;
   }
 }
 

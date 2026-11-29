@@ -1,4 +1,6 @@
-<div class="perfil-container" [class.diseno-visita]="disenoAplicado()">
+<div class="perfil-container"
+     [class.diseno-propio]="esMiPerfil && disenoAplicado()"
+     [class.diseno-visita]="!esMiPerfil && disenoAplicado()">
   @if (cargando()) {
     <div class="loader">
       <span class="spinner"></span>

@@ -62,6 +62,8 @@ const HOJA_PROPIA = 'diseno-propio';
 const HOJA_AJENA = 'diseno-ajeno';
 const HOJA_PREVIA = 'diseno-previa-tarjeta';
 export const CLASE_VISITA = 'diseno-visita';
+/** El perfil del dueño de la sesión: su diseño NO debe caer en los perfiles ajenos. */
+export const CLASE_PROPIA = 'diseno-propio';
 export const CLASE_PREVIA = 'diseno-previa';
 
 /**
@@ -114,50 +116,28 @@ const MEDIDAS = /(^|[{;])\s*(width|height|min-width|min-height|max-width|max-hei
  * sea el que decide el sitio del avatar y el solapamiento con la portada.
  */
 const NEUTRALIZADO = `
-html[${ATRIBUTO_DISENO}] .perfil-container .header-card,
-html[${ATRIBUTO_DISENO}] .perfil-container .cover-banner {
+/* Solo en la vista de perfil: estas reglas existen para que el CSS libre del usuario no
+   desmonte la tarjeta. NO tocan align-items, align-self ni el tamaño del avatar: eso es
+   justo lo que la responsividad necesita cambiar en cada breakpoint. */
+html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .header-card,
+html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .cover-banner {
   clip-path: none !important;
 }
-html[${ATRIBUTO_DISENO}] .perfil-container .header-card {
+html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .header-card {
   margin-top: 0 !important;
 }
-html[${ATRIBUTO_DISENO}] .perfil-container .header-row {
+html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .header-row {
   margin-top: -55px !important;
-  align-items: flex-end !important;
 }
-html[${ATRIBUTO_DISENO}] .perfil-container .avatar-block {
-  align-self: flex-start !important;
-  align-items: flex-start !important;
-  width: fit-content !important;
-}
-html[${ATRIBUTO_DISENO}] .perfil-container .avatar-block app-notas-usuario {
-  width: 100% !important;
-  max-width: 128px !important;
-  margin: 0 auto 4px !important;
-  text-align: center !important;
-}
-/* El avatar y el anillo van en el mismo sitio que sin diseño: el círculo no se mueve. */
-html[${ATRIBUTO_DISENO}] .perfil-container .avatar-eleccion {
-  display: block !important;
+html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .avatar-eleccion {
   position: relative !important;
-  width: fit-content !important;
   margin: 0 !important;
-  align-self: flex-start !important;
 }
-html[${ATRIBUTO_DISENO}] .perfil-container .avatar-estado {
-  display: block !important;
-  padding: 0 !important;
-  background: none !important;
-  border-radius: 0 !important;
-}
-html[${ATRIBUTO_DISENO}] .perfil-container .avatar-wrapper {
-  width: 128px !important;
-  height: 128px !important;
-  box-sizing: content-box !important;
-  margin: 0 !important;
+html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .avatar-wrapper {
   position: relative !important;
+  margin: 0 !important;
 }
-html[${ATRIBUTO_DISENO}] .perfil-container .avatar-wrapper .profile-img {
+html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .avatar-wrapper .profile-img {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
@@ -382,7 +362,7 @@ export class DisenoService {
       // sobre superficies claras (títulos casi invisibles en claro) y no distinguía el modo.
       this.bloque(diseno, `:root[${ATRIBUTO_DISENO}][data-tema='claro']`, true, false),
       this.bloque(diseno, `:root[${ATRIBUTO_DISENO}][data-tema='oscuro']`, false, false),
-      this.hojaDelDiseno(diseno, CLASE_VISITA, css),
+      this.hojaDelDiseno(diseno, CLASE_PROPIA, css),
     ].join('\n'));
   }
 

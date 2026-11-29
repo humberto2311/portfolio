@@ -3,7 +3,7 @@
 // Al visitar el perfil de otro, el diseño de esa persona trae `--fondo-imagen`.
 // Se pinta en el contenedor para que se vea detrás de toda la página y no solo
 // en la franja de la portada.
-.perfil-container.diseno-visita {
+.perfil-container.diseno-propio {
   background-color: transparent;
   background-image: var(--fondo-imagen, none);
   background-size: cover;
@@ -12,7 +12,7 @@
 }
 
 @media (max-width: 1023.98px) {
-  .perfil-container.diseno-visita {
+  .perfil-container.diseno-propio {
     background-attachment: scroll;
   }
 }
@@ -42,15 +42,17 @@
 
 /* Con diseño (propio o visitado) el fondo lo pone `styles.scss` con las variables del
    diseño: aquí no se pinta nada para que no se mezclen dos fondos. */
-.perfil-container.diseno-visita {
+.perfil-container.diseno-propio {
   background-color: transparent;
 }
 
 /* La tarjeta se centra DENTRO del contenedor: el fondo sigue cubriendo el 100% y en
    pantallas muy anchas el texto no se estira de lado a lado. */
 .perfil-centro {
+  /* La tarjeta vuelve a su cajita acotada y centrada, igual en el perfil propio y en el
+     visitado: es la medida que fija el ancho y el alto de los componentes internos. */
   width: 100%;
-  max-width: 1100px;
+  max-width: var(--perfil-ancho-lectura, 1100px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;

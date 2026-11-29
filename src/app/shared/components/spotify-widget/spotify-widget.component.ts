@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, interval, of, startWith, switchMap } from 'rxjs';
+import { catchError, filter, interval, of, startWith, switchMap } from 'rxjs';
 import { PistaSpotify } from '../../../core/models/spotify.model';
 import { ErrorSpotify, SpotifyService } from '../../../core/services/spotify.service';
 
@@ -175,10 +175,22 @@ export class SpotifyWidgetComponent implements OnInit {
 
   private consultarEstado(): void {
     let avisado = false;
+    // El primer sondeo siempre se hace (es el que descubre si hay cuenta). Los siguientes
+    // solo si hay cuenta conectada: sin ella el backend responde 428 en cada vuelta y el
+    // navegador apunta una petición fallida cada 6 segundos sin que sirva de nada.
+    let primero = true;
 
     interval(this.SEGUNDOS_ESTADO * 1000)
       .pipe(
         startWith(0),
+        filter(() => {
+          if (primero) {
+            primero = false;
+            return true;
+          }
+
+          return this.conectado();
+        }),
         switchMap(() => this.spotify.getEstadoActual().pipe(
           catchError((fallo) => {
             // Sin cuenta conectada el backend responde 428 en cada sondeo. Eso no es
@@ -213,9 +225,21 @@ export class SpotifyWidgetComponent implements OnInit {
     const usuario = this.username;
     if (!usuario) return;
 
+    // Igual que el propio: el primer sondeo descubre si hay cuenta, los siguientes solo
+    // se hacen mientras haya algo que mostrar.
+    let primero = true;
+
     interval(this.SEGUNDOS_ESTADO * 1000)
       .pipe(
         startWith(0),
+        filter(() => {
+          if (primero) {
+            primero = false;
+            return true;
+          }
+
+          return this.conectado() || !!this.pista();
+        }),
         switchMap(() => this.spotify.getEstadoPublico(usuario).pipe(catchError(() => of(null)))),
         takeUntilDestroyed(this.destroyRef)
       )

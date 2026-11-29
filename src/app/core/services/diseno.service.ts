@@ -98,17 +98,19 @@ export const MARCA_DISENO_VISITA = 'visita';
  */
 export const ATRIBUTO_VISTA_PERFIL = 'data-vista-perfil';
 
-/** Lo que un diseño propio necesita para que se vea igual con el tema claro y el oscuro. */
-const NEUTROS = '--text-secondary: #5a646f; --text-muted: #5a646f; --text-faint: #666f7a;'
-  + ' --warning: #8a5a12; --danger: #b42318; --success: #157347;'
-  + ' --bg-navbar: rgba(255, 255, 255, 0.92); --bg-navbar-scrolled: #ffffff;'
-  + ' color-scheme: light;';
-
 /**
  * Propiedades que se le quitan a las reglas de un diseño. Ojo: aquí no están `position`,
  * `margin`, `padding`, `font-size` ni `top/left` — quitarlas rompía el diseño del perfil
  * (el avatar dejaba de apoyarse centrado sobre la portada y los botones perdían su sitio).
  */
+/**
+ * Propiedades del CSS del usuario que el sistema NO acepta: el fondo, las superficies y los
+ * colores de texto los decide el tema claro/oscuro de la app. El diseno del usuario manda en
+ * FORMA (radios, figuras, sombras, animaciones, tipografia), nunca en color de fondo ni de
+ * letra: asi un diseno no puede dejar letras invisibles en uno de los dos modos.
+ */
+const COLORES = /(^|[{;])\s*(background|background-color|background-image|background-blend-mode|color|caret-color|accent-color|--bg-[a-z-]*|--text-[a-z-]*|--base-[a-z-]*|--fondo-imagen)\s*:[^;}]*;?/gi;
+
 const MEDIDAS = /(^|[{;])\s*(width|height|min-width|min-height|max-width|max-height|aspect-ratio|inset)\s*:[^;}]*;?/gi;
 
 /**
@@ -119,11 +121,21 @@ const NEUTRALIZADO = `
 /* Solo en la vista de perfil: estas reglas existen para que el CSS libre del usuario no
    desmonte la tarjeta. NO tocan align-items, align-self ni el tamaño del avatar: eso es
    justo lo que la responsividad necesita cambiar en cada breakpoint. */
-html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .header-card,
+/* Solo la tarjeta: recortarla esconde el menu de tres puntos. La PORTADA si puede llevar
+   clip-path: es lo que le da su forma (la V, la gota, el borde inclinado). Antes estaba
+   en esta lista y cualquier forma de portada se descartaba. */
+/* La portada sigue la curva de arriba de la tarjeta. Si el diseno le da 28px a la tarjeta y
+   la portada se queda con su radio base (15px), el borde de la tarjeta asoma en las dos
+   esquinas superiores y se ve un corte. Con inherit toma el radio del padre, sea cual sea. */
 html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .cover-banner {
-  clip-path: none !important;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
 }
 html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .header-card {
+  clip-path: none !important;
+  /* El margin-top negativo del diseno subia la tarjeta sobre la portada y tapaba su borde
+     inferior: se veia un corte recto encima de la tarjeta. El solapamiento ya lo da el
+     margin-top: -55px de .header-row (el avatar), no la tarjeta. */
   margin-top: 0 !important;
 }
 html[${ATRIBUTO_VISTA_PERFIL}] .perfil-container .header-row {
@@ -356,12 +368,11 @@ export class DisenoService {
     // `:root[data-tema='claro']`/`[data-tema='oscuro']` con (0,2,0): sin él, el azul del tema
     // tapaba el color del usuario en claro y en oscuro. El CSS libre del usuario sigue
     // encerrado en `.diseno-visita` para que no desmonte las demás pantallas.
+    // Solo el ACENTO va a `:root[data-diseno]` para alcanzar todas las vistas (logo, feed,
+    // proyectos, mensajes). Las superficies (`--bg-*`) y los textos (`--text-*`) NO se tocan:
+    // los decide el tema claro/oscuro de la app, tambien dentro del perfil.
     this.escribir(HOJA_PROPIA, [
-      // Un bloque por modo: cada uno lleva las superficies y las letras de SU tema. Antes
-      // había uno solo con `claro=false, soloClaro=true`, que escribía letras de modo oscuro
-      // sobre superficies claras (títulos casi invisibles en claro) y no distinguía el modo.
-      this.bloque(diseno, `:root[${ATRIBUTO_DISENO}][data-tema='claro']`, true, false),
-      this.bloque(diseno, `:root[${ATRIBUTO_DISENO}][data-tema='oscuro']`, false, false),
+      this.bloque(diseno, `:root[${ATRIBUTO_DISENO}]`, false),
       this.hojaDelDiseno(diseno, CLASE_PROPIA, css),
     ].join('\n'));
   }
@@ -373,14 +384,17 @@ export class DisenoService {
    * vista para no colarse en el perfil de otros.
    */
   private hojaDelDiseno(diseno: Diseno, alcance: string, css: string | null): string {
-    const variables = this.bloque(diseno, `.${alcance}`, false, true);
+    // El diseno manda en FORMA y en acento, nunca en superficies ni en textos: esos son del
+    // tema claro/oscuro. Asi el mismo diseno se ve bien en los dos modos sin duplicar reglas.
+    const variables = this.bloque(diseno, `:root[${ATRIBUTO_DISENO}] .${alcance}`, false);
 
     return [
       variables,
       this.velo(diseno, alcance),
       css ? this.escopar(css, alcance) : '',
-      `html[${ATRIBUTO_DISENO}] .perfil-container.${alcance},`
-        + ` html[${ATRIBUTO_DISENO}] .tarjeta-page.${alcance} {\n  ${NEUTROS}\n}`,
+      // Sin `NEUTROS`: fijaba `--text-secondary/muted/faint` en gris de modo claro en AMBOS
+      // modos (y `color-scheme: light`), y en oscuro las publicaciones quedaban grises sobre
+      // fondo oscuro. Los textos los calcula el bloque del alcance por contraste.
       NEUTRALIZADO,
     ]
       .filter(Boolean)
@@ -434,29 +448,9 @@ export class DisenoService {
       );
     }
 
-    // Las superficies se mezclan con la base clara cuando el diseño va sin tema: así el
-    // mismo diseño se ve igual con el modo claro y con el oscuro de la app.
-    if (secundario || diseno.fondoUrl || soloClaro) {
-      for (const [token, matiz, base] of SUPERFICIES) {
-        const raiz = soloClaro ? `--base-claro-${base}` : `--base-${base}`;
-        variables.push(
-          `${token}: ${secundario ? `color-mix(in srgb, ${secundario} ${matiz}%, var(${raiz}))` : `var(${raiz})`};`,
-        );
-      }
-    }
-
-    variables.push(`--fondo-imagen: ${this.urlFondo(diseno.fondoUrl)};`);
-
-    // El texto se recalcula con el tema que toca: sobre superficie clara tiene que
-    // ser oscuro, y al revés. Sin esto, el color del tema del visitante no pegaba
-    // con la superficie que impone el diseño del dueño.
-    variables.push(
-      claro
-        ? '--text-primary: color-mix(in srgb, #161a1f 88%, var(--accent));'
-          + ' --text-secondary: #5a646f; --text-muted: #5a646f; --text-faint: #666f7a;'
-        : '--text-primary: color-mix(in srgb, #e6e8ea 92%, var(--accent));'
-          + ' --text-secondary: #8b949e; --text-muted: #8b949e; --text-faint: #6e7681;',
-    );
+    // NO se escriben `--bg-*` (superficies), `--text-*` (letras) ni `--fondo-imagen`: los
+    // decide el tema claro/oscuro de la app, tambien dentro del perfil. El diseno del usuario
+    // solo aporta acento y bordes; las formas las pone su CSS (que el sistema filtra).
 
     return variables.length ? `${selector} {\n  ${variables.join('\n  ')}\n}` : '';
   }
@@ -591,6 +585,11 @@ export class DisenoService {
    * `border-left` en `border-`) y ese texto roto anulaba la regla siguiente, que era justo
    * la que dejaba el avatar centrado sobre la portada.
    */
+  /** Quita del CSS del usuario los colores de fondo y de texto: esos son del tema. */
+  private sinColores(texto: string): string {
+    return texto.replace(COLORES, '$1');
+  }
+
   private sinMedidas(texto: string): string {
     return texto.replace(MEDIDAS, '$1').replace(/\{\s*\}/g, '{}');
   }
@@ -606,7 +605,7 @@ export class DisenoService {
     const hoja = existente ?? this.documento.createElement('style');
 
     hoja.id = id;
-    hoja.textContent = this.sinMedidas(texto);
+    hoja.textContent = this.sinMedidas(this.sinColores(texto));
 
     if (!existente) {
       this.documento.head.appendChild(hoja);
@@ -655,6 +654,20 @@ export class DisenoService {
       `:root[${ATRIBUTO_DISENO}] { color-scheme: light; }`,
       `:root[${ATRIBUTO_DISENO}][data-tema='oscuro'] { color-scheme: dark; }`,
     ].join('\n');
+  }
+
+  /** `true` si el color es oscuro (luminancia baja). Decide el contraste del texto. */
+  private esOscuro(color: string): boolean {
+    const rgb = this.aRgb(color);
+
+    if (!rgb) return true;
+
+    const lineal = rgb.map((canal) => {
+      const v = canal / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    });
+
+    return 0.2126 * lineal[0] + 0.7152 * lineal[1] + 0.0722 * lineal[2] <= 0.4;
   }
 
   private textoSobre(color: string): string {

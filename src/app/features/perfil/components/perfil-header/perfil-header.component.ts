@@ -94,6 +94,13 @@ export class PerfilHeaderComponent implements OnChanges {
   }
 
   cargarRelacion(): void {
+    // /api/audiencia/** exige sesión: sin ella, la petición solo produce un 401. El
+    // visitante anónimo ve el perfil sin datos de relación (no hay nada que mostrar).
+    if (!this.authService.isAuthenticated()) {
+      this.relacion.set(null);
+      return;
+    }
+
     this.audienciaSvc.relacion(this.perfil.id).subscribe({
       next: (relacion) => this.relacion.set(relacion),
       error: () => this.relacion.set(null)

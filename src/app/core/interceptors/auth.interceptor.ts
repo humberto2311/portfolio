@@ -32,9 +32,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       return tokens.renovar().pipe(
         switchMap((sesion) => next(req.clone({ setHeaders: { Authorization: `Bearer ${sesion.token}` } }))),
         catchError((fallo) => {
-          // El refresh tampoco sirve: la sesión terminó, se vuelve al inicio.
+          // El refresh tampoco sirve: la sesión terminó.
           tokens.limpiar();
-          router.navigate(['/']);
+          // Solo se sale de la página si HABÍA sesión. Un visitante anónimo recibe 401 en
+          // las rutas autenticadas (audiencia, conexiones, spotify...) y no debe ser
+          // expulsado: eso sacaba al inicio desde /perfil/:username, que es un enlace
+          // público, aunque el perfil se hubiera cargado bien.
+          if (token) {
+            router.navigate(['/']);
+          }
           return throwError(() => fallo);
         })
       );

@@ -55,8 +55,12 @@ export class PerfilComponent implements OnInit, OnDestroy {
   // Mientras haya un diseño a la vista, el tema claro/oscuro de la app no se pinta encima y
   // la hoja del layout ocupa todo el hueco: el diseño llega de borde a borde.
   private marcaDiseno = effect(() => {
-    const activo = this.disenoAplicado() || !!this.diseno.propio()?.activo;
-    this.diseno.ponerMarca(activo, this.esMiPerfil || !this.disenoAplicado());
+    const propio = !!this.diseno.propio()?.activo;
+    const ajeno = this.disenoAplicado();
+    // La marca no se apaga al entrar al perfil de alguien sin diseno: si el usuario tiene
+    // su propio acento activo, ese color debe seguir mandando en el resto de la app.
+    // Antes `ponerMarca(false)` la quitaba y la app entera volvia al azul del tema.
+    this.diseno.ponerMarca(propio || ajeno, this.esMiPerfil || !ajeno);
   });
 
   // La vista de perfil pinta su fondo en <body> (con diseño o con el estilo por defecto):

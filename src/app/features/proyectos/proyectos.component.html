@@ -364,8 +364,8 @@
 
       <div class="comentario" *ngFor="let c of comentariosProyecto">
         <div class="comentario-autor">
-          <span class="comentario-iniciales">{{ c.author?.initials || '??' }}</span>
-          <strong>{{ c.author?.fullName || 'Usuario' }}</strong>
+          <span class="comentario-iniciales">{{ c.author.initials || '??' }}</span>
+          <strong>{{ c.author.fullName || 'Usuario' }}</strong>
           <small>{{ formatearFecha(c.createdAt) }}</small>
         </div>
         <p class="comentario-texto">{{ c.content }}</p>

@@ -152,7 +152,7 @@ export class EstadosCarruselComponent implements OnInit, OnDestroy {
     this.perfiles.cargarMiAvatar();
     // El perfil propio trae la nota; se lee de miPerfil para no pisar un perfil ajeno abierto.
     if (!this.perfilSvc.miPerfil()) {
-      this.perfilSvc.cargarMiPerfil().subscribe({ error: () => undefined });
+      this.perfilSvc.cargarPerfil().subscribe({ error: () => undefined });
     }
   }
 

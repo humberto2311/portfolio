@@ -98,7 +98,13 @@ export class PerfilComponent implements OnInit, OnDestroy {
 
       this.errorCarga = null;
       this.perfilService.cargarPerfil(null).subscribe({
-        next: () => this.evaluarPropietario(),
+        // El perfil propio queda en `miPerfil` (para no pisar el perfil ajeno que se
+        // pueda estar viendo). Aquí SÍ es la pantalla, así que se publica también en
+        // `perfil` para que se pinte.
+        next: (mio) => {
+          if (mio) this.perfilService.perfil.set(mio);
+          this.evaluarPropietario();
+        },
         error: (err) => this.manejarError(err, null)
       });
     });

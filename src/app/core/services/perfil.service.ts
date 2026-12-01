@@ -77,9 +77,31 @@ export class PerfilService {
     );
   }
 
+  /**
+   * Carga solo el perfil del usuario conectado, en `miPerfil`, sin tocar el
+   * perfil que esté en pantalla. Es lo que necesitan las partes de la app que
+   * piden "mis datos" (estados, mi avatar) desde cualquier vista.
+   */
+  cargarMiPerfil(): Observable<PerfilData | null> {
+    return this.http.get<any>(`${this.API_URL}/me/perfil-completo`).pipe(
+      tap((data) => {
+        if (!data) return;
+
+        const perfil = this.mapearPerfil(data);
+        this.miPerfil.set(perfil);
+        this.completarRolConCv(true);
+      }),
+      catchError(() => of(null))
+    );
+  }
+
   cargarPerfil(username?: string | null): Observable<PerfilData | null> {
-    this.cargando.set(true);
-    this.perfil.set(null);
+    // Solo el perfil que se está viendo se limpia. El propio (miPerfil) se conserva:
+    // pedir "mi perfil" desde otra parte de la app no debe vaciar la pantalla.
+    if (username) {
+      this.cargando.set(true);
+      this.perfil.set(null);
+    }
 
     // Acepta username o el UUID del perfil (así funciona el clic en el avatar/nombre).
     const esId =
@@ -96,9 +118,16 @@ export class PerfilService {
       tap((data) => {
         if (data) {
           const perfil = this.mapearPerfil(data);
-          this.perfil.set(perfil);
-          if (!username) this.miPerfil.set(perfil);
-          this.completarRolConCv();
+          // `perfil` es el signal que pinta la pantalla del perfil. Solo lo escribe el
+          // perfil que se está viendo. El propio va a `miPerfil`: antes, pedir "mi
+          // perfil" desde el carrusel de estados pisaba el perfil ajeno abierto y la
+          // pantalla mostraba al usuario conectado con la URL del otro.
+          if (username) {
+            this.perfil.set(perfil);
+          } else {
+            this.miPerfil.set(perfil);
+          }
+          this.completarRolConCv(!username);
         }
         this.cargando.set(false);
       }),
@@ -112,9 +141,12 @@ export class PerfilService {
   /**
    * Si el rol social está vacío o es genérico, se usa el titular que quedó
    * guardado en la hoja de vida (así el header no muestra "User").
+   *
+   * `propio` indica cuál de los dos signals se completa: el de la pantalla o el
+   * del usuario conectado.
    */
-  private completarRolConCv(): void {
-    const perfil = this.perfil();
+  private completarRolConCv(propio = false): void {
+    const perfil = propio ? this.miPerfil() : this.perfil();
     if (!perfil?.id) return;
 
     const generico = ['', 'user', 'usuario', 'desarrollador'].includes(
@@ -127,6 +159,7 @@ export class PerfilService {
         const headline = (rp?.headline ?? '').trim();
         if (!headline) return;
         this.perfil.update((p) => (p ? { ...p, rol: headline } : p));
+        this.miPerfil.update((p) => (p ? { ...p, rol: headline } : p));
       },
       error: () => {
         /* sin hoja de vida: se queda el rol actual */

@@ -8,6 +8,10 @@ import { AuthService } from '../services/auth.service';
  * que es el enlace que se comparte en un CV o en una tarjeta NFC. Un visitante sin
  * sesión NO se manda al inicio: se le lleva a la ruta pública del mismo contenido,
  * que dibuja el navbar público (logo → inicio e Ingresar).
+ *
+ * `RUTAS_PUBLICAS` es la única fuente de verdad de qué se puede ver sin sesión. La
+ * usan también los componentes de esas vistas para saber que un 401 es lo esperado y
+ * no el síntoma de una sesión caducada.
  */
 export const authGuard: CanActivateFn = (route, state) => {
   const authService = inject(AuthService);
@@ -25,6 +29,42 @@ export const authGuard: CanActivateFn = (route, state) => {
     })
   );
 };
+
+/** Vistas que un visitante anónimo puede abrir, con sesión o sin ella. */
+export const RUTAS_PUBLICAS = [
+  '/perfil',
+  '/u/',
+  '/proyectos',
+  '/tarjeta/',
+  '/politicas',
+  '/empresa',
+  '/diseno/',
+];
+
+/**
+ * ¿La ruta actual es una de las que se ven sin sesión? Se mira la ruta en el navegador
+ * (`/perfil/x`, `/u/x`, `/proyectos/x`, `/tarjeta/...`), que es la misma para el
+ * visitante anónimo y para el dueño de la sesión.
+ */
+export function esRutaPublica(url: string): boolean {
+  const limpia = url.split('?')[0].split('#')[0];
+  const trozos = limpia.split('/').filter(Boolean);
+
+  if (!trozos.length) return false;
+
+  // /perfil/:username, /u/:username, /proyectos[/:username]
+  if (trozos[0] === 'perfil' && trozos[1]) return true;
+  if (trozos[0] === 'u' && trozos[1]) return true;
+  if (trozos[0] === 'proyectos') return true;
+
+  // Tarjeta de contacto, páginas legales, empresa y diseños públicos.
+  if (trozos[0] === 'tarjeta') return true;
+  if (trozos[0] === 'politicas') return true;
+  if (trozos[0] === 'empresa') return true;
+  if (trozos[0] === 'diseno') return true;
+
+  return false;
+}
 
 /**
  * Traduce una ruta privada a su versión pública cuando existe.

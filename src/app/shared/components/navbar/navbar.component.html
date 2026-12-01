@@ -18,9 +18,9 @@
         }
       </nav>
     } @else {
-      <a class="pub__volver" [routerLink]="['/']" (click)="cerrarMenu()">
+      <a class="pub__volver" [routerLink]="volverA().ruta" (click)="cerrarMenu()">
         <i class="fa-solid fa-arrow-left"></i>
-        Volver al inicio
+        {{ volverA().etiqueta }}
       </a>
     }
 
@@ -65,11 +65,11 @@
           </button>
         }
       } @else {
-        <a class="pub__fila" [routerLink]="['/']" (click)="cerrarMenu()">
-          <span class="pub__fila-icono"><i class="fa-solid fa-house"></i></span>
+        <a class="pub__fila" [routerLink]="volverA().ruta" (click)="cerrarMenu()">
+          <span class="pub__fila-icono"><i class="fa-solid fa-arrow-left"></i></span>
           <span class="pub__fila-texto">
-            <strong>Inicio</strong>
-            <small>Conoce qué es NFSocial</small>
+            <strong>{{ volverA().etiqueta }}</strong>
+            <small>Regresa a la página anterior</small>
           </span>
           <i class="fa-solid fa-chevron-right pub__fila-flecha"></i>
         </a>

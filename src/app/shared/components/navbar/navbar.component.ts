@@ -43,6 +43,16 @@ export class NavbarComponent {
   readonly seccionActiva = signal<string | null>(null);
   readonly progreso = signal(0);
 
+  /**
+   * Destino del botón "Volver". En las vistas de una persona (su perfil, sus proyectos, su
+   * hoja de vida) regresa a ESE perfil: quien llega desde una tarjeta NFC o un CV quiere
+   * seguir viendo a esa persona, no la portada de la red social.
+   */
+  readonly volverA = signal<{ ruta: unknown[]; etiqueta: string }>({
+    ruta: ['/'],
+    etiqueta: 'Volver al inicio',
+  });
+
   private midiendo = false;
 
   constructor() {
@@ -52,6 +62,7 @@ export class NavbarComponent {
     ).subscribe(() => {
       this.esInicio.set(this.router.url === '/');
       this.isMobileMenuOpen.set(false);
+      this.actualizarVolver();
       this.medir();
     });
   }
@@ -83,6 +94,42 @@ export class NavbarComponent {
 
   cerrarMenu(): void {
     this.isMobileMenuOpen.set(false);
+  }
+
+  /**
+   * Solo se ofrecen destinos que no exigen sesión: el perfil público (`/perfil/:username`),
+   * que es al que apuntan los enlaces compartidos.
+   */
+  private actualizarVolver(): void {
+    const trozos = this.router.url.split('?')[0].split('#')[0].split('/').filter(Boolean);
+
+    const aPerfil = (username: string) => ({
+      ruta: ['/perfil', username],
+      etiqueta: 'Volver al perfil',
+    });
+
+    // /perfil/:username  ·  /u/:username
+    if ((trozos[0] === 'perfil' || trozos[0] === 'u') && trozos[1]) {
+      const username = trozos[1];
+      const esUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(username);
+
+      // La hoja de vida se comparte a veces por id: ahí no hay perfil público equivalente.
+      if (trozos[0] === 'u' && esUuid) {
+        this.volverA.set({ ruta: ['/'], etiqueta: 'Volver al inicio' });
+        return;
+      }
+
+      this.volverA.set(aPerfil(username));
+      return;
+    }
+
+    // /proyectos/:username -> vuelve al perfil de esa persona
+    if (trozos[0] === 'proyectos' && trozos[1]) {
+      this.volverA.set(aPerfil(trozos[1]));
+      return;
+    }
+
+    this.volverA.set({ ruta: ['/'], etiqueta: 'Volver al inicio' });
   }
 
   abrirLogin(tab: 'login' | 'register' = 'login'): void {

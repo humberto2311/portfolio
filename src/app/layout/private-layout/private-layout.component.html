@@ -30,7 +30,7 @@
       <router-outlet />
     </main>
 
-    <app-footer class="shell__footer" />
+    <app-footer class="shell__footer" [class.oculto]="diseno.enVistaPerfil()" />
   </div>
 
   <app-tab-bar />

@@ -156,8 +156,10 @@
   min-height: calc(100dvh - var(--layout-alto-barra) - var(--layout-alto-tabbar));
 }
 
-/* El pie no se pinta sobre el perfil: tapaba el fondo con una franja del tema. */
-:host-context([data-vista-perfil]) .shell__footer {
+/* El pie no se pinta sobre el perfil: tapaba el fondo con una franja del tema. La clase
+   `oculto` la pone el componente (ver private-layout.component.ts): `:host-context` no
+   servia porque el atributo `data-vista-perfil` vive en <html>, fuera del arbol del host. */
+.shell__footer.oculto {
   display: none;
 }
 

@@ -32,7 +32,7 @@ export class PrivateLayoutComponent implements OnDestroy {
 
   private readonly router = inject(Router);
   private readonly tema = inject(TemaService);
-  private readonly diseno = inject(DisenoService);
+  readonly diseno = inject(DisenoService);
   private readonly emisora = inject(EmisoraNfcService);
   private readonly panel = inject(SidePanelService);
 

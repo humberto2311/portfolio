@@ -184,6 +184,25 @@ select:focus-visible {
   color-scheme: light;
 }
 
+/* ---------- Superficies teñidas con el color del usuario ----------
+   `:root[data-diseno]` (0,2,0) empata con `:root[data-tema='claro'|'oscuro']`, que define
+   `--bg-*` en esta misma hoja. A igual especificidad gana la ultima regla, asi que el tema
+   tapaba el tinte. Con `[data-tema]` añadido la especificidad sube a (0,3,0) y el color del
+   usuario manda en los dos modos. Antes esto solo funcionaba si habia imagen de fondo: el
+   `velo()` del servicio no escribia las superficies sin `fondoUrl`, y por eso el fondo seguia
+   blanco (claro) o negro (oscuro) y el color solo se veia en botones y bordes. */
+:root[data-diseno][data-tema] {
+  --bg-main: color-mix(in srgb, var(--accent) 7%, var(--base-main));
+  --bg-dark: color-mix(in srgb, var(--accent) 7%, var(--base-main));
+  --bg-elevated: color-mix(in srgb, var(--accent) 14%, var(--base-elevated));
+  --bg-card: color-mix(in srgb, var(--accent) 10%, var(--base-card));
+  --bg-sidebar: color-mix(in srgb, var(--accent) 11%, var(--base-sidebar));
+  --bg-input: color-mix(in srgb, var(--accent) 6%, var(--base-input));
+  --bg-hover: color-mix(in srgb, var(--accent) 20%, var(--base-hover));
+  --bg-border: color-mix(in srgb, var(--accent) 30%, var(--base-border));
+  --border-soft: color-mix(in srgb, var(--accent) 30%, var(--base-border));
+}
+
 /* ---------- Geometría del perfil ----------
    La CAJA del perfil NO depende del diseño: se ve igual en todos los perfiles, con diseño
    guardado o sin él, propio o visitado. Antes estas reglas colgaban de `data-diseno`, que solo

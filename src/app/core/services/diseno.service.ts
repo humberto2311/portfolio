@@ -456,9 +456,13 @@ export class DisenoService {
   }
 
   private velo(diseno: Diseno, alcance: string): string {
-    if (!diseno.fondoUrl) return '';
-
+    // Antes esto exigia una imagen de fondo (`if (!diseno.fondoUrl) return ''`), asi que un
+    // diseno con solo acento dejaba las superficies con los colores del tema: fondo blanco
+    // en claro y negro en oscuro, con el color elegido solo en botones y bordes. Ahora basta
+    // con el acento (o el secundario) para que el fondo y las tarjetas se tine.
     const secundario = diseno.secundario?.trim() || diseno.acento?.trim();
+
+    if (!secundario && !diseno.fondoUrl) return '';
 
     const variables = SUPERFICIES.map(([token, matiz, base, velo]) => {
       const color = secundario

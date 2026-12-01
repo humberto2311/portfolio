@@ -46,8 +46,22 @@ export class TokenService {
    */
   private readonly CLAVE_ACCESO = 'nfc_access';
   private readonly guardarAccesoEnPestana = !environment.production;
+  /**
+   * Marca de "en esta pestaña ya se comprobó que no hay sesión que recuperar". Sin
+   * ella, cada recarga vuelve a pedir /api/auth/refresh y el 401 llena la consola
+   * del visitante anónimo. Va en sessionStorage (no localStorage) para que dure lo
+   * que la pestaña y no impida entrar con otra cuenta en una pestaña nueva.
+   */
+  private readonly CLAVE_SIN_SESION = 'nfc_sin_sesion';
   /** Una sola renovación a la vez: las demás peticiones esperan a esta. */
   private renovando$: Observable<Sesion> | null = null;
+
+  /**
+   * Ya se comprobó que no hay sesión que recuperar en esta pestaña. Evita repetir el
+   * POST /api/auth/refresh (y su 401 en consola) en cada carga de página del visitante
+   * anónimo. Se limpia al iniciar sesión.
+   */
+  private sinSesion = false;
 
   readonly usuario = signal<Sesion['user'] | null>(null);
   readonly autenticado = signal(false);
@@ -56,6 +70,11 @@ export class TokenService {
     if (isPlatformBrowser(this.platformId)) {
       this.leerRefreshNativo();
       this.leerAccesoDeDesarrollo();
+      try {
+        this.sinSesion = sessionStorage.getItem(this.CLAVE_SIN_SESION) === '1';
+      } catch {
+        this.sinSesion = false;
+      }
     }
   }
 
@@ -106,6 +125,26 @@ export class TokenService {
     }
   }
 
+  /** Recuerda que esta pestaña ya sabe que no hay sesión (para no repetir el /refresh). */
+  private marcarSinSesion(): void {
+    this.sinSesion = true;
+    try {
+      sessionStorage.setItem(this.CLAVE_SIN_SESION, '1');
+    } catch {
+      // Sin sessionStorage se recuerda solo en memoria.
+    }
+  }
+
+  /** Hay que volver a preguntar: alguien intentó entrar. */
+  private olvidarSinSesion(): void {
+    this.sinSesion = false;
+    try {
+      sessionStorage.removeItem(this.CLAVE_SIN_SESION);
+    } catch {
+      // nada que limpiar
+    }
+  }
+
   /** ¿Queda poco para que venza? Se renueva antes de usarlo, no después del 401. */
   porVencer(margenSegundos = 60): boolean {
     return !!this.accessToken && Date.now() > this.expiraEn - margenSegundos * 1000;
@@ -114,6 +153,7 @@ export class TokenService {
   guardar(sesion: Sesion): void {
     this.accessToken = sesion.token;
     this.expiraEn = Date.now() + (sesion.expiresIn ?? 900) * 1000;
+    this.olvidarSinSesion();
     if (sesion.user) {
       this.usuario.set(sesion.user);
       this.autenticado.set(true);
@@ -127,6 +167,7 @@ export class TokenService {
   limpiar(): void {
     this.accessToken = null;
     this.expiraEn = 0;
+    this.olvidarSinSesion();
     this.usuario.set(null);
     this.autenticado.set(false);
     this.borrarRefreshNativo();
@@ -165,9 +206,17 @@ export class TokenService {
     if (!isPlatformBrowser(this.platformId)) return of(false);
     if (this.accessToken && !this.porVencer(120)) return of(true);
 
+    // Un visitante anónimo no tiene cookie de refresh: el servidor responde 401 y la
+    // consola se llena de "POST /api/auth/refresh 401" en cada carga de página. Se
+    // recuerda el intento fallido mientras dure la pestaña para no repetirlo.
+    if (this.sinSesion) return of(false);
+
     return this.renovar().pipe(
       map(() => true),
-      catchError(() => of(false))
+      catchError(() => {
+        this.marcarSinSesion();
+        return of(false);
+      })
     );
   }
 

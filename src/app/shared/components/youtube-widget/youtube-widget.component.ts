@@ -84,10 +84,37 @@ export class YouTubeWidgetComponent implements OnInit {
   /** Hora del último cambio que hice yo al reproductor siguiendo a la sala (para no rebotarlo). */
   private aplicandoSala = 0;
   private relojSala: ReturnType<typeof setInterval> | null = null;
-  private videoSala: string | null = null;
+
+  /**
+   * Un iframe por video (y por modo): al cambiar la clave, Angular crea un iframe nuevo.
+   * La API de YouTube no se puede volver a enganchar a un iframe al que se le cambió el src
+   * (nunca llega onReady y pausar/mover dejan de responder), así que se empieza siempre de cero.
+   */
+  readonly claveMarco = computed(() => `${this.enSala() ? 'sala' : 'propio'}:${this.video()?.id ?? ''}`);
+  /** Clave del iframe que ya está montado y listo para engancharle la API. */
+  private marcoListoPara: string | null = null;
+  private reproductorListo = false;
+  private pendiente: ((reproductor: any) => void) | null = null;
 
   constructor() {
     let estabaEnSala = false;
+
+    // Iframe nuevo: se suelta el reproductor viejo y, cuando Angular lo monta, se aplica el estado.
+    effect(() => {
+      const clave = this.claveMarco();
+      this.soltarReproductor();
+      if (clave.endsWith(':')) return; // sin video
+
+      setTimeout(() => {
+        if (this.claveMarco() !== clave) return;
+        this.marcoListoPara = clave;
+        if (this.enSala()) {
+          this.sincronizarConSala();
+        } else {
+          this.aplicarEstado(this.sonando());
+        }
+      }, 700);
+    });
 
     // Cada cambio de la sala (llegue por WebSocket o por mi propia acción) se aplica al reproductor.
     effect(() => {
@@ -101,27 +128,17 @@ export class YouTubeWidgetComponent implements OnInit {
           this.minimizado.set(false);
         }
         estabaEnSala = false;
-        this.videoSala = null;
         return;
       }
 
       if (!estabaEnSala) {
         this.cerrado.set(false);
         this.minimizado.set(false);
-        this.reproductor = null;
-        this.videoSala = null;
       }
       estabaEnSala = true;
       if (!sala) return;
 
-      const id = sala.video?.id ?? null;
-      if (id !== this.videoSala) {
-        // Otro video: el marco recarga y hay que volver a enganchar la API antes de mover nada.
-        this.videoSala = id;
-        this.reproductor = null;
-        setTimeout(() => this.sincronizarConSala(), 700);
-        return;
-      }
+      // Si cambió el video, el iframe nuevo se sincroniza solo al quedar montado (efecto de arriba).
       this.sincronizarConSala();
     }, { allowSignalWrites: true });
   }
@@ -147,7 +164,6 @@ export class YouTubeWidgetComponent implements OnInit {
       next: (estado) => {
         if (!estado.video) return;
         this.cerrado.set(false);
-        this.engancharReactor();
       },
       error: () => {}
     });
@@ -309,14 +325,15 @@ export class YouTubeWidgetComponent implements OnInit {
 
   // ---------- Control real del reproductor incrustado ----------
 
-  /** Tras cambiar de video, el mismo marco carga otro contenido: hay que reenganchar la API. */
-  private engancharReactor(): void {
+  private soltarReproductor(): void {
     this.reproductor = null;
-    setTimeout(() => this.aplicarEstado(this.sonando()), 700);
+    this.reproductorListo = false;
+    this.pendiente = null;
+    this.marcoListoPara = null;
   }
 
   private aplicarEstado(sonando: boolean): void {
-    if (!this.marco?.nativeElement) return;
+    if (!this.marco?.nativeElement || this.marcoListoPara !== this.claveMarco()) return;
 
     this.conReproductor((reproductor) => {
       if (sonando) {
@@ -327,22 +344,38 @@ export class YouTubeWidgetComponent implements OnInit {
     });
   }
 
+  /**
+   * Ejecuta la acción cuando el reproductor está listo. Antes de onReady la API no tiene
+   * métodos (pauseVideo no existe todavía): la última acción pedida espera y se aplica al estar listo.
+   */
   private conReproductor(accion: (reproductor: any) => void): void {
     this.prepararApi().then(() => {
-      if (!this.reproductor) {
-        const marco = this.marco?.nativeElement;
-        if (!marco) return;
-
-        this.reproductor = new YT.Player(marco, {
-          events: {
-            onReady: () => accion(this.reproductor),
-            onStateChange: (evento: { data: number }) => this.alCambiarReproductor(evento.data)
-          }
-        });
+      if (this.reproductor && this.reproductorListo) {
+        accion(this.reproductor);
         return;
       }
 
-      accion(this.reproductor);
+      this.pendiente = accion;
+      if (this.reproductor) return; // ya se está enganchando: espera onReady
+
+      const marco = this.marco?.nativeElement;
+      if (!marco) return;
+
+      const propio = new YT.Player(marco, {
+        events: {
+          onReady: () => {
+            if (this.reproductor !== propio) return; // ese iframe ya se reemplazó
+            this.reproductorListo = true;
+            const espera = this.pendiente;
+            this.pendiente = null;
+            espera?.(propio);
+          },
+          onStateChange: (evento: { data: number }) => {
+            if (this.reproductor === propio) this.alCambiarReproductor(evento.data);
+          }
+        }
+      });
+      this.reproductor = propio;
     }).catch(() => {});
   }
 
@@ -362,6 +395,7 @@ export class YouTubeWidgetComponent implements OnInit {
   private sincronizarConSala(): void {
     const sala = this.sala.sala();
     if (!this.enSala() || !sala?.video || !this.marco?.nativeElement) return;
+    if (this.marcoListoPara !== this.claveMarco()) return; // el iframe del video nuevo aún no está montado
 
     this.conReproductor((reproductor) => {
       const objetivo = this.sala.posicionAhora();
@@ -376,7 +410,8 @@ export class YouTubeWidgetComponent implements OnInit {
       if (sala.sonando && estado !== 1 && estado !== 3) {
         this.aplicandoSala = Date.now();
         reproductor.playVideo();
-      } else if (!sala.sonando && estado === 1) {
+      } else if (!sala.sonando && estado !== 2 && estado !== 0) {
+        // No solo si está en 1: cargando (3) o recién arrancado también hay que pausarlo.
         this.aplicandoSala = Date.now();
         reproductor.pauseVideo();
       }

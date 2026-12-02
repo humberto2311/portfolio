@@ -5,6 +5,7 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal
 } from '@angular/core';
@@ -12,6 +13,7 @@ import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { YouTubeService, VideoYouTube } from '../../../core/services/youtube.service';
+import { SalaYouTubeService } from '../../../core/services/sala-youtube.service';
 
 declare const YT: any;
 
@@ -35,6 +37,8 @@ export class YouTubeWidgetComponent implements OnInit {
   private youtube = inject(YouTubeService);
   private destroyRef = inject(DestroyRef);
   private sanitizer = inject(DomSanitizer);
+  /** Sala del chat: con ella activa, el reproductor sigue lo que se ve juntos y no el video propio. */
+  readonly sala = inject(SalaYouTubeService);
 
   readonly estado = this.youtube.estado;
   readonly minimizado = signal(false);
@@ -47,10 +51,14 @@ export class YouTubeWidgetComponent implements OnInit {
   readonly posicion = signal<Posicion | null>(null);
   readonly marcoCaja = signal<{ x: number; y: number; ancho: number } | null>(null);
 
-  readonly video = computed(() => this.estado().video);
-  readonly sonando = computed(() => this.estado().sonando && !!this.video());
+  readonly enSala = this.sala.activa;
+  readonly video = computed(() => this.enSala() ? this.sala.sala()?.video ?? null : this.estado().video);
+  readonly sonando = computed(() =>
+    (this.enSala() ? !!this.sala.sala()?.sonando : this.estado().sonando) && !!this.video());
+  readonly cola = computed(() => this.enSala() ? this.sala.sala()?.cola ?? [] : this.estado().cola);
   readonly hayAlgo = computed(() => !!this.video());
-  readonly visible = computed(() => !!this.video() && !this.cerrado());
+  /** En la sala se muestra aunque no haya video todavía, para poder buscar uno. */
+  readonly visible = computed(() => (!!this.video() || this.enSala()) && !this.cerrado());
 
   readonly origen = `${window.location.origin}`;
   /**
@@ -73,6 +81,50 @@ export class YouTubeWidgetComponent implements OnInit {
   private arrastrando = false;
   private desde = { x: 0, y: 0 };
   private origenArrastre = { x: 0, y: 0 };
+  /** Hora del último cambio que hice yo al reproductor siguiendo a la sala (para no rebotarlo). */
+  private aplicandoSala = 0;
+  private relojSala: ReturnType<typeof setInterval> | null = null;
+  private videoSala: string | null = null;
+
+  constructor() {
+    let estabaEnSala = false;
+
+    // Cada cambio de la sala (llegue por WebSocket o por mi propia acción) se aplica al reproductor.
+    effect(() => {
+      const sala = this.sala.sala();
+      const enSala = this.enSala();
+
+      if (!enSala) {
+        // Al salir de la sala se cierra la ventana: así no arranca solo el video propio.
+        if (estabaEnSala) {
+          this.cerrado.set(true);
+          this.minimizado.set(false);
+        }
+        estabaEnSala = false;
+        this.videoSala = null;
+        return;
+      }
+
+      if (!estabaEnSala) {
+        this.cerrado.set(false);
+        this.minimizado.set(false);
+        this.reproductor = null;
+        this.videoSala = null;
+      }
+      estabaEnSala = true;
+      if (!sala) return;
+
+      const id = sala.video?.id ?? null;
+      if (id !== this.videoSala) {
+        // Otro video: el marco recarga y hay que volver a enganchar la API antes de mover nada.
+        this.videoSala = id;
+        this.reproductor = null;
+        setTimeout(() => this.sincronizarConSala(), 700);
+        return;
+      }
+      this.sincronizarConSala();
+    }, { allowSignalWrites: true });
+  }
 
   ngOnInit(): void {
     this.seguirHueco();
@@ -81,7 +133,13 @@ export class YouTubeWidgetComponent implements OnInit {
     this.destroyRef.onDestroy(() => {
       window.removeEventListener('resize', this.seguirHueco);
       if (this.temporizador) clearInterval(this.temporizador);
+      if (this.relojSala) clearInterval(this.relojSala);
     });
+
+    // Corrige la deriva: si alguien se atrasa (buffering, pestaña en segundo plano) vuelve al segundo de todos.
+    this.relojSala = setInterval(() => {
+      if (this.enSala() && this.sonando()) this.sincronizarConSala();
+    }, 4000);
 
     this.temporizador = setInterval(this.seguirHueco, 250);
 
@@ -124,7 +182,17 @@ export class YouTubeWidgetComponent implements OnInit {
   poner(video: VideoYouTube): void {
     this.resultados.set([]);
     this.minimizado.set(false);
+    if (this.enSala()) {
+      this.sala.poner(video.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
+      return;
+    }
     this.youtube.play(video.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+  }
+
+  /** En la sala: añadir a la cola en vez de cambiar lo que todos están viendo. */
+  encolar(video: VideoYouTube): void {
+    this.resultados.set([]);
+    this.sala.encolar(video.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
   }
 
   alternarSonido(): void {
@@ -136,20 +204,37 @@ export class YouTubeWidgetComponent implements OnInit {
   }
 
   pausar(): void {
+    if (this.enSala()) {
+      this.sala.pausar(this.segundoActual()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
+      return;
+    }
     this.aplicarEstado(false);
     this.youtube.pausar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   reanudar(): void {
+    if (this.enSala()) {
+      this.sala.reanudar(this.segundoActual()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
+      return;
+    }
     this.aplicarEstado(true);
     this.youtube.reanudar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   saltar(): void {
+    if (this.enSala()) {
+      this.sala.siguiente(this.video()?.id ?? null).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
+      return;
+    }
     this.youtube.saltar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
+  /** En la sala, detener lo apaga para todos (cualquiera del chat puede); cerrar solo me saca a mí. */
   detener(): void {
+    if (this.enSala()) {
+      this.sala.terminar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
+      return;
+    }
     this.aplicarEstado(false);
     this.youtube.detener().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.cerrar()
@@ -157,6 +242,10 @@ export class YouTubeWidgetComponent implements OnInit {
   }
 
   cerrar(): void {
+    if (this.enSala()) {
+      // Salgo de la sala: el marco se desmonta, así el video propio no arranca solo.
+      this.sala.salir();
+    }
     this.cerrado.set(true);
     this.minimizado.set(false);
   }
@@ -246,7 +335,8 @@ export class YouTubeWidgetComponent implements OnInit {
 
         this.reproductor = new YT.Player(marco, {
           events: {
-            onReady: () => accion(this.reproductor)
+            onReady: () => accion(this.reproductor),
+            onStateChange: (evento: { data: number }) => this.alCambiarReproductor(evento.data)
           }
         });
         return;
@@ -254,6 +344,68 @@ export class YouTubeWidgetComponent implements OnInit {
 
       accion(this.reproductor);
     }).catch(() => {});
+  }
+
+  // ---------- Sala sincronizada ----------
+
+  private segundoActual(): number {
+    try {
+      const segundo = this.reproductor?.getCurrentTime?.();
+      if (typeof segundo === 'number' && !Number.isNaN(segundo)) return segundo;
+    } catch {
+      // El reproductor todavía no está listo.
+    }
+    return this.sala.posicionAhora();
+  }
+
+  /** Lleva el reproductor al segundo y al estado (sonando/pausado) de la sala. */
+  private sincronizarConSala(): void {
+    const sala = this.sala.sala();
+    if (!this.enSala() || !sala?.video || !this.marco?.nativeElement) return;
+
+    this.conReproductor((reproductor) => {
+      const objetivo = this.sala.posicionAhora();
+      const actual = Number(reproductor.getCurrentTime?.() ?? 0);
+      const estado = reproductor.getPlayerState?.();
+
+      // Solo se marca cuando de verdad toco el reproductor: así no se ignora una pausa real de la persona.
+      if (Math.abs(actual - objetivo) > 1.5) {
+        this.aplicandoSala = Date.now();
+        reproductor.seekTo(objetivo, true);
+      }
+      if (sala.sonando && estado !== 1 && estado !== 3) {
+        this.aplicandoSala = Date.now();
+        reproductor.playVideo();
+      } else if (!sala.sonando && estado === 1) {
+        this.aplicandoSala = Date.now();
+        reproductor.pauseVideo();
+      }
+    });
+  }
+
+  /**
+   * Lo que alguien hace con los controles propios de YouTube (pausa, mueve la barra)
+   * también se manda a la sala. Los cambios que yo mismo aplico al seguir la sala se ignoran.
+   */
+  private alCambiarReproductor(estado: number): void {
+    const sala = this.sala.sala();
+    if (!this.enSala() || !sala?.video) return;
+
+    if (estado === 0) {
+      // Terminó: con `desde` el servidor salta una sola vez aunque todos avisen a la vez.
+      this.sala.siguiente(sala.video.id).subscribe({ error: () => {} });
+      return;
+    }
+    if (Date.now() - this.aplicandoSala < 1500) return;
+
+    const segundo = this.segundoActual();
+    if (estado === 2 && sala.sonando) {
+      this.sala.pausar(segundo).subscribe({ error: () => {} });
+    } else if (estado === 1 && !sala.sonando) {
+      this.sala.reanudar(segundo).subscribe({ error: () => {} });
+    } else if (estado === 1 && Math.abs(segundo - this.sala.posicionAhora()) > 3) {
+      this.sala.mover(segundo).subscribe({ error: () => {} });
+    }
   }
 
   private prepararApi(): Promise<void> {

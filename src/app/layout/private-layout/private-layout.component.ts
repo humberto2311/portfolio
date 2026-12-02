@@ -16,6 +16,16 @@ import { DisenoService } from '../../core/services/diseno.service';
 import { EmisoraNfcService } from '../../core/services/emisora-nfc.service';
 import { EmpresaService } from '../../core/services/empresa.service';
 import { SidePanelService } from '../../core/services/side-panel.service';
+import { EnVivoService } from '../../core/services/en-vivo.service';
+import { ZumbidoService } from '../../core/services/zumbido.service';
+
+/** Lo que manda el servidor por WebSocket cuando alguien me envía un zumbido. */
+interface ZumbidoEnVivo {
+  conversacionId: string;
+  deId: string;
+  deNombre: string;
+  enviadoEn: number;
+}
 
 @Component({
   selector: 'app-private-layout',
@@ -35,6 +45,8 @@ export class PrivateLayoutComponent implements OnDestroy {
   readonly diseno = inject(DisenoService);
   private readonly emisora = inject(EmisoraNfcService);
   private readonly panel = inject(SidePanelService);
+  private readonly enVivo = inject(EnVivoService);
+  private readonly zumbido = inject(ZumbidoService);
 
   constructor() {
     // Versiones anteriores guardaban "pastilla oculta" para siempre: se limpia.
@@ -52,6 +64,14 @@ export class PrivateLayoutComponent implements OnDestroy {
     this.diseno.cargarPropio().subscribe();
     this.empresa.cargarMis().subscribe();
     void this.emisora.despertar();
+
+    // Zumbidos que me mandan: llegan al instante, tenga o no ese chat abierto.
+    this.enVivo.escuchar<ZumbidoEnVivo>('/user/queue/zumbidos')
+      .pipe(takeUntilDestroyed())
+      .subscribe((z) => {
+        this.zumbido.recibir(z.deNombre);
+        this.panel.agregarZumbidoDe(z.conversacionId, z.deNombre);
+      });
   }
 
   ngOnDestroy(): void {

@@ -24,6 +24,7 @@ import {
   TipoProgramacion,
 } from '../../../../../core/services/mensajes-programados.service';
 import { ToastService } from '../../../../../core/services/toast.service';
+import { SalaYouTubeService } from '../../../../../core/services/sala-youtube.service';
 import { CatalogoComandos, RespuestaComando } from '../../../../../core/models/comando.model';
 
 interface GrupoMensajes {
@@ -47,6 +48,20 @@ export class ChatViewComponent {
   private comandos = inject(ComandosService);
   private programados = inject(MensajesProgramadosService);
   private toasts = inject(ToastService);
+  readonly sala = inject(SalaYouTubeService);
+
+  /** El otro puso un video en la sala de este chat y yo todavía no me uní. */
+  get invitacionSala(): { titulo: string; quien: string } | null {
+    const sala = this.sala.sala();
+    const chat = this.svc.activeContact()?.conversationId;
+    if (!sala?.video || !chat || sala.conversacionId !== chat || this.sala.unidaA() === chat) return null;
+    return { titulo: sala.video.titulo, quien: sala.porNombre || this.svc.activeContact()?.name || 'Alguien' };
+  }
+
+  unirseASala(): void {
+    const chat = this.svc.activeContact()?.conversationId;
+    if (chat) this.sala.unirse(chat);
+  }
 
   message = signal('');
   readonly panelComandos = signal(false);

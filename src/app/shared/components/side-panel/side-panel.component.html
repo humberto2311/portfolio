@@ -94,6 +94,18 @@
 
         <button
           type="button"
+          class="close-btn sala-btn"
+          [class.sala-btn--activa]="sala.unidaA() === svc.activeContact()?.conversationId"
+          [disabled]="!puedeVerJuntos()"
+          [attr.title]="sala.unidaA() === svc.activeContact()?.conversationId ? 'Salir de la sala de YouTube' : 'Ver YouTube juntos'"
+          [attr.aria-label]="sala.unidaA() === svc.activeContact()?.conversationId ? 'Salir de la sala de YouTube' : 'Ver YouTube juntos'"
+          (click)="verJuntos()"
+        >
+          <i class="fa-solid fa-tv" aria-hidden="true"></i>
+        </button>
+
+        <button
+          type="button"
           class="close-btn zumbido-btn"
           [class.zumbido-btn--espera]="zumbido.enEspera"
           [disabled]="zumbido.enEspera || !svc.activeContact()?.conversationId"

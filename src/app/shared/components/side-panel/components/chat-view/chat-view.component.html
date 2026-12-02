@@ -13,6 +13,14 @@
     </div>
   }
 
+  @if (invitacionSala; as invitacion) {
+    <div class="sala-invitacion" role="status">
+      <i class="fa-brands fa-youtube" aria-hidden="true"></i>
+      <span><strong>{{ invitacion.quien }}</strong> está viendo «{{ invitacion.titulo }}»</span>
+      <button type="button" (click)="unirseASala()">Ver juntos</button>
+    </div>
+  }
+
   @if (conversacionCerrada) {
     <p class="chat-status closed">
       Esta conversación está {{ svc.activeContact()?.estado === 'RECHAZADA' ? 'rechazada' : 'reportada' }}.

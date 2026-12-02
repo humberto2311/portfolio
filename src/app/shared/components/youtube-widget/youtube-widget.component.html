@@ -178,11 +178,14 @@
     [style.top.px]="marcoCaja()?.y"
     [style.width.px]="marcoCaja()?.ancho"
     [style.height.px]="marcoCaja() ? marcoCaja()!.ancho * 9 / 16 : null">
-    <iframe
-      #marco
-      [src]="fuente()"
-      title="Reproductor de YouTube"
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-      allowfullscreen></iframe>
+    <!-- Un iframe nuevo por video: la API de YouTube no se re-engancha a un iframe al que se le cambia el src. -->
+    @for (clave of [claveMarco()]; track clave) {
+      <iframe
+        #marco
+        [src]="fuente()"
+        title="Reproductor de YouTube"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen></iframe>
+    }
   </div>
 }

@@ -27,7 +27,12 @@
           <i class="fa-solid" [class.fa-pause]="sonando()" [class.fa-play]="!sonando()" aria-hidden="true"></i>
         </button>
 
-        <button type="button" class="yw-mini__accion" title="Cerrar" aria-label="Cerrar" (click)="detener()">
+        <button
+          type="button"
+          class="yw-mini__accion"
+          [title]="enSala() ? 'Salir de la sala' : 'Cerrar'"
+          [attr.aria-label]="enSala() ? 'Salir de la sala' : 'Cerrar'"
+          (click)="enSala() ? cerrar() : detener()">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
@@ -42,14 +47,23 @@
           (pointercancel)="soltarArrastre()">
           <span class="yw-ventana__marca">
             <i class="fa-brands fa-youtube" aria-hidden="true"></i>
-            YouTube
+            @if (enSala()) {
+              Viendo juntos
+              <i class="fa-solid fa-user-group yw-ventana__juntos" aria-hidden="true"></i>
+            } @else {
+              YouTube
+            }
           </span>
 
           <div class="yw-ventana__botones">
             <button type="button" title="Minimizar" aria-label="Minimizar" (click)="alternar()">
               <i class="fa-solid fa-minus" aria-hidden="true"></i>
             </button>
-            <button type="button" title="Cerrar" aria-label="Cerrar" (click)="cerrar()">
+            <button
+              type="button"
+              [title]="enSala() ? 'Salir de la sala (sigue para los demás)' : 'Cerrar'"
+              [attr.aria-label]="enSala() ? 'Salir de la sala' : 'Cerrar'"
+              (click)="cerrar()">
               <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
@@ -58,11 +72,20 @@
         <div class="yw-ventana__pantalla">
           <!-- El marco real está abajo, fijo: aquí solo se reserva el sitio. -->
           <div class="yw-ventana__hueco"></div>
+          @if (enSala() && !video()) {
+            <p class="yw-ventana__vacia">
+              <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+              Busca un video: lo verán los dos al mismo tiempo.
+            </p>
+          }
         </div>
 
         <div class="yw-ventana__datos">
           <strong>{{ video()?.titulo }}</strong>
           <small>{{ video()?.canal }}</small>
+          @if (enSala() && sala.sala()?.porNombre && video()) {
+            <small class="yw-ventana__quien">Lo puso {{ sala.sala()?.porNombre }}</small>
+          }
         </div>
 
         <div class="yw-ventana__controles">
@@ -78,12 +101,17 @@
             <i class="fa-solid fa-forward-step" aria-hidden="true"></i>
           </button>
 
-          <button type="button" title="Detener" aria-label="Detener" class="yw-ventana__detener" (click)="detener()">
+          <button
+            type="button"
+            [title]="enSala() ? 'Detener para todos' : 'Detener'"
+            [attr.aria-label]="enSala() ? 'Detener para todos' : 'Detener'"
+            class="yw-ventana__detener"
+            (click)="detener()">
             <i class="fa-solid fa-stop" aria-hidden="true"></i>
           </button>
 
-          @if (estado().cola.length) {
-            <span class="yw-ventana__cola">{{ estado().cola.length }} en cola</span>
+          @if (cola().length) {
+            <span class="yw-ventana__cola">{{ cola().length }} en cola</span>
           }
         </div>
 
@@ -114,6 +142,16 @@
                     <small>{{ v.canal }}</small>
                   </span>
                 </button>
+                @if (enSala() && video()) {
+                  <button
+                    type="button"
+                    class="yw-ventana__encolar"
+                    title="Agregar a la cola"
+                    aria-label="Agregar a la cola"
+                    (click)="encolar(v)">
+                    <i class="fa-solid fa-list" aria-hidden="true"></i>
+                  </button>
+                }
               </li>
             }
           </ul>
@@ -132,7 +170,7 @@
   El reproductor vive SIEMPRE en el DOM, fuera de la ventana.
   Así minimizar solo lo encoge: el iframe nunca se recarga y el audio sigue sonando.
 -->
-@if (visible()) {
+@if (visible() && fuente()) {
   <div
     class="yw-marco"
     [class.yw-marco--minimizado]="minimizado()"

@@ -622,6 +622,12 @@ export class SidePanelService {
     this.setHistorial(contacto.id, [...previos, mensaje]);
   }
 
+  /** Zumbido recibido en vivo: deja el aviso en el hilo si justo tengo ese chat abierto. */
+  agregarZumbidoDe(conversacionId: string, nombre: string): void {
+    if (this.activeContact()?.conversationId !== conversacionId) return;
+    this.agregarZumbido(false, nombre);
+  }
+
   setHistorial(contactId: string, mensajes: ChatMessage[]): void {
     this.chatHistories.update(h => ({ ...h, [contactId]: mensajes }));
   }

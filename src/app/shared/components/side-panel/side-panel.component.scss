@@ -561,3 +561,16 @@
 @media (prefers-reduced-motion: reduce) {
   .zumbido-sacudida { animation: none; }
 }
+
+/* Ver YouTube juntos: rojo de YouTube cuando estoy dentro de la sala. */
+.sala-btn {
+  &--activa {
+    color: #ff0033;
+  }
+
+  &:disabled {
+    color: var(--text-muted);
+    cursor: default;
+    opacity: 0.5;
+  }
+}

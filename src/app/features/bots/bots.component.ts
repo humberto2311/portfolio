@@ -45,15 +45,41 @@ export class BotsComponent implements OnInit {
   ngOnInit(): void {
     const id = this.ruta.snapshot.paramMap.get('botId');
     const estado = this.ruta.snapshot.queryParamMap.get('google');
+    const code = this.ruta.snapshot.queryParamMap.get('code');
+    const state = this.ruta.snapshot.queryParamMap.get('state');
 
     if (estado === 'ok') this.aviso.set('Google quedó conectado.');
     if (estado === 'error') this.error.set('No se pudo conectar Google. Inténtalo otra vez.');
 
     if (id) {
       this.abrir(id);
+
+      // Vuelta de Google: el backend devuelve el código y aquí, ya con sesión, se canjea.
+      if (estado === 'conectar' && code && state) {
+        this.completarConexion(id, code, state);
+      }
     } else {
       this.cargarLista();
     }
+  }
+
+  private completarConexion(id: string, code: string, state: string): void {
+    this.cargando.set(true);
+
+    this.servicio.conectarGoogle(id, code, state).subscribe({
+      next: () => {
+        this.aviso.set('Google quedó conectado.');
+        this.cargando.set(false);
+        this.cargarGoogle(id);
+        this.cargarHerramientas(id);
+      },
+      error: (e) => {
+        this.error.set(e?.status === 401
+          ? 'Tu sesión venció: vuelve a entrar e intenta conectar Google otra vez.'
+          : 'No se pudo conectar Google. Inténtalo otra vez desde el bot.');
+        this.cargando.set(false);
+      }
+    });
   }
 
   cargarLista(): void {

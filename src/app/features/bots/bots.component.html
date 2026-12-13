@@ -76,7 +76,7 @@
         <span class="tarjeta__icono"><i class="fa-brands fa-google"></i></span>
         <div class="tarjeta__titulo">
           <strong>Cuenta de Google</strong>
-          <small>Calendar, Sheets, Docs y Drive.</small>
+          <small>Calendar, Sheets, Docs, Drive y Gmail.</small>
         </div>
         <span class="pastilla" [class.pastilla--ok]="google()?.conectado">
           {{ google()?.conectado ? 'Conectada' : 'Sin conectar' }}
@@ -89,14 +89,16 @@
 
       <ng-container *ngIf="google()?.disponible">
         <p class="tarjeta__texto" *ngIf="google()!.conectado">
-          Conectada como <strong>{{ google()!.cuenta }}</strong>. El bot ya puede crear y leer eventos.
+          Conectada como <strong>{{ google()!.cuenta }}</strong>. El bot ya puede crear eventos, hojas, documentos y archivos, y enviar correos.
         </p>
         <p class="tarjeta__texto" *ngIf="!google()!.conectado">
-          Pulsa conectar y acepta los permisos. Solo se piden una vez.
+          Pulsa conectar y acepta los permisos con la cuenta de Google de <strong>quien usa el bot</strong>.
+          Si Google avisa que la app «no está verificada», entra en Configuración avanzada y elige
+          «Ir a (no seguro)»: es tu propio proyecto de Google Cloud.
         </p>
 
         <div class="acciones">
-          <button class="primario" type="button" *ngIf="!google()!.conectado" (click)="conectarGoogle()">
+          <button class="primario" type="button" *ngIf="!google()!.conectado" [disabled]="cargando()" (click)="conectarGoogle()">
             <i class="fa-brands fa-google"></i> Conectar con Google
           </button>
           <button class="secundario" type="button" *ngIf="google()!.conectado" (click)="desconectarGoogle()">

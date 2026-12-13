@@ -88,4 +88,17 @@ export class BotsService {
   desconectarGoogle(id: string): Observable<Record<string, string>> {
     return this.http.post<Record<string, string>>(`${this.API}/google/${id}/desconectar`, {});
   }
+
+  /**
+   * Google vuelve al backend con un `code`; el backend nos devuelve al frontend
+   * (?google=conectar&code=...&state=...). Aquí, ya con sesión, se manda el código
+   * al backend para que guarde el token del dueño del bot.
+   */
+  conectarGoogle(id: string, code: string, state: string): Observable<Record<string, string>> {
+    const cuerpo = new URLSearchParams({ code, state });
+    return this.http.post<Record<string, string>>(
+      `${this.API}/google/${id}/conectar`, cuerpo.toString(),
+      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+    );
+  }
 }

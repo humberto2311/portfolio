@@ -75,7 +75,14 @@ function rutaPublicaEquivalente(
   url: string,
   router: Router
 ) {
-  const username = route.paramMap.get('username');
+  // `route` es la ruta del PADRE (`app`, la que lleva el guard): su `paramMap` no trae el
+  // `:username`, que vive en la ruta hija. Antes se leía de ahí, salía `null` y la función
+  // acababa en `null` → el visitante anónimo rebotaba al inicio en vez de ver el perfil.
+  // El username se saca de la URL, que sí lo tiene.
+  const limpia = url.split('?')[0].split('#')[0];
+  const trozos = limpia.split('/').filter(Boolean);
+  const username =
+    route.paramMap.get('username') ?? (trozos[0] === 'app' ? trozos[2] : undefined);
 
   // Perfil: /app/perfil/:username → /perfil/:username
   if (username && url.startsWith('/app/perfil/')) {

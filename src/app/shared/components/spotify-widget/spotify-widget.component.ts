@@ -4,13 +4,14 @@ import {
   ElementRef,
   Input,
   OnInit,
+  PLATFORM_ID,
   computed,
   inject,
   input,
   output,
   signal
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, filter, interval, of, startWith, switchMap } from 'rxjs';
 import { PistaSpotify } from '../../../core/models/spotify.model';
@@ -40,6 +41,8 @@ export class SpotifyWidgetComponent implements OnInit {
   private spotify = inject(SpotifyService);
   private destroyRef = inject(DestroyRef);
   private host = inject(ElementRef<HTMLElement>);
+  /** En SSR no hay `document`: el sondeo y los listeners son solo del navegador. */
+  private readonly navegador = isPlatformBrowser(inject(PLATFORM_ID));
 
   private readonly SEGUNDOS_ESTADO = 6;
 
@@ -76,6 +79,11 @@ export class SpotifyWidgetComponent implements OnInit {
   };
 
   ngOnInit(): void {
+    if (!this.navegador) {
+      this.cargando.set(false);
+      return;
+    }
+
     if (!this.visible()) {
       this.cargando.set(false);
       return;
@@ -91,6 +99,10 @@ export class SpotifyWidgetComponent implements OnInit {
 
     document.addEventListener('click', this.cerrarPorFuera, true);
     document.addEventListener('keydown', this.cerrarConEscape);
+    this.destroyRef.onDestroy(() => {
+      document.removeEventListener('click', this.cerrarPorFuera, true);
+      document.removeEventListener('keydown', this.cerrarConEscape);
+    });
   }
 
   alternarPopover(): void {

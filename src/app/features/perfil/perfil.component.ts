@@ -61,13 +61,13 @@ export class PerfilComponent implements OnInit, OnDestroy {
     // su propio acento activo, ese color debe seguir mandando en el resto de la app.
     // Antes `ponerMarca(false)` la quitaba y la app entera volvia al azul del tema.
     this.diseno.ponerMarca(propio || ajeno, this.esMiPerfil || !ajeno);
-  });
+  }, { allowSignalWrites: true });
 
   // La vista de perfil pinta su fondo en <body> (con diseño o con el estilo por defecto):
   // así no queda ningún marco del tema alrededor. Al salir de la ruta se quita.
   private marcaVista = effect(() => {
     this.diseno.ponerVistaPerfil(true);
-  });
+  }, { allowSignalWrites: true });
 
   mostrarEmpresa = false;
 

@@ -25,6 +25,13 @@ export class PostService {
     );
   }
 
+  inicio(page = 0, size = 10): Observable<Page<PostDto>> {
+    const params = new HttpParams()
+      .set('page', page)
+      .set('size', size);
+    return this.http.get<Page<PostDto>>(`${this.API}/inicio`, { params });
+  }
+
   /** Crear publicación */
   create(req: CreatePostRequest): Observable<PostDto> {
     return this.http.post<PostDto>(this.API, req);

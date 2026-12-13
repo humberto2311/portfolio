@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, tap, catchError, throwError, switchMap, map, forkJoin } from 'rxjs';
-import { PerfilData, Publicacion, PostDto, UserProfileDto, Comentario, CommentDto } from '../models/perfil.model';
+import { Observable, of, tap, catchError, throwError, switchMap, map, forkJoin, ignoreElements } from 'rxjs';
+import { PerfilData, Publicacion, PostDto, UserProfileDto, Comentario, CommentDto, Page } from '../models/perfil.model';
 import { AuthService } from './auth.service';
 import { PostService } from './post.service';
 import { LikeService } from './like.service';
@@ -135,14 +135,30 @@ export class PerfilService {
   }
 
   // ====== PUBLICACIONES ======
+  private generacionPublicaciones = 0;
+
   cargarPublicaciones(profileId: string, page = 0, size = 10): void {
-    this.postService.feed(profileId, page, size).subscribe({
-      next: (pageRes) => {
-        const mapped = pageRes.content.map((p) => this.mapPostToPublicacion(p));
-        this.publicaciones.set(mapped);
-      },
-      error: (err) => console.error('Error cargando feed', err),
-    });
+    void this.pintarPublicaciones(this.postService.feed(profileId, page, size)).subscribe();
+  }
+
+  cargarInicio(page = 0, size = 10): Observable<void> {
+    return this.pintarPublicaciones(this.postService.inicio(page, size));
+  }
+
+  private pintarPublicaciones(fuente: Observable<Page<PostDto>>): Observable<void> {
+    const generacion = ++this.generacionPublicaciones;
+
+    return fuente.pipe(
+      tap((pageRes) => {
+        if (generacion !== this.generacionPublicaciones) return;
+        this.publicaciones.set(pageRes.content.map((p) => this.mapPostToPublicacion(p)));
+      }),
+      catchError((err) => {
+        console.error('Error cargando publicaciones', err);
+        return of(null);
+      }),
+      ignoreElements(),
+    );
   }
 
   /**

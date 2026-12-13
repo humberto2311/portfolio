@@ -67,19 +67,8 @@ export class LayoutComponent {
       etiqueta: 'Volver al perfil',
     });
 
-    // /perfil/:username  ·  /u/:username
     if ((trozos[0] === 'perfil' || trozos[0] === 'u') && trozos[1]) {
-      const username = trozos[1];
-
-      // En /u/:username el segundo trozo puede ser un UUID (la hoja de vida se comparte
-      // por id). En ese caso no hay perfil público equivalente, así que se ofrece el inicio.
-      const esUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(username);
-      if (trozos[0] === 'u' && esUuid) {
-        this.volverA.set({ ruta: ['/'], etiqueta: 'Volver al inicio' });
-        return;
-      }
-
-      this.volverA.set(aPerfil(username));
+      this.volverA.set(aPerfil(trozos[1]));
       return;
     }
 

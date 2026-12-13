@@ -41,7 +41,6 @@ export class SpotifyWidgetComponent implements OnInit {
   private spotify = inject(SpotifyService);
   private destroyRef = inject(DestroyRef);
   private host = inject(ElementRef<HTMLElement>);
-  /** En SSR no hay `document`: el sondeo y los listeners son solo del navegador. */
   private readonly navegador = isPlatformBrowser(inject(PLATFORM_ID));
 
   private readonly SEGUNDOS_ESTADO = 6;

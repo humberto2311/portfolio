@@ -8,6 +8,10 @@ export interface ChatMessage {
   edited?: boolean;
   deleted?: boolean;
   canEdit?: boolean;
+  tipo?: 'TEXTO' | 'AUDIO' | string;
+  audioUrl?: string | null;
+  duracion?: number | null;
+  transcripcion?: string | null;
   comando?: boolean;
   comandoChat?: boolean;
   comandoNombre?: string | null;
@@ -26,6 +30,10 @@ export interface ChatMessageApi {
   senderName: string;
   receiverId: string | null;
   content: string;
+  tipo?: string | null;
+  audioUrl?: string | null;
+  duracionSegundos?: number | null;
+  transcripcion?: string | null;
   createdAt: string;
   editedAt?: string | null;
   editado?: boolean;
@@ -44,7 +52,15 @@ export interface MensajeEnVivo {
   deNombre: string;
   paraId: string;
   contenido: string;
+  tipo?: string | null;
+  audioUrl?: string | null;
+  duracionSegundos?: number | null;
+  transcripcion?: string | null;
   creadoEn: number;
+}
+
+export interface TranscripcionApi {
+  transcripcion: string;
 }
 
 /** Respuesta de /api/users/search */

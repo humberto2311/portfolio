@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  OnDestroy,
   ViewChild,
   computed,
   effect,
@@ -26,6 +27,7 @@ import {
 import { ToastService } from '../../../../../core/services/toast.service';
 import { SalaYouTubeService } from '../../../../../core/services/sala-youtube.service';
 import { RespuestaComando } from '../../../../../core/models/comando.model';
+import { environment } from '../../../../../../environments/environment';
 
 interface GrupoMensajes {
   clave: string;
@@ -41,7 +43,7 @@ interface GrupoMensajes {
   templateUrl: './chat-view.component.html',
   styleUrls: ['./chat-view.component.scss'],
 })
-export class ChatViewComponent {
+export class ChatViewComponent implements OnDestroy {
   svc = inject(SidePanelService);
   private chatService = inject(ChatService);
   private confirmationModal = inject(ConfirmationModalService);
@@ -95,6 +97,28 @@ export class ChatViewComponent {
   readonly fijados = signal<Record<string, string>>({});
 
   readonly reacciones = signal<Record<string, string>>({});
+
+  readonly grabando = signal(false);
+  readonly segundosGrabacion = signal(0);
+  readonly enviandoAudio = signal(false);
+  readonly reproduciendoId = signal<string | null>(null);
+  readonly progresoAudio = signal<Record<string, number>>({});
+  readonly tiempoAudio = signal<Record<string, string>>({});
+  readonly duracionAudioMap = signal<Record<string, string>>({});
+  readonly velocidades = signal<Record<string, number>>({});
+  readonly transcripciones = signal<Record<string, string>>({});
+  readonly transcripcionAbierta = signal<Record<string, boolean>>({});
+  readonly transcribiendoId = signal<string | null>(null);
+
+  private audioActual: HTMLAudioElement | null = null;
+  private audioClave: string | null = null;
+  private mediaRecorder: MediaRecorder | null = null;
+  private chunksAudio: Blob[] = [];
+  private streamGrabacion: MediaStream | null = null;
+  private cronometroGrabacion: ReturnType<typeof setInterval> | null = null;
+  private inicioGrabacion = 0;
+  private cancelarGrabacionFlag = false;
+  private contactoGrabacion: Contact | null = null;
 
   empezarPulsacion(evento: PointerEvent): void {
     this.pulsacionLarga = false;
@@ -620,6 +644,380 @@ export class ChatViewComponent {
 
   get textoEsComando(): boolean {
     return this.message().trim().startsWith('/') || this.message().trim().startsWith('@');
+  }
+
+  get puedeGrabar(): boolean {
+    const contact = this.svc.activeContact();
+    if (!contact || !this.puedeEscribir || contact.isAi) return false;
+    if (contact.tipo && contact.tipo !== 'PERSONAL') return false;
+    return true;
+  }
+
+  esAudio(msg: ChatMessage): boolean {
+    return msg.tipo === 'AUDIO' && !!msg.audioUrl && !msg.deleted;
+  }
+
+  urlAudio(url: string | null | undefined): string {
+    if (!url) return '';
+    return url.startsWith('http') ? url : `${environment.apiUrl}${url}`;
+  }
+
+  velocidadDe(msg: ChatMessage): number {
+    return this.velocidades()[this.claveDe(msg)] ?? 1;
+  }
+
+  formatoSegundos(segundos: number): string {
+    const total = Number.isFinite(segundos) && segundos > 0 ? Math.floor(segundos) : 0;
+    const minutos = Math.floor(total / 60);
+    const seg = total % 60;
+    return `${minutos}:${String(seg).padStart(2, '0')}`;
+  }
+
+  tiempoAudioActual(msg: ChatMessage): string {
+    return this.tiempoAudio()[this.claveDe(msg)] ?? '0:00';
+  }
+
+  duracionAudio(msg: ChatMessage): string {
+    return this.duracionAudioMap()[this.claveDe(msg)] ?? this.formatoSegundos(msg.duracion ?? 0);
+  }
+
+  progresoDe(msg: ChatMessage): number {
+    return this.progresoAudio()[this.claveDe(msg)] ?? 0;
+  }
+
+  reproduciendo(msg: ChatMessage): boolean {
+    return this.reproduciendoId() === this.claveDe(msg);
+  }
+
+  alternarAudio(msg: ChatMessage, evento?: Event): void {
+    evento?.stopPropagation();
+    if (!msg.audioUrl) return;
+    const clave = this.claveDe(msg);
+
+    if (this.reproduciendoId() === clave && this.audioActual) {
+      this.audioActual.pause();
+      this.reproduciendoId.set(null);
+      return;
+    }
+
+    this.detenerAudio();
+    const audio = new Audio(this.urlAudio(msg.audioUrl));
+    audio.preload = 'metadata';
+    audio.playbackRate = this.velocidadDe(msg);
+    this.audioActual = audio;
+    this.audioClave = clave;
+
+    audio.onloadedmetadata = () => {
+      if (this.audioClave !== clave) return;
+      const total = Number.isFinite(audio.duration) && audio.duration > 0
+        ? audio.duration
+        : (msg.duracion ?? 0);
+      this.duracionAudioMap.update((mapa) => ({ ...mapa, [clave]: this.formatoSegundos(total) }));
+    };
+
+    audio.ontimeupdate = () => {
+      if (this.audioClave !== clave) return;
+      const total = Number.isFinite(audio.duration) && audio.duration > 0
+        ? audio.duration
+        : (msg.duracion ?? 0);
+      const pct = total > 0 ? Math.min(100, (audio.currentTime / total) * 100) : 0;
+      this.progresoAudio.update((mapa) => ({ ...mapa, [clave]: pct }));
+      this.tiempoAudio.update((mapa) => ({ ...mapa, [clave]: this.formatoSegundos(audio.currentTime) }));
+    };
+
+    audio.onended = () => {
+      if (this.audioClave !== clave) return;
+      this.reproduciendoId.set(null);
+      this.progresoAudio.update((mapa) => ({ ...mapa, [clave]: 0 }));
+      this.tiempoAudio.update((mapa) => ({ ...mapa, [clave]: '0:00' }));
+    };
+
+    audio.onerror = () => {
+      if (this.audioClave !== clave) return;
+      this.reproduciendoId.set(null);
+      this.error.set('No se pudo reproducir el audio');
+    };
+
+    this.progresoAudio.update((mapa) => ({ ...mapa, [clave]: 0 }));
+    this.tiempoAudio.update((mapa) => ({ ...mapa, [clave]: '0:00' }));
+    this.reproduciendoId.set(clave);
+    void audio.play().catch(() => {
+      if (this.audioClave !== clave) return;
+      this.reproduciendoId.set(null);
+      this.error.set('No se pudo reproducir el audio');
+    });
+  }
+
+  cambiarVelocidad(msg: ChatMessage, evento?: Event): void {
+    evento?.stopPropagation();
+    const clave = this.claveDe(msg);
+    const actual = this.velocidadDe(msg);
+    const opciones = [1, 1.5, 2, 0.5];
+    const indice = opciones.indexOf(actual);
+    const siguiente = opciones[(indice + 1) % opciones.length];
+    this.velocidades.update((mapa) => ({ ...mapa, [clave]: siguiente }));
+    if (this.audioClave === clave && this.audioActual) {
+      this.audioActual.playbackRate = siguiente;
+    }
+  }
+
+  buscarAudio(msg: ChatMessage, evento: MouseEvent): void {
+    evento.stopPropagation();
+    const clave = this.claveDe(msg);
+    if (this.audioClave !== clave || !this.audioActual) return;
+    const barra = evento.currentTarget as HTMLElement | null;
+    if (!barra) return;
+    const rect = barra.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = Math.max(0, Math.min(1, (evento.clientX - rect.left) / rect.width));
+    const total = Number.isFinite(this.audioActual.duration) && this.audioActual.duration > 0
+      ? this.audioActual.duration
+      : (msg.duracion ?? 0);
+    if (total > 0) this.audioActual.currentTime = ratio * total;
+  }
+
+  transcripcionDe(msg: ChatMessage): string | null {
+    return this.transcripciones()[this.claveDe(msg)] ?? msg.transcripcion ?? null;
+  }
+
+  mostrarTranscripcion(msg: ChatMessage): boolean {
+    return !!this.transcripcionAbierta()[this.claveDe(msg)];
+  }
+
+  transcribiendo(msg: ChatMessage): boolean {
+    return this.transcribiendoId() === this.claveDe(msg);
+  }
+
+  alternarTranscripcion(msg: ChatMessage, evento?: Event): void {
+    evento?.stopPropagation();
+    const clave = this.claveDe(msg);
+
+    if (this.transcripcionAbierta()[clave]) {
+      this.transcripcionAbierta.update((mapa) => ({ ...mapa, [clave]: false }));
+      return;
+    }
+
+    this.transcripcionAbierta.update((mapa) => ({ ...mapa, [clave]: true }));
+    if (this.transcripcionDe(msg) || !msg.id) return;
+
+    this.transcribiendoId.set(clave);
+    this.chatService.transcribirMensaje(msg.id).pipe(take(1)).subscribe({
+      next: (texto) => {
+        this.transcribiendoId.set(null);
+        this.transcripciones.update((mapa) => ({ ...mapa, [clave]: texto }));
+        const contact = this.svc.activeContact();
+        if (contact && msg.id) {
+          const lista = (this.svc.chatHistories()[contact.id] ?? []).map((m) =>
+            m.id === msg.id ? { ...m, transcripcion: texto } : m
+          );
+          this.svc.setHistorial(contact.id, lista);
+        }
+      },
+      error: (err) => {
+        this.transcribiendoId.set(null);
+        this.transcripcionAbierta.update((mapa) => ({ ...mapa, [clave]: false }));
+        this.error.set(this.mensajeError(err, 'No se pudo convertir el audio a texto'));
+      },
+    });
+  }
+
+  private detenerAudio(): void {
+    if (this.audioActual) {
+      const audio = this.audioActual;
+      this.audioActual = null;
+      audio.onloadedmetadata = null;
+      audio.ontimeupdate = null;
+      audio.onended = null;
+      audio.onerror = null;
+      try {
+        audio.pause();
+      } catch {
+        // sin audio activo
+      }
+    }
+    this.audioClave = null;
+    this.reproduciendoId.set(null);
+  }
+
+  async empezarGrabacion(): Promise<void> {
+    if (!this.puedeGrabar || this.grabando() || this.enviandoAudio()) return;
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === 'undefined'
+    ) {
+      this.error.set('Tu navegador no permite grabar audio');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const candidatos = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+      const mime = candidatos.find((tipo) => MediaRecorder.isTypeSupported(tipo));
+      const recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+
+      this.streamGrabacion = stream;
+      this.mediaRecorder = recorder;
+      this.chunksAudio = [];
+      this.cancelarGrabacionFlag = false;
+      this.contactoGrabacion = this.svc.activeContact();
+      this.inicioGrabacion = Date.now();
+
+      recorder.ondataavailable = (evento) => {
+        if (evento.data && evento.data.size > 0) this.chunksAudio.push(evento.data);
+      };
+      recorder.onstop = () => void this.finalizarGrabacion();
+      recorder.onerror = () => {
+        this.error.set('No se pudo grabar el audio');
+        this.limpiarGrabacion();
+      };
+
+      recorder.start();
+      this.segundosGrabacion.set(0);
+      this.grabando.set(true);
+      this.error.set(null);
+      this.pararCronometro();
+      this.cronometroGrabacion = setInterval(() => {
+        const seg = Math.floor((Date.now() - this.inicioGrabacion) / 1000);
+        this.segundosGrabacion.set(seg);
+        if (seg >= 300) this.detenerYEnviarAudio();
+      }, 250);
+    } catch (err) {
+      const nombre = (err as { name?: string } | null)?.name;
+      this.error.set(
+        nombre === 'NotAllowedError' || nombre === 'PermissionDeniedError'
+          ? 'Permiso de micrófono denegado'
+          : 'No se pudo acceder al micrófono'
+      );
+      this.limpiarGrabacion();
+    }
+  }
+
+  cancelarGrabacion(): void {
+    this.cancelarGrabacionFlag = true;
+    const recorder = this.mediaRecorder;
+    this.mediaRecorder = null;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch {
+        // ya detenido
+      }
+    }
+    this.pararCronometro();
+    this.detenerStreamGrabacion();
+    this.grabando.set(false);
+    this.segundosGrabacion.set(0);
+    this.contactoGrabacion = null;
+  }
+
+  detenerYEnviarAudio(): void {
+    const recorder = this.mediaRecorder;
+    if (!recorder || recorder.state === 'inactive') return;
+    this.cancelarGrabacionFlag = false;
+    this.pararCronometro();
+    this.grabando.set(false);
+    try {
+      recorder.stop();
+    } catch {
+      this.limpiarGrabacion();
+    }
+  }
+
+  private async finalizarGrabacion(): Promise<void> {
+    const cancelada = this.cancelarGrabacionFlag;
+    const duracion = Math.max(1, Math.round((Date.now() - this.inicioGrabacion) / 1000));
+    const tipoMime = (this.mediaRecorder?.mimeType || 'audio/webm').split(';')[0].trim().toLowerCase();
+    const chunks = [...this.chunksAudio];
+    const contact = this.contactoGrabacion;
+    const recorder = this.mediaRecorder;
+
+    this.mediaRecorder = null;
+    this.chunksAudio = [];
+    this.contactoGrabacion = null;
+    this.cancelarGrabacionFlag = false;
+    this.detenerStreamGrabacion();
+    this.segundosGrabacion.set(0);
+
+    if (cancelada || !recorder) return;
+
+    const blob = new Blob(chunks, { type: tipoMime });
+    if (!blob.size) {
+      this.error.set('No se pudo grabar el audio');
+      return;
+    }
+    if (!contact) return;
+
+    this.enviandoAudio.set(true);
+    this.error.set(null);
+
+    const extension = tipoMime.includes('mp4')
+      ? 'm4a'
+      : tipoMime.includes('ogg')
+        ? 'ogg'
+        : tipoMime.includes('wav')
+          ? 'wav'
+          : 'weba';
+    const nombre = `audio-${Date.now()}.${extension}`;
+
+    this.chatService.subirAudio(blob, nombre).pipe(take(1)).subscribe({
+      next: (url) => {
+        this.chatService.enviarAudio(contact.id, contact.conversationId ?? null, url, duracion).pipe(take(1)).subscribe({
+          next: (conversacion) => {
+            this.enviandoAudio.set(false);
+            this.svc.aplicarConversacion(conversacion);
+            this.ultimaCarga = `${contact.id}|${conversacion.id}`;
+          },
+          error: (err) => {
+            this.enviandoAudio.set(false);
+            this.error.set(this.mensajeError(err, 'No se pudo enviar el audio'));
+          },
+        });
+      },
+      error: (err) => {
+        this.enviandoAudio.set(false);
+        this.error.set(this.mensajeError(err, 'No se pudo subir el audio'));
+      },
+    });
+  }
+
+  private pararCronometro(): void {
+    if (this.cronometroGrabacion) {
+      clearInterval(this.cronometroGrabacion);
+      this.cronometroGrabacion = null;
+    }
+  }
+
+  private detenerStreamGrabacion(): void {
+    if (this.streamGrabacion) {
+      this.streamGrabacion.getTracks().forEach((track) => track.stop());
+      this.streamGrabacion = null;
+    }
+  }
+
+  private limpiarGrabacion(): void {
+    this.pararCronometro();
+    this.detenerStreamGrabacion();
+    this.mediaRecorder = null;
+    this.chunksAudio = [];
+    this.contactoGrabacion = null;
+    this.grabando.set(false);
+    this.segundosGrabacion.set(0);
+  }
+
+  ngOnDestroy(): void {
+    this.detenerAudio();
+    this.cancelarGrabacionFlag = true;
+    const recorder = this.mediaRecorder;
+    this.mediaRecorder = null;
+    if (recorder && recorder.state !== 'inactive') {
+      try {
+        recorder.stop();
+      } catch {
+        // ya detenido
+      }
+    }
+    this.limpiarGrabacion();
   }
 
   send(): void {

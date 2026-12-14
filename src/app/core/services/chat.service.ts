@@ -1,11 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import {
   Conversacion,
   ChatMessageApi,
   ChatMessageUpdateApi,
+  TranscripcionApi,
   UsuarioBuscado,
   ChatEmpresa,
   MensajeEmpresa,
@@ -73,6 +75,39 @@ export class ChatService {
 
   responder(id: string, contenido: string): Observable<Conversacion> {
     return this.http.post<Conversacion>(`${this.baseChats}/${id}/mensajes`, { contenido });
+  }
+
+  subirAudio(archivo: Blob, nombre: string): Observable<string> {
+    const datos = new FormData();
+    datos.append('file', archivo, nombre);
+    return this.http
+      .post<{ url: string }>(`${environment.apiUrl}/api/archivos`, datos)
+      .pipe(map((respuesta) => respuesta.url));
+  }
+
+  enviarAudio(
+    destinatarioId: string,
+    conversacionId: string | null,
+    audioUrl: string,
+    duracionSegundos: number,
+  ): Observable<Conversacion> {
+    const cuerpo = {
+      destinatarioId,
+      contenido: '🎤 Audio',
+      tipo: 'AUDIO',
+      audioUrl,
+      duracionSegundos,
+    };
+    if (conversacionId) {
+      return this.http.post<Conversacion>(`${this.baseChats}/${conversacionId}/mensajes`, cuerpo);
+    }
+    return this.http.post<Conversacion>(this.baseChats, cuerpo);
+  }
+
+  transcribirMensaje(mensajeId: string): Observable<string> {
+    return this.http
+      .post<TranscripcionApi>(`${this.baseChats}/mensajes/${mensajeId}/transcribir`, {})
+      .pipe(map((respuesta) => respuesta.transcripcion));
   }
 
   zumbido(conversacionId: string): Observable<Zumbido> {

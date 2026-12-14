@@ -1,0 +1,106 @@
+@if (svc.estado() !== 'idle') {
+  <div class="llamada" [class.llamada--video]="svc.esVideo() && svc.estado() !== 'entrante'" role="dialog" aria-modal="true">
+    @if (svc.estado() === 'entrante') {
+      <div class="llamada__entrante">
+        <div class="llamada__avatar llamada__avatar--grande">
+          @if (avatarUrl()) {
+            <img [src]="avatarUrl()" alt="" />
+          } @else {
+            {{ iniciales() }}
+          }
+        </div>
+        <p class="llamada__quien">{{ svc.contacto()?.name }}</p>
+        <p class="llamada__estado">{{ estadoTexto() }}</p>
+        <div class="llamada__entrante-acciones">
+          <button
+            type="button"
+            class="llamada__boton llamada__boton--rechazar"
+            title="Rechazar"
+            aria-label="Rechazar llamada"
+            (click)="rechazar()">
+            <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="llamada__boton llamada__boton--aceptar"
+            title="Aceptar"
+            aria-label="Aceptar llamada"
+            (click)="aceptar()">
+            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    } @else {
+      @if (svc.esVideo()) {
+        <video #remotoVideo class="llamada__video-remoto" autoplay playsinline [class.llamada__video--oculto]="!svc.remotoStream()"></video>
+        <video #localVideo class="llamada__video-local" autoplay playsinline muted [class.llamada__video--oculto]="svc.camaraApagada()"></video>
+        @if (!svc.remotoStream()) {
+          <div class="llamada__espera">
+            <div class="llamada__avatar llamada__avatar--grande">
+              @if (avatarUrl()) {
+                <img [src]="avatarUrl()" alt="" />
+              } @else {
+                {{ iniciales() }}
+              }
+            </div>
+            <p class="llamada__quien">{{ svc.contacto()?.name }}</p>
+            <p class="llamada__estado">{{ estadoTexto() }}</p>
+          </div>
+        }
+        <div class="llamada__cabecera">
+          <span class="llamada__cabecera-nombre">{{ svc.contacto()?.name }}</span>
+          <span class="llamada__cabecera-tiempo">{{ svc.estado() === 'conectada' ? tiempo() : estadoTexto() }}</span>
+        </div>
+      } @else {
+        <div class="llamada__audio">
+          <div class="llamada__avatar llamada__avatar--grande">
+            @if (avatarUrl()) {
+              <img [src]="avatarUrl()" alt="" />
+            } @else {
+              {{ iniciales() }}
+            }
+          </div>
+          <p class="llamada__quien">{{ svc.contacto()?.name }}</p>
+          <p class="llamada__estado">{{ estadoTexto() }}</p>
+        </div>
+      }
+
+      @if (svc.error()) {
+        <p class="llamada__error">{{ svc.error() }}</p>
+      }
+
+      <div class="llamada__controles">
+        <button
+          type="button"
+          class="llamada__boton"
+          [class.llamada__boton--activo]="svc.silenciado()"
+          [attr.title]="svc.silenciado() ? 'Activar micrófono' : 'Silenciar micrófono'"
+          [attr.aria-label]="svc.silenciado() ? 'Activar micrófono' : 'Silenciar micrófono'"
+          (click)="alternarSilencio()">
+          <i class="fa-solid" [class.fa-microphone-slash]="svc.silenciado()" [class.fa-microphone]="!svc.silenciado()" aria-hidden="true"></i>
+        </button>
+
+        @if (svc.esVideo()) {
+          <button
+            type="button"
+            class="llamada__boton"
+            [class.llamada__boton--activo]="svc.camaraApagada()"
+            [attr.title]="svc.camaraApagada() ? 'Encender cámara' : 'Apagar cámara'"
+            [attr.aria-label]="svc.camaraApagada() ? 'Encender cámara' : 'Apagar cámara'"
+            (click)="alternarCamara()">
+            <i class="fa-solid" [class.fa-video-slash]="svc.camaraApagada()" [class.fa-video]="!svc.camaraApagada()" aria-hidden="true"></i>
+          </button>
+        }
+
+        <button
+          type="button"
+          class="llamada__boton llamada__boton--colgar"
+          title="Colgar"
+          aria-label="Colgar llamada"
+          (click)="colgar()">
+          <i class="fa-solid fa-phone-slash" aria-hidden="true"></i>
+        </button>
+      </div>
+    }
+  </div>
+}

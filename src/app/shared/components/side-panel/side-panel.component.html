@@ -86,10 +86,25 @@
         </button>
       }
 
-      <!-- Dentro de un chat: un solo icono de llamada. -->
       @if (svc.activeView() === 'chat') {
-        <button type="button" class="close-btn" title="Llamar" aria-label="Llamar">
+        <button
+          type="button"
+          class="close-btn"
+          [disabled]="!puedeLlamar() || llamada.ocupado()"
+          [attr.title]="puedeLlamar() ? 'Llamada de voz' : 'Solo en chats personales aceptados'"
+          aria-label="Llamada de voz"
+          (click)="llamar('AUDIO')">
           <i class="fa-solid fa-phone" aria-hidden="true"></i>
+        </button>
+
+        <button
+          type="button"
+          class="close-btn"
+          [disabled]="!puedeLlamar() || llamada.ocupado()"
+          [attr.title]="puedeLlamar() ? 'Videollamada' : 'Solo en chats personales aceptados'"
+          aria-label="Videollamada"
+          (click)="llamar('VIDEO')">
+          <i class="fa-solid fa-video" aria-hidden="true"></i>
         </button>
 
         <button

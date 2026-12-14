@@ -18,7 +18,10 @@ import { EmpresaService } from '../../core/services/empresa.service';
 import { SidePanelService } from '../../core/services/side-panel.service';
 import { EnVivoService } from '../../core/services/en-vivo.service';
 import { ZumbidoService } from '../../core/services/zumbido.service';
+import { LlamadaService } from '../../core/services/llamada.service';
 import { MensajeEnVivo } from '../../core/models/chat.model';
+import { LlamadaEnVivo } from '../../core/models/llamada.model';
+import { LlamadaComponent } from '../../shared/components/llamada/llamada.component';
 
 /** Lo que manda el servidor por WebSocket cuando alguien me envía un zumbido. */
 interface ZumbidoEnVivo {
@@ -31,7 +34,7 @@ interface ZumbidoEnVivo {
 @Component({
   selector: 'app-private-layout',
   standalone: true,
-  imports: [RouterOutlet, PrivateNavbarComponent, SideNavComponent, TabBarComponent, SidePanelComponent, FooterComponent, PrimerIngresoComponent, MensajesPastillaComponent, ImportarCvComponent],
+  imports: [RouterOutlet, PrivateNavbarComponent, SideNavComponent, TabBarComponent, SidePanelComponent, FooterComponent, PrimerIngresoComponent, MensajesPastillaComponent, ImportarCvComponent, LlamadaComponent],
   templateUrl: './private-layout.component.html',
   styleUrls: ['./private-layout.component.scss'],
 })
@@ -48,6 +51,7 @@ export class PrivateLayoutComponent implements OnDestroy {
   private readonly panel = inject(SidePanelService);
   private readonly enVivo = inject(EnVivoService);
   private readonly zumbido = inject(ZumbidoService);
+  private readonly llamada = inject(LlamadaService);
 
   constructor() {
     // Versiones anteriores guardaban "pastilla oculta" para siempre: se limpia.
@@ -77,6 +81,10 @@ export class PrivateLayoutComponent implements OnDestroy {
     this.enVivo.escuchar<MensajeEnVivo>('/user/queue/chats')
       .pipe(takeUntilDestroyed())
       .subscribe((mensaje) => this.panel.recibirMensajeEnVivo(mensaje));
+
+    this.enVivo.escuchar<LlamadaEnVivo>('/user/queue/llamadas')
+      .pipe(takeUntilDestroyed())
+      .subscribe((evento) => this.llamada.recibirEvento(evento));
   }
 
   ngOnDestroy(): void {

@@ -127,7 +127,77 @@
                     </button>
                   </div>
                 } @else {
-                  <span class="text">{{ msg.text }}</span>
+                  @if (msg.deleted) {
+                    <span class="text">{{ msg.text }}</span>
+                  } @else if (esAudio(msg)) {
+                    <div class="audio-msg" [class.audio-msg--activo]="reproduciendo(msg)">
+                      <button
+                        type="button"
+                        class="audio-msg__play"
+                        [attr.aria-label]="reproduciendo(msg) ? 'Pausar audio' : 'Reproducir audio'"
+                        (click)="alternarAudio(msg, $event)">
+                        <i class="fa-solid" [class.fa-pause]="reproduciendo(msg)" [class.fa-play]="!reproduciendo(msg)" aria-hidden="true"></i>
+                      </button>
+                      <div class="audio-msg__cuerpo">
+                        <div
+                          class="audio-msg__onda"
+                          role="slider"
+                          [attr.aria-valuenow]="progresoDe(msg)"
+                          aria-valuemin="0"
+                          aria-valuemax="100"
+                          aria-label="Posición del audio"
+                          (click)="buscarAudio(msg, $event)">
+                          <span class="audio-msg__progreso" [style.width.%]="progresoDe(msg)"></span>
+                        </div>
+                        <div class="audio-msg__meta">
+                          <span class="audio-msg__tiempo">{{ tiempoAudioActual(msg) }} / {{ duracionAudio(msg) }}</span>
+                          <span class="audio-msg__controles">
+                            <button
+                              type="button"
+                              class="audio-msg__vel"
+                              [attr.aria-label]="'Velocidad ' + velocidadDe(msg) + 'x'"
+                              [attr.title]="'Velocidad ' + velocidadDe(msg) + 'x'"
+                              (click)="cambiarVelocidad(msg, $event)">
+                              {{ velocidadDe(msg) }}x
+                            </button>
+                            <button
+                              type="button"
+                              class="audio-msg__texto-btn"
+                              [class.activo]="mostrarTranscripcion(msg)"
+                              [attr.aria-expanded]="mostrarTranscripcion(msg)"
+                              [disabled]="transcribiendo(msg)"
+                              [attr.title]="mostrarTranscripcion(msg) ? 'Ocultar transcripción' : 'Convertir audio a texto'"
+                              (click)="alternarTranscripcion(msg, $event)">
+                              @if (transcribiendo(msg)) {
+                                <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+                              } @else {
+                                <i class="fa-solid fa-align-left" aria-hidden="true"></i>
+                              }
+                              <span>{{ mostrarTranscripcion(msg) ? 'Ocultar' : 'Texto' }}</span>
+                            </button>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    @if (mostrarTranscripcion(msg)) {
+                      <div class="audio-msg__transcripcion">
+                        @if (transcribiendo(msg)) {
+                          <span class="audio-msg__transcripcion-espera">
+                            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+                            Convirtiendo a texto…
+                          </span>
+                        } @else {
+                          @if (transcripcionDe(msg); as texto) {
+                            <span>{{ texto }}</span>
+                          } @else {
+                            <span class="audio-msg__transcripcion-espera">Sin texto disponible.</span>
+                          }
+                        }
+                      </div>
+                    }
+                  } @else {
+                    <span class="text">{{ msg.text }}</span>
+                  }
                   @if (translationDe(msg); as traducido) {
                     <span class="bubble__traduccion">
                       <i class="fa-solid fa-language" aria-hidden="true"></i>
@@ -196,15 +266,17 @@
                   <span>Copiar</span>
                   <i class="fa-regular fa-copy" aria-hidden="true"></i>
                 </button>
-                <button type="button" (click)="traducir(msg)">
-                  <span>Translate</span>
-                  <i class="fa-solid fa-language" aria-hidden="true"></i>
-                </button>
+                @if (!esAudio(msg)) {
+                  <button type="button" (click)="traducir(msg)">
+                    <span>Translate</span>
+                    <i class="fa-solid fa-language" aria-hidden="true"></i>
+                  </button>
+                }
                 <button type="button" (click)="fijar(msg)">
                   <span>{{ fijadoDe(msg) ? 'Soltar' : 'Fijar' }}</span>
                   <i class="fa-solid fa-thumbtack" aria-hidden="true"></i>
                 </button>
-                @if (esMio(msg) && msg.canEdit && !msg.deleted) {
+                @if (esMio(msg) && msg.canEdit && !msg.deleted && !esAudio(msg)) {
                   <button type="button" (click)="editarDesdeMenu(msg)">
                     <span>Editar</span>
                     <i class="fa-solid fa-pen" aria-hidden="true"></i>
@@ -262,6 +334,9 @@
 @if (sending()) {
   <div class="typing typing--aviso">Enviando…</div>
 }
+@if (enviandoAudio()) {
+  <div class="typing typing--aviso">Enviando audio…</div>
+}
 @if (editingId()) {
   <div class="typing typing--aviso">Editando mensaje…</div>
 }
@@ -301,60 +376,92 @@
 
   </div>
 
-  <div class="composer__pildora">
-    <textarea
-      #campoMensaje
-      class="composer__campo"
-      rows="1"
-      name="message"
-      autocomplete="off"
-      [placeholder]="puedeEscribir ? 'Envía un mensaje...' : 'No puedes escribir en esta conversación'"
-      [disabled]="!puedeEscribir || sending()"
-      [ngModel]="message()"
-      (ngModelChange)="message.set($event)"
-      (input)="ajustarAlto($event)"
-      (keydown)="onKeyDown($event)"></textarea>
-
-    @if (sugerenciasComando().length) {
-      <div class="sugerencias-comando">
-        @for (sugerencia of sugerenciasComando(); track sugerencia.nombre) {
-          <button type="button" class="sugerencia-comando" (click)="elegirSugerencia(sugerencia.nombre)">
-            <code>{{ sugerencia.nombre }}</code>
-            <span>{{ sugerencia.descripcion }}</span>
-          </button>
-        }
-      </div>
-    }
-
-    @if (textoListo) {
-      <!-- Mantén pulsado para programar este mensaje. -->
+  <div class="composer__pildora" [class.composer__pildora--grabando]="grabando()">
+    @if (grabando()) {
       <button
-        type="submit"
-        class="composer__enviar"
-        [disabled]="sending()"
-        aria-label="Enviar mensaje. Mantén pulsado para programarlo"
-        title="Enviar · mantén pulsado para programar"
-        (pointerdown)="empezarPulsacion($event)"
-        (pointerup)="terminarPulsacion()"
-        (pointerleave)="cancelarPulsacion()">
+        type="button"
+        class="composer__cancelar-audio"
+        title="Cancelar grabación"
+        aria-label="Cancelar grabación"
+        (click)="cancelarGrabacion()">
+        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+      </button>
+      <div class="grabacion">
+        <span class="grabacion__punto" aria-hidden="true"></span>
+        <span class="grabacion__tiempo">{{ formatoSegundos(segundosGrabacion()) }}</span>
+        <span class="grabacion__texto">Grabando audio…</span>
+      </div>
+      <button
+        type="button"
+        class="composer__enviar composer__enviar--audio"
+        title="Enviar audio"
+        aria-label="Enviar audio"
+        (click)="detenerYEnviarAudio()">
         <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
       </button>
     } @else {
-      <div class="composer__extras">
-        <button type="button" class="composer__icono" title="Grabar audio" aria-label="Grabar un mensaje de voz">
-          <i class="fa-solid fa-microphone" aria-hidden="true"></i>
+      <textarea
+        #campoMensaje
+        class="composer__campo"
+        rows="1"
+        name="message"
+        autocomplete="off"
+        [placeholder]="puedeEscribir ? 'Envía un mensaje...' : 'No puedes escribir en esta conversación'"
+        [disabled]="!puedeEscribir || sending()"
+        [ngModel]="message()"
+        (ngModelChange)="message.set($event)"
+        (input)="ajustarAlto($event)"
+        (keydown)="onKeyDown($event)"></textarea>
+
+      @if (sugerenciasComando().length) {
+        <div class="sugerencias-comando">
+          @for (sugerencia of sugerenciasComando(); track sugerencia.nombre) {
+            <button type="button" class="sugerencia-comando" (click)="elegirSugerencia(sugerencia.nombre)">
+              <code>{{ sugerencia.nombre }}</code>
+              <span>{{ sugerencia.descripcion }}</span>
+            </button>
+          }
+        </div>
+      }
+
+      @if (textoListo) {
+        <!-- Mantén pulsado para programar este mensaje. -->
+        <button
+          type="submit"
+          class="composer__enviar"
+          [disabled]="sending()"
+          aria-label="Enviar mensaje. Mantén pulsado para programarlo"
+          title="Enviar · mantén pulsado para programar"
+          (pointerdown)="empezarPulsacion($event)"
+          (pointerup)="terminarPulsacion()"
+          (pointerleave)="cancelarPulsacion()">
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
         </button>
-        <button type="button" class="composer__icono" title="Programar un mensaje"
-                aria-label="Programar un mensaje" (click)="abrirProgramacion()">
-          <i class="fa-regular fa-clock" aria-hidden="true"></i>
-        </button>
-        <button type="button" class="composer__icono" title="Enviar imagen" aria-label="Enviar una imagen">
-          <i class="fa-regular fa-image" aria-hidden="true"></i>
-        </button>
-        <button type="button" class="composer__icono" title="Stickers" aria-label="Enviar un sticker">
-          <i class="fa-regular fa-face-smile" aria-hidden="true"></i>
-        </button>
-      </div>
+      } @else {
+        <div class="composer__extras">
+          @if (puedeGrabar) {
+            <button
+              type="button"
+              class="composer__icono"
+              title="Grabar audio"
+              aria-label="Grabar un mensaje de voz"
+              [disabled]="enviandoAudio()"
+              (click)="empezarGrabacion()">
+              <i class="fa-solid fa-microphone" aria-hidden="true"></i>
+            </button>
+          }
+          <button type="button" class="composer__icono" title="Programar un mensaje"
+                  aria-label="Programar un mensaje" (click)="abrirProgramacion()">
+            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="composer__icono" title="Enviar imagen" aria-label="Enviar una imagen">
+            <i class="fa-regular fa-image" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="composer__icono" title="Stickers" aria-label="Enviar un sticker">
+            <i class="fa-regular fa-face-smile" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
     }
   </div>
 

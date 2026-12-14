@@ -5,6 +5,7 @@ import { SidePanelService } from '../../../core/services/side-panel.service';
 import { ZumbidoService } from '../../../core/services/zumbido.service';
 import { ChatService } from '../../../core/services/chat.service';
 import { SalaYouTubeService } from '../../../core/services/sala-youtube.service';
+import { LlamadaService } from '../../../core/services/llamada.service';
 import { FloatingButtonsComponent } from './components/floating-buttons/floating-buttons.component';
 import { ContactsListComponent } from './components/contacts-list/contacts-list.component';
 import { ChatViewComponent } from './components/chat-view/chat-view.component';
@@ -46,6 +47,23 @@ export class SidePanelComponent {
     return !!contacto?.conversationId && contacto.estado === 'ACEPTADA';
   }
 
+  puedeLlamar(): boolean {
+    const contacto = this.svc.activeContact();
+    if (!contacto || contacto.isAi || !contacto.conversationId) return false;
+    if (contacto.tipo && contacto.tipo !== 'PERSONAL') return false;
+    return contacto.estado === 'ACEPTADA';
+  }
+
+  llamar(tipo: 'AUDIO' | 'VIDEO'): void {
+    const contacto = this.svc.activeContact();
+    if (!contacto?.conversationId || !this.puedeLlamar() || this.llamada.ocupado()) return;
+    void this.llamada.iniciar(contacto.conversationId, tipo, {
+      id: contacto.id,
+      name: contacto.name,
+      avatar: contacto.avatar || '',
+    });
+  }
+
   enviarZumbido(): void {
     const contacto = this.svc.activeContact();
     const conversacionId = contacto?.conversationId;
@@ -75,6 +93,7 @@ export class SidePanelComponent {
   }
   svc = inject(SidePanelService);
   readonly zumbido = inject(ZumbidoService);
+  readonly llamada = inject(LlamadaService);
   private readonly chat = inject(ChatService);
 
   /**

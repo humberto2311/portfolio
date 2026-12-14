@@ -655,6 +655,10 @@ export class SidePanelService {
         text: mensaje.contenido,
         time,
         createdAt: creado,
+        tipo: mensaje.tipo ?? 'TEXTO',
+        audioUrl: mensaje.audioUrl ?? null,
+        duracion: mensaje.duracionSegundos ?? null,
+        transcripcion: mensaje.transcripcion ?? null,
       };
       const optimista = esMio
         ? previos.findIndex((m) => !m.id && m.sender === 'me' && m.text === mensaje.contenido)
@@ -838,6 +842,10 @@ export class SidePanelService {
       edited: m.editado ?? false,
       deleted: m.eliminado ?? false,
       canEdit: m.puedeEditar ?? false,
+      tipo: m.tipo ?? 'TEXTO',
+      audioUrl: m.eliminado ? null : (m.audioUrl ?? null),
+      duracion: m.eliminado ? null : (m.duracionSegundos ?? null),
+      transcripcion: m.eliminado ? null : (m.transcripcion ?? null),
     };
   }
 

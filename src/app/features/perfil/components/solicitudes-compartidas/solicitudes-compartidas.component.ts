@@ -70,11 +70,17 @@ export class SolicitudesCompartidasComponent implements OnInit {
 
   private tiempoRelativo(iso: string): string {
     if (!iso) return '';
-    const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const diff = (Date.now() - d.getTime()) / 1000;
     if (diff < 60) return 'Hace un momento';
     if (diff < 3600) return `Hace ${Math.floor(diff / 60)} min`;
     if (diff < 86400) return `Hace ${Math.floor(diff / 3600)} h`;
-    return `Hace ${Math.floor(diff / 86400)} d`;
+    if (diff < 30 * 86400) return `Hace ${Math.floor(diff / 86400)} d`;
+    const mismoAnio = d.getFullYear() === new Date().getFullYear();
+    return d.toLocaleDateString('es-CO', mismoAnio
+      ? { day: 'numeric', month: 'short' }
+      : { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
   irAlPerfil(solicitud: SolicitudVm, event: Event): void {

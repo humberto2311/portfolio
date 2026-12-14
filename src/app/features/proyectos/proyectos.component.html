@@ -211,21 +211,6 @@
           <div class="tarjeta-stack" *ngIf="stackVisible(p).length > 0">
             <span class="tech-chip" *ngFor="let tech of stackVisible(p)">{{ tech }}</span>
           </div>
-
-          <div class="tarjeta-social">
-            <button class="mini-social" [class.activo]="p.likedByMe"
-                    (click)="alternarMeGustaTarjeta(p, $event)" [disabled]="!modoPrivado"
-                    [title]="p.likedByMe ? 'Quitar me gusta' : 'Me gusta'">
-              <i [class]="p.likedByMe ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
-              <span>{{ p.likes ?? 0 }}</span>
-            </button>
-            <span class="mini-social" title="Comentarios">
-              <i class="fa-regular fa-comment"></i><span>{{ p.comments ?? 0 }}</span>
-            </span>
-            <span class="mini-social" title="Vistas">
-              <i class="fa-regular fa-eye"></i><span>{{ p.views ?? 0 }}</span>
-            </span>
-          </div>
         </div>
 
         <!-- ACCIONES PRIVADAS (ESTADO / EDITAR / ELIMINAR) -->
@@ -269,6 +254,21 @@
             <span class="hub-texto">{{ p.hubVisible ? 'En el Hub' : 'Mostrar en Hub' }}</span>
           </button>
         </div>
+
+        <div class="tarjeta-social">
+          <button class="mini-social" [class.activo]="p.likedByMe"
+                  (click)="alternarMeGustaTarjeta(p, $event)" [disabled]="!modoPrivado"
+                  [title]="p.likedByMe ? 'Quitar me gusta' : 'Me gusta'">
+            <i [class]="p.likedByMe ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+            <span>{{ p.likes ?? 0 }}</span>
+          </button>
+          <span class="mini-social" title="Comentarios">
+            <i class="fa-regular fa-comment"></i><span>{{ p.comments ?? 0 }}</span>
+          </span>
+          <span class="mini-social" title="Vistas">
+            <i class="fa-regular fa-eye"></i><span>{{ p.views ?? 0 }}</span>
+          </span>
+        </div>
       </article>
 
       <!-- SIN RESULTADOS (CORREGIDO) -->
@@ -290,7 +290,7 @@
 <!-- ========================================== -->
 <div class="overlay-cortina" [class.abierto]="panelAbierto" (click)="cerrarPanel()">
 
-  <div class="cortina-contenido glass-panel" (click)="$event.stopPropagation()" *ngIf="proyectoActivo">
+  <div class="cortina-contenido glass-panel" (click)="$event.stopPropagation(); cerrarMenuSeguimiento()" *ngIf="proyectoActivo">
 
     <!-- Header Ventana Tipo Mac/Terminal -->
     <div class="cortina-header">
@@ -307,22 +307,109 @@
         <span class="nombre-repo">{{ proyectoActivo.name }}</span>
       </div>
 
-      <div class="social-proyecto" *ngIf="socialActivo">
-        <button class="social-btn" [class.activo]="socialActivo.likedByMe"
-                (click)="alternarMeGustaProyecto()" [disabled]="!modoPrivado"
-                [title]="socialActivo.likedByMe ? 'Quitar me gusta' : 'Me gusta'">
-          <i [class]="socialActivo.likedByMe ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
-          <span>{{ socialActivo.likes }}</span>
-        </button>
-        <button class="social-btn" (click)="verComentariosProyecto()"
-                [title]="'Comentarios'">
-          <i class="fa-regular fa-comment"></i>
-          <span>{{ socialActivo.comments }}</span>
-        </button>
-        <span class="social-btn social-vistas" title="Vistas">
-          <i class="fa-regular fa-eye"></i>
-          <span>{{ socialActivo.views }}</span>
-        </span>
+      <div class="cortina-acciones">
+        <div class="seguimiento-zona" *ngIf="!esDuenioProyecto" (click)="$event.stopPropagation()">
+          <button type="button" class="btn-campana"
+                  [class.activo]="seguimiento?.siguiendo"
+                  [class.silenciada]="seguimiento?.siguiendo && seguimiento?.nivel === 'ninguna'"
+                  (click)="toggleMenuSeguimiento($event)"
+                  [title]="seguimiento?.siguiendo ? 'Seguimiento del proyecto' : 'Seguir proyecto'">
+            <i [class]="seguimiento?.siguiendo ? 'fa-solid fa-bell' : 'fa-regular fa-bell'"></i>
+          </button>
+
+          <div class="menu-seguimiento" *ngIf="menuSeguimientoAbierto">
+            <header class="menu-seguimiento-head">
+              <span class="menu-campana"><i class="fa-solid fa-bell"></i></span>
+              <div>
+                <strong>Seguimiento del proyecto</strong>
+                <small>{{ seguimiento?.siguiendo ? 'Siguiendo' : 'Sin seguir' }} · {{ proyectoActivo.name }}</small>
+              </div>
+            </header>
+
+            <button type="button" class="menu-opcion"
+                    [class.sel]="seguimiento?.siguiendo && seguimiento?.nivel === 'todas'"
+                    (click)="elegirNivelSeguimiento('todas')">
+              <i class="fa-solid fa-bell"></i>
+              <span class="menu-opcion-texto">
+                <strong>Todas</strong>
+                <small>Notificar cada cambio del proyecto</small>
+              </span>
+              <i class="fa-solid fa-check menu-marca" *ngIf="seguimiento?.siguiendo && seguimiento?.nivel === 'todas'"></i>
+            </button>
+
+            <button type="button" class="menu-opcion"
+                    [class.sel]="seguimiento?.siguiendo && seguimiento?.nivel === 'personalizada'"
+                    (click)="elegirNivelSeguimiento('personalizada')">
+              <i class="fa-solid fa-sliders"></i>
+              <span class="menu-opcion-texto">
+                <strong>Personalizadas</strong>
+                <small>Elige qué proyectos priorizar</small>
+              </span>
+              <i class="fa-solid fa-chevron-down menu-flecha" [class.abierta]="mostrarPersonalizadas"></i>
+            </button>
+
+            <div class="lista-personalizadas" *ngIf="mostrarPersonalizadas">
+              <p class="lista-aviso" *ngIf="cargandoMisSeguimientos">Cargando proyectos…</p>
+              <p class="lista-aviso" *ngIf="!cargandoMisSeguimientos && misSeguimientos.length === 0">
+                Sigue algún proyecto para priorizarlo.
+              </p>
+              <button type="button" class="prioridad-item" *ngFor="let s of misSeguimientos"
+                      (click)="alternarPrioridad(s, $event)">
+                <span class="prioridad-check" [class.marcada]="s.nivel === 'personalizada'">
+                  <i class="fa-solid fa-check" *ngIf="s.nivel === 'personalizada'"></i>
+                </span>
+                <span class="prioridad-info">
+                  <strong>{{ s.nombre }}</strong>
+                  <small>{{ s.autor }}</small>
+                </span>
+              </button>
+            </div>
+
+            <button type="button" class="menu-opcion"
+                    [class.sel]="seguimiento?.siguiendo && seguimiento?.nivel === 'ninguna'"
+                    (click)="elegirNivelSeguimiento('ninguna')">
+              <i class="fa-solid fa-bell-slash"></i>
+              <span class="menu-opcion-texto">
+                <strong>Ninguna</strong>
+                <small>Seguir sin recibir notificaciones</small>
+              </span>
+              <i class="fa-solid fa-check menu-marca" *ngIf="seguimiento?.siguiendo && seguimiento?.nivel === 'ninguna'"></i>
+            </button>
+
+            <div class="menu-separador"></div>
+
+            <button type="button" class="menu-opcion peligro" *ngIf="seguimiento?.siguiendo"
+                    (click)="anularSuscripcionProyecto()">
+              <i class="fa-solid fa-user-minus"></i>
+              <span class="menu-opcion-texto">
+                <strong>Anular suscripción</strong>
+                <small>Dejar de seguir este proyecto</small>
+              </span>
+            </button>
+
+            <p class="menu-pie" *ngIf="seguimiento?.siguiendo">
+              También sigues a {{ proyectoActivo.userProfile?.name || 'el autor' }} para ver sus cambios.
+            </p>
+          </div>
+        </div>
+
+        <div class="social-proyecto" *ngIf="socialActivo">
+          <button class="social-btn" [class.activo]="socialActivo.likedByMe"
+                  (click)="alternarMeGustaProyecto()" [disabled]="!modoPrivado"
+                  [title]="socialActivo.likedByMe ? 'Quitar me gusta' : 'Me gusta'">
+            <i [class]="socialActivo.likedByMe ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+            <span>{{ socialActivo.likes }}</span>
+          </button>
+          <button class="social-btn" (click)="verComentariosProyecto()"
+                  [title]="'Comentarios'">
+            <i class="fa-regular fa-comment"></i>
+            <span>{{ socialActivo.comments }}</span>
+          </button>
+          <span class="social-btn social-vistas" title="Vistas">
+            <i class="fa-regular fa-eye"></i>
+            <span>{{ socialActivo.views }}</span>
+          </span>
+        </div>
       </div>
       <button class="btn-cerrar" (click)="cerrarPanel()">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -378,22 +465,26 @@
 
     <!-- PESTAÑA INFORMACIÓN -->
     <div class="tab-contenido" *ngIf="pestanaActiva === 'codigo'">
-
-      <div class="info-grid">
-        <div class="info-item main-desc">
-          <h3>Descripción / README</h3>
-          <div class="readme-toolbar" *ngIf="modoPrivado">
-            <button class="btn-ghost-mini" *ngIf="!editandoDescripcion" (click)="empezarEdicionDescripcion()">
-              <i class="fa-solid fa-pen"></i> Editar descripción
-            </button>
-            <ng-container *ngIf="editandoDescripcion">
-              <button class="btn-ghost-mini" (click)="cancelarEdicionDescripcion()" [disabled]="guardandoDescripcion">
-                Cancelar
+      <div class="panel-grid">
+        <div class="panel-principal">
+          <div class="bloque-cabecera">
+            <div>
+              <span class="bloque-eyebrow">Documentación</span>
+              <h3>Descripción / README</h3>
+            </div>
+            <div class="readme-toolbar" *ngIf="modoPrivado">
+              <button class="btn-ghost-mini" *ngIf="!editandoDescripcion" (click)="empezarEdicionDescripcion()">
+                <i class="fa-solid fa-pen"></i> Editar
               </button>
-              <button class="btn-primary-mini" (click)="guardarDescripcion()" [disabled]="guardandoDescripcion">
-                <i class="fa-solid fa-floppy-disk"></i> Guardar
-              </button>
-            </ng-container>
+              <ng-container *ngIf="editandoDescripcion">
+                <button class="btn-ghost-mini" (click)="cancelarEdicionDescripcion()" [disabled]="guardandoDescripcion">
+                  Cancelar
+                </button>
+                <button class="btn-primary-mini" (click)="guardarDescripcion()" [disabled]="guardandoDescripcion">
+                  <i class="fa-solid fa-floppy-disk"></i> Guardar
+                </button>
+              </ng-container>
+            </div>
           </div>
 
           <textarea class="readme-editor" *ngIf="editandoDescripcion" [(ngModel)]="borradorDescripcion"
@@ -404,102 +495,164 @@
                [innerHTML]="descripcionHtml"></div>
           <div class="readme-content" *ngIf="!editandoDescripcion && !descripcionHtml">
             Este proyecto todavía no tiene descripción.@if (modoPrivado) {
-              Pulsa "Editar descripción" para escribir una; acepta Markdown (## título, **negrita**, - lista).
+              Pulsa "Editar" para escribir una; acepta Markdown (## título, **negrita**, - lista).
             }
           </div>
         </div>
 
-        <div class="info-item" *ngIf="enlaceFuente(proyectoActivo)">
-          <h3>Origen</h3>
-          <p class="short-bio-text">
-            <i [class]="iconoFuente(proyectoActivo)"></i>
-            {{ nombreFuente(proyectoActivo) }} ·
-            <a [href]="enlaceFuente(proyectoActivo)" target="_blank" rel="noopener noreferrer" class="meta-link">
-              Abrir enlace original ↗
+        <aside class="panel-lateral">
+          <div class="lateral-card" *ngIf="enlaceFuente(proyectoActivo)">
+            <span class="bloque-eyebrow">Origen</span>
+            <div class="origen-fila">
+              <span class="origen-icono"><i [class]="iconoFuente(proyectoActivo)"></i></span>
+              <div>
+                <strong>{{ nombreFuente(proyectoActivo) }}</strong>
+                <small>Repositorio original</small>
+              </div>
+            </div>
+            <a [href]="enlaceFuente(proyectoActivo)" target="_blank" rel="noopener noreferrer" class="enlace-externo">
+              Abrir enlace original <i class="fa-solid fa-arrow-up-right-from-square"></i>
             </a>
-          </p>
-        </div>
+          </div>
 
-        <div class="info-item short-bio" *ngIf="proyectoActivo.shortBio">
-          <h3>Resumen (Short Bio)</h3>
-          <p class="short-bio-text">{{ proyectoActivo.shortBio }}</p>
-        </div>
-      </div>
+          <div class="lateral-card" *ngIf="proyectoActivo.shortBio">
+            <span class="bloque-eyebrow">Resumen</span>
+            <p class="lateral-texto">{{ proyectoActivo.shortBio }}</p>
+          </div>
 
-    </div>
+          <div class="lateral-card">
+            <span class="bloque-eyebrow">Detalles</span>
+            <ul class="detalle-lista">
+              <li>
+                <span>Último commit</span>
+                <strong>{{ formatearFecha(proyectoActivo.lastCommitDate) }}</strong>
+              </li>
+              <li *ngIf="proyectoActivo.userProfile">
+                <span>Autor</span>
+                <strong>{{ proyectoActivo.userProfile.name || 'No asignado' }}</strong>
+              </li>
+              <li *ngIf="proyectoActivo.homepage">
+                <span>Demo</span>
+                <a [href]="proyectoActivo.homepage" target="_blank" rel="noopener noreferrer" class="meta-link">
+                  Visitar <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+              </li>
+            </ul>
+          </div>
 
-    <div class="tab-contenido tab-contenido--extra" *ngIf="pestanaActiva === 'codigo'">
-      <div class="meta-grid">
-        <div class="meta-box">
-          <span class="meta-label">Último Commit</span>
-          <span class="meta-value">{{ formatearFecha(proyectoActivo.lastCommitDate) }}</span>
-        </div>
-        <div class="meta-box" *ngIf="proyectoActivo.userProfile">
-          <span class="meta-label">Autor</span>
-          <span class="meta-value">{{ proyectoActivo.userProfile.name || 'No asignado' }}</span>
-        </div>
-        <div class="meta-box" *ngIf="proyectoActivo.homepage">
-          <span class="meta-label">Demo / Homepage</span>
-          <a [href]="proyectoActivo.homepage" target="_blank" class="meta-link">Visitar enlace ↗</a>
-        </div>
-      </div>
-
-      <div class="tecnologias">
-        <span class="tech-label">Stack:</span>
-        <div class="tech-list">
-          <span *ngFor="let tech of proyectoActivo.stack" class="tech-badge">{{ tech }}</span>
-        </div>
+          <div class="lateral-card" *ngIf="proyectoActivo.stack && proyectoActivo.stack.length > 0">
+            <span class="bloque-eyebrow">Stack</span>
+            <div class="tech-list">
+              <span *ngFor="let tech of proyectoActivo.stack" class="tech-badge">{{ tech }}</span>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
 
     <!-- PESTAÑA GIT -->
-    <div class="tab-contenido" *ngIf="pestanaActiva === 'git'">
-      <p class="instruccion">Usa este comando para clonar el repositorio en tu máquina local:</p>
-
-      <div class="terminal-git">
-        <div class="terminal-header">
-          <span class="terminal-title">Terminal</span>
-
-          <div class="rama-selector">
-            <span>Rama: </span>
-            <select [(ngModel)]="ramaSeleccionada" name="rama">
-              <option *ngFor="let rama of proyectoActivo.branches" [value]="rama">
-                {{ limpiarNombreRama(rama) }}
-              </option>
-              <option *ngIf="!proyectoActivo.branches || proyectoActivo.branches.length === 0" value="main">main</option>
-            </select>
-          </div>
+    <div class="tab-contenido git-tab" *ngIf="pestanaActiva === 'git'">
+      <div class="git-cabecera">
+        <div>
+          <span class="bloque-eyebrow">Git</span>
+          <h3>Clonar y cambiar de rama</h3>
+          <p>Elige una rama, copia el comando y ábrela directamente en el repositorio.</p>
         </div>
-
-        <div class="terminal-body">
-          <span class="prompt">➜</span>
-          <span class="comando">{{ comandoClonar }}</span>
-          <button class="btn-copiar" title="Copiar" (click)="copiarComando()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
-            </svg>
-          </button>
-        </div>
+        <span class="rama-actual-chip">
+          <i class="fa-solid fa-code-branch"></i>
+          {{ ramaSeleccionada }}
+        </span>
       </div>
 
-      <div class="info-ramas">
-        <h4>Ramas disponibles:</h4>
-        <ul>
-          <li *ngFor="let rama of proyectoActivo.branches">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="branch-icon">
-              <path d="M17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 2.5a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1zM7 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 2.5a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1zM12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 2.5a.5.5 0 1 1 0-1 .5.5 0 0 1 0 1z"/>
-              <path d="M12 7v6M7 13v2c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-2" stroke="currentColor" stroke-width="1.5" fill="none"/>
-            </svg>
-            <span class="rama-tag">{{ limpiarNombreRama(rama) }}</span>
-          </li>
-        </ul>
+      <div class="git-layout">
+        <section class="git-card git-clonar">
+          <header class="git-card-head">
+            <span class="git-card-icono"><i class="fa-solid fa-terminal"></i></span>
+            <div>
+              <strong>Clonar repositorio</strong>
+              <small>Selecciona la rama y copia el comando</small>
+            </div>
+          </header>
 
-        <a [href]="enlaceGithubRama" target="_blank" class="btn-github">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-          </svg>
-          Ver repositorio en GitHub ↗
-        </a>
+          <label class="rama-picker">
+            <span>Rama a clonar</span>
+            <div class="rama-picker-control">
+              <i class="fa-solid fa-code-branch"></i>
+              <select [(ngModel)]="ramaSeleccionada" name="rama">
+                <option *ngFor="let rama of ramasProyecto" [value]="limpiarNombreRama(rama)">
+                  {{ limpiarNombreRama(rama) }}
+                </option>
+                <option *ngIf="ramasProyecto.length === 0" value="main">main</option>
+              </select>
+              <i class="fa-solid fa-chevron-down"></i>
+            </div>
+          </label>
+
+          <div class="comando-clon">
+            <span class="prompt">$</span>
+            <code>{{ comandoClonar }}</code>
+            <button class="btn-copiar-clon" (click)="copiarComando()" title="Copiar comando">
+              <i class="fa-regular fa-copy"></i>
+              <span>Copiar</span>
+            </button>
+          </div>
+
+          <a class="rama-abrir-btn" [href]="enlaceGithubRama" target="_blank" rel="noopener noreferrer">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            Abrir la rama {{ ramaSeleccionada }} en el repositorio
+          </a>
+        </section>
+
+        <section class="git-card git-ramas">
+          <header class="ramas-titulo">
+            <div>
+              <h4>
+                Ramas del proyecto
+                <span class="ramas-total" *ngIf="ramasProyecto.length > 0">{{ ramasProyecto.length }}</span>
+              </h4>
+              <small>Selecciona una para actualizar el comando</small>
+            </div>
+            <button type="button" class="btn-refrescar-ramas" (click)="cargarRamas(proyectoActivo.id)" [disabled]="cargandoRamas">
+              <i class="fa-solid fa-rotate" [class.girando]="cargandoRamas"></i>
+              Actualizar
+            </button>
+          </header>
+
+          <div class="rama-buscador">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input [(ngModel)]="filtroRamas" name="filtroRamas" placeholder="Buscar rama…" autocomplete="off" />
+            <button type="button" *ngIf="filtroRamas" (click)="filtroRamas = ''" aria-label="Limpiar búsqueda">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <p class="ramas-vacio" *ngIf="cargandoRamas">Consultando ramas en el repositorio…</p>
+          <p class="ramas-vacio" *ngIf="!cargandoRamas && ramasProyecto.length === 0">Este proyecto no expone ramas.</p>
+          <p class="ramas-vacio" *ngIf="!cargandoRamas && ramasProyecto.length > 0 && ramasFiltradas.length === 0">
+            Ninguna rama coincide con “{{ filtroRamas }}”.
+          </p>
+
+          <div class="ramas-lista" *ngIf="ramasFiltradas.length > 0">
+            <div class="rama-item" *ngFor="let rama of ramasFiltradas" [class.activa]="limpiarNombreRama(rama) === ramaSeleccionada">
+              <button type="button" class="rama-select" (click)="seleccionarRama(rama)">
+                <i class="fa-solid fa-code-branch"></i>
+                <span class="rama-nombre">{{ limpiarNombreRama(rama) }}</span>
+                <span class="rama-badge" *ngIf="limpiarNombreRama(rama) === ramaSeleccionada">Activa</span>
+              </button>
+              <a class="rama-abrir" [href]="enlaceRama(rama)" target="_blank" rel="noopener noreferrer" title="Abrir esta rama en el repositorio">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              </a>
+            </div>
+          </div>
+
+          <a [href]="enlaceGithubRama" target="_blank" rel="noopener noreferrer" class="btn-github">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+            Ver repositorio
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          </a>
+        </section>
       </div>
     </div>
 

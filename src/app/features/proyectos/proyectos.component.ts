@@ -16,7 +16,10 @@ import {
   SocialProyecto,
   Proyecto,
   ProjectGroupId,
-  ProjectSourceId
+  ProjectSourceId,
+  EstadoSeguimientoProyecto,
+  NivelSeguimientoProyecto,
+  SeguimientoProyectoResumen
 } from '../../core/models/proyecto';
 
 type FiltroProyectos = 'todos' | ProjectGroupId;
@@ -32,7 +35,7 @@ export class ProyectosComponent implements OnInit {
 
   private proyectosService = inject(ProyectosService);
   private userProfileService = inject(UserProfileService);
-  private authService = inject(AuthService);
+  readonly authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private confirmationModal = inject(ConfirmationModalService);
@@ -53,6 +56,7 @@ export class ProyectosComponent implements OnInit {
   public proyectoActivo: Proyecto | null = null;
   public pestanaActiva: 'codigo' | 'git' = 'codigo';
   public ramaSeleccionada = 'main';
+  public filtroRamas = '';
 
   public importando = false;
   public userProfile: any = null;
@@ -78,6 +82,16 @@ export class ProyectosComponent implements OnInit {
   public filtroActivo: FiltroProyectos = 'todos';
   public alternandoHubId: number | null = null;
   public registrarVistaEnviada = false;
+
+  public seguimiento: EstadoSeguimientoProyecto | null = null;
+  public cargandoSeguimiento = false;
+  public menuSeguimientoAbierto = false;
+  public mostrarPersonalizadas = false;
+  public misSeguimientos: SeguimientoProyectoResumen[] = [];
+  public cargandoMisSeguimientos = false;
+  public ramasProyecto: string[] = [];
+  public cargandoRamas = false;
+  public ramasCargadas = false;
 
   public readonly filtros: { id: FiltroProyectos; etiqueta: string }[] = [
     { id: 'todos', etiqueta: 'Todos' },
@@ -220,6 +234,7 @@ export class ProyectosComponent implements OnInit {
       next: (data) => { 
         this.proyectos = this.ordenarPorFecha(data.filter(p => p.isPublic)); 
         this.cargando = false; 
+        this.cargarSocialDeTarjetas();
       },
       error: (err) => {
         this.error = `No se pudieron cargar los proyectos de ${this.nombreMostrar || username}.`;
@@ -508,17 +523,51 @@ export class ProyectosComponent implements OnInit {
   }
 
   get enlaceGithubRama(): string {
+    return this.enlaceRama(this.ramaSeleccionada);
+  }
+
+  enlaceRama(rama: string): string {
     if (!this.proyectoActivo) return '#';
-    const urlBase = this.proyectoActivo.cloneUrl
-      ? this.proyectoActivo.cloneUrl.replace('.git', '')
-      : '#';
-    const rama = this.limpiarNombreRama(this.ramaSeleccionada);
-    return `${urlBase}/tree/${rama}`;
+    const rama_ = encodeURIComponent(this.limpiarNombreRama(rama));
+
+    switch (this.proyectoActivo.sourceType) {
+      case 'github': {
+        const base = (this.proyectoActivo.cloneUrl || '').replace(/\.git$/, '');
+        return base ? `${base}/tree/${rama_}` : '#';
+      }
+      case 'gitlab': {
+        const base = (this.proyectoActivo.cloneUrl || this.proyectoActivo.sourceUrl || '')
+          .replace(/\.git$/, '');
+        return base ? `${base}/-/tree/${rama_}` : '#';
+      }
+      case 'docker_hub': {
+        const imagen = (this.proyectoActivo.cloneUrl || '')
+          .replace(/^docker pull\s+/i, '')
+          .trim();
+        return `https://hub.docker.com/r/${imagen}`;
+      }
+      default:
+        return this.proyectoActivo.sourceUrl || '#';
+    }
   }
 
   limpiarNombreRama(rama: string): string {
     if (!rama) return 'main';
     return rama.replace('refs/heads/', '');
+  }
+
+  private ordenarRamas(ramas: string[]): string[] {
+    const prioridad = (rama: string) => {
+      const nombre = rama.toLowerCase();
+      if (nombre === 'main') return 0;
+      if (nombre === 'master') return 1;
+      if (nombre === 'develop' || nombre === 'dev') return 2;
+      return 3;
+    };
+
+    return [...ramas].sort(
+      (a, b) => prioridad(a) - prioridad(b) || a.localeCompare(b)
+    );
   }
 
   formatearFecha(fecha: string | null): string {
@@ -534,10 +583,169 @@ export class ProyectosComponent implements OnInit {
     this.proyectoActivo = proyecto;
     this.panelAbierto = true;
     this.pestanaActiva = 'codigo';
-    this.ramaSeleccionada = proyecto.branches && proyecto.branches.length > 0
-      ? proyecto.branches[0] : 'main';
+    this.ramasProyecto = this.ordenarRamas(proyecto.branches ?? []);
+    this.ramasCargadas = false;
+    this.ramaSeleccionada = this.ramasProyecto[0] || 'main';
+    this.filtroRamas = '';
+    this.menuSeguimientoAbierto = false;
+    this.mostrarPersonalizadas = false;
+    this.seguimiento = null;
     document.body.style.overflow = 'hidden';
     this.cargarSocial(proyecto.id);
+    this.cargarSeguimiento(proyecto.id);
+    this.cargarRamas(proyecto.id);
+  }
+
+  cargarRamas(id: number) {
+    if (this.cargandoRamas) return;
+    this.cargandoRamas = true;
+
+    this.proyectosService.getRamasProyecto(id).subscribe({
+      next: (ramas) => {
+        const limpias = this.ordenarRamas(
+          [...new Set((ramas ?? []).map(r => this.limpiarNombreRama(r)).filter(Boolean))]
+        );
+        if (limpias.length > 0) {
+          this.ramasProyecto = limpias;
+          if (this.proyectoActivo?.id === id) this.proyectoActivo = { ...this.proyectoActivo, branches: limpias };
+          if (!limpias.includes(this.ramaSeleccionada)) this.ramaSeleccionada = limpias[0];
+        }
+        this.cargandoRamas = false;
+        this.ramasCargadas = true;
+      },
+      error: () => {
+        this.cargandoRamas = false;
+        this.ramasCargadas = true;
+      }
+    });
+  }
+
+  seleccionarRama(rama: string) {
+    this.ramaSeleccionada = this.limpiarNombreRama(rama);
+  }
+
+  get ramasFiltradas(): string[] {
+    const filtro = this.filtroRamas.trim().toLowerCase();
+    if (!filtro) return this.ramasProyecto;
+    return this.ramasProyecto.filter((rama) =>
+      this.limpiarNombreRama(rama).toLowerCase().includes(filtro)
+    );
+  }
+
+  abrirRama(rama: string, event?: Event) {
+    event?.stopPropagation();
+    this.seleccionarRama(rama);
+    const enlace = this.enlaceRama(rama);
+    if (enlace && enlace !== '#') window.open(enlace, '_blank', 'noopener');
+  }
+
+  get esDuenioProyecto(): boolean {
+    const duenio = this.proyectoActivo?.userProfile?.id;
+    const yo = this.authService.currentUser()?.id;
+    return duenio != null && yo != null && String(duenio) === String(yo);
+  }
+
+  private cargarSeguimiento(id: number) {
+    if (!this.authService.isAuthenticated() || this.esDuenioProyecto) {
+      this.seguimiento = null;
+      return;
+    }
+
+    this.cargandoSeguimiento = true;
+    this.proyectosService.getSeguimientoProyecto(id).subscribe({
+      next: (estado) => {
+        this.seguimiento = estado;
+        this.cargandoSeguimiento = false;
+      },
+      error: () => {
+        this.seguimiento = null;
+        this.cargandoSeguimiento = false;
+      }
+    });
+  }
+
+  toggleMenuSeguimiento(event: Event) {
+    event.stopPropagation();
+    if (!this.authService.isAuthenticated()) {
+      this.authService.mostrarErrorDeAcceso('Inicia sesión para seguir este proyecto y recibir sus cambios.');
+      return;
+    }
+
+    this.menuSeguimientoAbierto = !this.menuSeguimientoAbierto;
+    if (this.menuSeguimientoAbierto && this.seguimiento?.nivel === 'personalizada') {
+      this.mostrarPersonalizadas = true;
+      this.cargarMisSeguimientos();
+    }
+  }
+
+  elegirNivelSeguimiento(nivel: NivelSeguimientoProyecto) {
+    if (!this.proyectoActivo) return;
+
+    if (nivel === 'personalizada') {
+      this.mostrarPersonalizadas = true;
+      this.cargarMisSeguimientos();
+    }
+
+    this.proyectosService.seguirProyecto(this.proyectoActivo.id, nivel).subscribe({
+      next: (estado) => {
+        this.seguimiento = estado;
+        const texto = nivel === 'todas'
+          ? 'Recibirás notificaciones de todos los cambios de este proyecto.'
+          : nivel === 'personalizada'
+            ? 'Marca los proyectos que quieres priorizar.'
+            : 'Seguirás el proyecto sin recibir notificaciones.';
+        this.toast.show(texto);
+        if (nivel !== 'personalizada') this.menuSeguimientoAbierto = false;
+      },
+      error: (err) => this.toast.show(err?.error?.error || 'No se pudo actualizar el seguimiento.')
+    });
+  }
+
+  cargarMisSeguimientos() {
+    if (this.cargandoMisSeguimientos) return;
+    this.cargandoMisSeguimientos = true;
+
+    this.proyectosService.getMisSeguimientos().subscribe({
+      next: (lista) => {
+        this.misSeguimientos = lista ?? [];
+        this.cargandoMisSeguimientos = false;
+      },
+      error: () => {
+        this.misSeguimientos = [];
+        this.cargandoMisSeguimientos = false;
+      }
+    });
+  }
+
+  alternarPrioridad(item: SeguimientoProyectoResumen, event: Event) {
+    event.stopPropagation();
+    const nivel: NivelSeguimientoProyecto = item.nivel === 'personalizada' ? 'ninguna' : 'personalizada';
+
+    this.proyectosService.seguirProyecto(item.id, nivel).subscribe({
+      next: (estado) => {
+        item.nivel = nivel;
+        if (this.proyectoActivo?.id === item.id) this.seguimiento = estado;
+      },
+      error: () => this.toast.show('No se pudo actualizar la prioridad del proyecto.')
+    });
+  }
+
+  anularSuscripcionProyecto() {
+    if (!this.proyectoActivo) return;
+
+    this.proyectosService.dejarDeSeguirProyecto(this.proyectoActivo.id).subscribe({
+      next: () => {
+        this.seguimiento = { siguiendo: false, nivel: null };
+        this.menuSeguimientoAbierto = false;
+        this.mostrarPersonalizadas = false;
+        this.toast.show('Dejaste de seguir este proyecto.');
+      },
+      error: () => this.toast.show('No se pudo anular la suscripción.')
+    });
+  }
+
+  cerrarMenuSeguimiento() {
+    this.menuSeguimientoAbierto = false;
   }
 
   /** Likes, comentarios y vistas de cada tarjeta visible, en una sola tanda. */
@@ -579,7 +787,11 @@ export class ProyectosComponent implements OnInit {
     });
 
     this.proyectosService.registrarVistaProyecto(id).subscribe({
-      next: (r) => { if (this.socialActivo) this.socialActivo.views = r.views; },
+      next: (r) => {
+        if (this.socialActivo) this.socialActivo.views = r.views;
+        const tarjeta = this.proyectos.find(p => p.id === id);
+        if (tarjeta) tarjeta.views = r.views;
+      },
       error: () => {}
     });
   }
@@ -704,11 +916,19 @@ export class ProyectosComponent implements OnInit {
 
   cerrarPanel() {
     this.panelAbierto = false;
+    this.menuSeguimientoAbierto = false;
+    this.mostrarPersonalizadas = false;
     setTimeout(() => { this.proyectoActivo = null; }, 300);
     document.body.style.overflow = 'auto';
   }
 
-  cambiarPestana(pestana: 'codigo' | 'git') { this.pestanaActiva = pestana; }
+  cambiarPestana(pestana: 'codigo' | 'git') {
+    this.pestanaActiva = pestana;
+    this.menuSeguimientoAbierto = false;
+    if (pestana === 'git' && !this.ramasCargadas && this.proyectoActivo) {
+      this.cargarRamas(this.proyectoActivo.id);
+    }
+  }
 
   copiarComando() {
     if (this.comandoClonar) {

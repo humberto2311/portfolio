@@ -57,6 +57,23 @@
           </section>
         }
 
+        @if (notificacionesProyecto().length > 0) {
+          <section class="bloque">
+            <h5>Proyectos</h5>
+            @for (n of notificacionesProyecto(); track n.id) {
+              <div class="notif-proyecto" [class.no-leida]="!n.leida" (click)="irAProyecto(n.proyectoId)">
+                <span class="icono-proyecto">
+                  <i class="fa-solid fa-diagram-project"></i>
+                </span>
+                <span class="datos">
+                  <strong>{{ n.proyecto }}</strong>
+                  <small>{{ n.mensaje }}</small>
+                </span>
+              </div>
+            }
+          </section>
+        }
+
         <section class="bloque">
           <h5>Solicitudes para compartir</h5>
           <app-solicitudes-compartidas />

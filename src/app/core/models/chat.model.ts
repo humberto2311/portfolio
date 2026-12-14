@@ -9,9 +9,12 @@ export interface ChatMessage {
   deleted?: boolean;
   canEdit?: boolean;
   comando?: boolean;
+  comandoChat?: boolean;
   comandoNombre?: string | null;
   confirmacion?: boolean;
   parametros?: Record<string, unknown>;
+  exito?: boolean;
+  estadoComando?: string | null;
   /** Línea de aviso en el hilo (por ahora, los zumbidos). */
   zumbido?: boolean;
 }
@@ -32,6 +35,16 @@ export interface ChatMessageApi {
 
 export interface ChatMessageUpdateApi {
   content: string;
+}
+
+export interface MensajeEnVivo {
+  conversacionId: string;
+  mensajeId: string;
+  deId: string;
+  deNombre: string;
+  paraId: string;
+  contenido: string;
+  creadoEn: number;
 }
 
 /** Respuesta de /api/users/search */

@@ -3,7 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
 import { Contact, ActiveView } from '../models/contact.model';
-import { ChatMessage, ChatMessageApi, Conversacion } from '../models/chat.model';
+import { ChatMessage, ChatMessageApi, Conversacion, MensajeEnVivo } from '../models/chat.model';
 import { ChatService } from './chat.service';
 import { EmpresaService } from './empresa.service';
 import { ChatEmpresa } from '../models/chat.model';
@@ -628,6 +628,65 @@ export class SidePanelService {
     this.agregarZumbido(false, nombre);
   }
 
+  recibirMensajeEnVivo(mensaje: MensajeEnVivo): void {
+    const contacto = this.contacts().find(
+      (c) => c.id === mensaje.deId || c.id === mensaje.paraId,
+    );
+    if (!contacto) {
+      this.cargarConversaciones();
+      return;
+    }
+
+    const esMio = contacto.id !== mensaje.deId;
+    const fecha = new Date(mensaje.creadoEn);
+    const time = Number.isNaN(fecha.getTime())
+      ? ''
+      : fecha.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' });
+    const creado = Number.isNaN(fecha.getTime())
+      ? new Date().toISOString()
+      : fecha.toISOString();
+
+    const abierto = this.activeContact()?.id === contacto.id;
+    const previos = this.chatHistories()[contacto.id] ?? [];
+    if (!previos.some((m) => m.id === mensaje.mensajeId)) {
+      const enviado = {
+        id: mensaje.mensajeId,
+        sender: esMio ? ('me' as const) : ('them' as const),
+        text: mensaje.contenido,
+        time,
+        createdAt: creado,
+      };
+      const optimista = esMio
+        ? previos.findIndex((m) => !m.id && m.sender === 'me' && m.text === mensaje.contenido)
+        : -1;
+      const lista = [...previos];
+      if (optimista >= 0) lista[optimista] = enviado;
+      else lista.push(enviado);
+      this.setHistorial(contacto.id, lista);
+    }
+
+    this.contacts.update((lista) =>
+      lista.map((c) =>
+        c.id === contacto.id
+          ? {
+              ...c,
+              lastMsg: mensaje.contenido,
+              time,
+              ultimoMensajeEn: creado,
+              conversationId: c.conversationId ?? mensaje.conversacionId,
+              unread: abierto || esMio ? 0 : (c.unread ?? 0) + 1,
+              leido: abierto || esMio ? c.leido : false,
+            }
+          : c,
+      ),
+    );
+
+    if (abierto) {
+      const actualizado = this.buscarContacto(contacto.id);
+      if (actualizado) this.activeContact.set({ ...actualizado });
+    }
+  }
+
   setHistorial(contactId: string, mensajes: ChatMessage[]): void {
     this.chatHistories.update(h => ({ ...h, [contactId]: mensajes }));
   }
@@ -708,10 +767,35 @@ export class SidePanelService {
 
   private aplicarMensajes(c: Conversacion): void {
     if (!c.mensajes) return;
+
+    const comandos = (this.chatHistories()[c.contraparteId] || [])
+      .filter((m) => m.comando || m.comandoChat);
+    const reales = c.mensajes.map(m => this.mensajeAUi(m, c.contraparteId));
+
     this.setHistorial(
       c.contraparteId,
-      c.mensajes.map(m => this.mensajeAUi(m, c.contraparteId))
+      this.ordenarMensajes([...comandos, ...reales])
     );
+  }
+
+  fusionarComandos(contactId: string, comandos: ChatMessage[]): void {
+    const previos = this.chatHistories()[contactId] || [];
+    const conservados = previos.filter((m) => m.comando || m.comandoChat);
+    const textos = new Set(
+      conservados.filter((m) => m.comandoChat).map((m) => m.text),
+    );
+    const nuevos = comandos.filter((m) => !(m.sender === 'me' && textos.has(m.text)));
+    this.setHistorial(contactId, this.ordenarMensajes([...conservados, ...nuevos]));
+  }
+
+  private ordenarMensajes(lista: ChatMessage[]): ChatMessage[] {
+    return [...lista].sort((a, b) => {
+      const fechaA = Date.parse(a.createdAt ?? '');
+      const fechaB = Date.parse(b.createdAt ?? '');
+      if (Number.isNaN(fechaA)) return Number.isNaN(fechaB) ? 0 : 1;
+      if (Number.isNaN(fechaB)) return -1;
+      return fechaA - fechaB;
+    });
   }
 
   private upsertContact(contact: Contact): void {

@@ -765,6 +765,22 @@
   color: #1ed760;
 }
 
+.composer__herramientas .composer__guia {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: auto;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+
+  &.composer__icono--activo {
+    background: var(--accent-soft, rgba(140, 120, 255, 0.16));
+    color: var(--accent-cyan, #b7a8ff);
+  }
+}
+
 /* Panel flotante de comandos: se abre sobre el chat y no tapa el campo de escribir. */
 .panel-comandos {
   position: absolute;
@@ -798,10 +814,15 @@
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    padding: 0.16rem 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--accent, #4a9eff) 30%, transparent);
+    border-radius: 999px;
+    background: var(--bg-card, #fff);
     font-size: 0.72rem;
     font-family: var(--font-mono, monospace);
+    font-weight: 600;
     color: var(--accent, #4a9eff);
-    margin-bottom: 4px;
+    margin-bottom: 5px;
   }
 
   .bubble__texto {
@@ -811,30 +832,63 @@
     white-space: pre-wrap;
     word-break: break-word;
   }
+
+  .bubble__ok,
+  .bubble__aviso {
+    margin-right: 0.3rem;
+    font-size: 0.82rem;
+  }
+
+  .bubble__ok {
+    color: var(--success, #22c55e);
+  }
+
+  .bubble__aviso {
+    color: var(--warning, #f59e0b);
+  }
+}
+
+.bubble__parametros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  span {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent, #4a9eff) 12%, transparent);
+    font-size: 0.7rem;
+    color: var(--text-secondary);
+  }
+
+  strong {
+    color: var(--text-primary);
+    margin-right: 3px;
+    font-weight: 600;
+  }
 }
 
 .bubble__confirmacion {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 5px;
   margin-top: 6px;
   font-size: 0.76rem;
   color: var(--text-secondary);
-
-  strong { color: var(--text-primary); margin-right: 4px; }
 }
 
 .bubble__acciones {
   display: flex;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 2px;
 }
 
 .bubble__si,
 .bubble__no {
-  padding: 4px 10px;
-  border-radius: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
   font-size: 0.76rem;
+  font-weight: 650;
   cursor: pointer;
   border: 1px solid transparent;
 }

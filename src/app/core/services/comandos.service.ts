@@ -5,6 +5,7 @@ import {
   AuditoriaComando,
   BotComando,
   CatalogoComandos,
+  MensajeComandoChat,
   RespuestaComando
 } from '../models/comando.model';
 import { environment } from '../../../environments/environment';
@@ -52,5 +53,11 @@ export class ComandosService {
 
   getAuditoria(): Observable<AuditoriaComando[]> {
     return this.http.get<AuditoriaComando[]>(`${this.API}/auditoria`);
+  }
+
+  historial(conversacionId: string): Observable<MensajeComandoChat[]> {
+    return this.http.get<MensajeComandoChat[]>(`${this.API}/historial`, {
+      params: { conversacionId }
+    });
   }
 }

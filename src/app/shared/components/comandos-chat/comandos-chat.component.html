@@ -2,10 +2,10 @@
 
   <header class="comandos__cabecera">
     <div class="comandos__titulo">
-      <span class="comandos__icono"><i class="fa-solid fa-terminal" aria-hidden="true"></i></span>
+      <span class="comandos__icono"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
       <div class="comandos__rotulos">
-        <strong>Comandos y bots</strong>
-        <span>Escribe un comando o pídelo con tus palabras.</span>
+        <strong>Tu asistente en el chat</strong>
+        <span>Pídelo con <code>&#64;ia</code> o usa un bot.</span>
       </div>
     </div>
 
@@ -13,203 +13,113 @@
       type="button"
       class="cerrar"
       title="Cerrar"
-      aria-label="Cerrar comandos y bots"
+      aria-label="Cerrar la guía"
       (click)="cerrar.emit()">
       <i class="fa-solid fa-xmark" aria-hidden="true"></i>
     </button>
   </header>
 
-  <nav class="pestanas" role="tablist">
-    <button
-      type="button"
-      role="tab"
-      class="pestana"
-      [class.pestana--activa]="vista() === 'bots'"
-      [attr.aria-selected]="vista() === 'bots'"
-      (click)="abrirVista('bots')">
-      <i class="fa-solid fa-robot" aria-hidden="true"></i>
-      Bots
-      @if (hayBotsActivos()) {
-        <span class="pestana__punto" title="Tienes bots activos"></span>
-      }
-    </button>
-
-    <button
-      type="button"
-      role="tab"
-      class="pestana"
-      [class.pestana--activa]="vista() === 'ia'"
-      [attr.aria-selected]="vista() === 'ia'"
-      (click)="abrirVista('ia')">
-      <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-      Modo IA
-      @if (modoIa()) {
-        <span class="pestana__punto pestana__punto--ia" title="Modo IA encendido"></span>
-      }
-    </button>
-
-    <button
-      type="button"
-      role="tab"
-      class="pestana"
-      [class.pestana--activa]="vista() === 'ayuda'"
-      [attr.aria-selected]="vista() === 'ayuda'"
-      (click)="abrirVista('ayuda')">
-      <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
-      Ayuda IA
-    </button>
-  </nav>
-
-  @if (vista() === 'bots') {
-    <div class="panel">
-      <p class="panel__nota">
-        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-        Activa los bots que quieras usar en este chat. Cada uno trae sus propios comandos.
-      </p>
-
-      <div class="bots">
-        @for (bot of bots(); track bot.id) {
-          <button type="button" class="bot" [class.bot--activo]="bot.activo" (click)="alternarBot(bot)">
-            <span class="bot__icono"><i [class]="bot.icono" aria-hidden="true"></i></span>
-            <span class="bot__texto">
-              <span class="bot__nombre">{{ bot.nombre }}</span>
-              <span class="bot__descripcion">{{ bot.descripcion }}</span>
-              <span class="bot__comandos">{{ bot.comandos.length }} comandos</span>
-            </span>
-            <span class="interruptor" [class.interruptor--on]="bot.activo" aria-hidden="true">
-              <span class="interruptor__bola"></span>
-            </span>
-          </button>
-        } @empty {
-          <p class="panel__vacio">No hay bots disponibles.</p>
-        }
+  <section class="tarjeta tarjeta--ia">
+    <div class="tarjeta__fila">
+      <span class="tarjeta__icono"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i></span>
+      <div class="tarjeta__texto">
+        <strong>Habla normal, dentro del chat</strong>
+        <span>Escribe <code>&#64;ia</code> y lo que quieres hacer.</span>
       </div>
-
-      <button type="button" class="panel__enlace" (click)="verComandos()">
-        Ver todos los comandos y lo que hace cada uno
-        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-      </button>
     </div>
-  }
 
-  @if (vista() === 'ia') {
-    <div class="panel">
-      <p class="panel__nota">
-        <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-        Con el modo IA escribes normal («manda un correo a Ana») y yo elijo el comando. Sin él, escribe el
-        comando tal cual, por ejemplo <code>/gmail-enviar</code>.
-      </p>
+    <div class="demo">
+      <span class="demo__tu">&#64;ia agenda una reunión mañana</span>
+      <i class="fa-solid fa-arrow-down demo__flecha" aria-hidden="true"></i>
+      <span class="demo__bot">
+        <i class="fa-solid fa-terminal" aria-hidden="true"></i>
+        /gcal-crear
+        <b>Sí, ejecutar</b>
+      </span>
+    </div>
 
-      <button type="button" class="interruptor-fila" [class.interruptor-fila--on]="modoIa()" (click)="alternarModoIa()">
-        <span class="interruptor-fila__texto">
-          <strong>Modo IA</strong>
-          <span>{{ modoIa() ? 'Encendido: entiende lenguaje natural' : 'Apagado: sólo comandos exactos' }}</span>
-        </span>
-        <span class="interruptor" [class.interruptor--on]="modoIa()" aria-hidden="true">
-          <span class="interruptor__bola"></span>
-        </span>
-      </button>
-
-      @if (modoTraduciendo()) {
-        <span class="traduciendo">
-          <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-          traduciendo tu mensaje…
-        </span>
+    <div class="demo__chips">
+      @for (ejemplo of ejemplosIa; track ejemplo) {
+        <button type="button" class="chip" (click)="pedirIa(ejemplo)">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          <span>{{ ejemplo }}</span>
+        </button>
       }
     </div>
-  }
+  </section>
 
-  @if (vista() === 'ayuda') {
-    <div class="panel">
-      <p class="panel__nota panel__nota--ayuda">
-        <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
-        Describe lo que quieres hacer y te digo el comando exacto. Aquí nada se ejecuta.
-      </p>
-      <p class="panel__pista">Prueba con: «mandar un correo», «listar mis repos», «subir un archivo a Drive».</p>
-    </div>
-  }
-
-  <div class="mensajes">
-    @if (vista() === 'ayuda') {
-      <div class="mensajes__ayuda">
-        @for (mensaje of mensajes(); track $index) {
-          <div class="mensaje" [class.mensaje--yo]="mensaje.autor === 'yo'" [class.mensaje--ia]="mensaje.autor === 'ia'">
-            @if (mensaje.autor === 'ia') {
-              <i class="fa-solid fa-wand-magic-sparkles mensaje__icono" aria-hidden="true"></i>
-            }
-            <div class="mensaje__cuerpo">
-              <p class="mensaje__texto">{{ mensaje.texto }}</p>
-
-              @if (mensaje.comando) {
-                <div class="comando-caja">
-                  <code>{{ mensaje.comando }}</code>
-                  <button type="button" class="comando-caja__accion" (click)="usarComando(mensaje.comando)">
-                    <i class="fa-solid fa-terminal" aria-hidden="true"></i> Usar en el chat
-                  </button>
-                </div>
-              }
-            </div>
-          </div>
-        } @empty {
-          <div class="arranque">
-            <p class="arranque__titulo">
-              <i class="fa-solid fa-hand-sparkles" aria-hidden="true"></i>
-              Empieza con una de estas
-            </p>
-            <div class="arranque__chips">
-              @for (atajo of atajos; track atajo.comando) {
-                <button type="button" class="chip" (click)="usarComando(atajo.comando)">
-                  <code>{{ atajo.comando }}</code>
-                  <span>{{ atajo.texto }}</span>
-                </button>
-              }
-            </div>
-            <p class="arranque__pie">
-              También puedes escribir <code>&#64;listar</code> para ver todos los comandos, o
-              <code>&#64;lista:google</code> para los de Google.
-            </p>
-          </div>
-        }
+  <section class="tarjeta">
+    <div class="tarjeta__fila">
+      <span class="tarjeta__icono"><i class="fa-solid fa-robot" aria-hidden="true"></i></span>
+      <div class="tarjeta__texto">
+        <strong>O usa un bot</strong>
+        <span>Actívalo y toca uno de sus comandos.</span>
       </div>
-    } @else {
-      <div class="arranque">
-        <p class="arranque__titulo">
-          <i class="fa-solid fa-terminal" aria-hidden="true"></i>
-          Los comandos se escriben en el chat
-        </p>
-        <p class="arranque__pie">
-          Escribe <code>/</code> en el campo de mensajes y sale la lista. También puedes tocar uno de estos
-          para que se escriba solo:
-        </p>
-        <div class="arranque__chips">
-          @for (atajo of atajos; track atajo.comando) {
-            <button type="button" class="chip" (click)="usarComando(atajo.comando)">
-              <code>{{ atajo.comando }}</code>
-              <span>{{ atajo.texto }}</span>
+    </div>
+
+    <div class="bots">
+      @for (bot of bots(); track bot.id) {
+        <div class="bot" [class.bot--activo]="bot.activo" [class.bot--abierto]="botAbierto() === bot.id">
+          <div class="bot__fila">
+            <button
+              type="button"
+              class="bot__toggle"
+              [attr.aria-expanded]="botAbierto() === bot.id"
+              (click)="alternarDetalle(bot.id)">
+              <span class="bot__icono"><i [class]="bot.icono" aria-hidden="true"></i></span>
+              <span class="bot__texto">
+                <span class="bot__nombre">{{ bot.nombre }}</span>
+                <span class="bot__descripcion">{{ bot.descripcion }}</span>
+              </span>
+              <span class="bot__contador">{{ bot.comandos.length }}</span>
+              <i
+                class="fa-solid bot__chevron"
+                [class.fa-chevron-up]="botAbierto() === bot.id"
+                [class.fa-chevron-down]="botAbierto() !== bot.id"
+                aria-hidden="true"></i>
             </button>
+
+            <button
+              type="button"
+              class="interruptor"
+              [class.interruptor--on]="bot.activo"
+              [attr.aria-pressed]="bot.activo"
+              [title]="bot.activo ? 'Desactivar ' + bot.nombre : 'Activar ' + bot.nombre"
+              (click)="alternarBot(bot)">
+              <span class="interruptor__bola"></span>
+            </button>
+          </div>
+
+          @if (botAbierto() === bot.id) {
+            <div class="bot__detalle">
+              @for (nombre of bot.comandos; track nombre) {
+                <button type="button" class="bot__comando" (click)="usarComando(nombre)">
+                  <span class="bot__comando-linea">
+                    <code>{{ nombre }}</code>
+                    <i class="fa-solid fa-arrow-turn-up bot__usar" title="Usar en el chat" aria-hidden="true"></i>
+                  </span>
+                  <span>{{ definicion(nombre)?.descripcion || 'Comando del bot' }}</span>
+                </button>
+              } @empty {
+                <p class="panel__vacio">Este bot no tiene comandos.</p>
+              }
+            </div>
           }
         </div>
-      </div>
-    }
-  </div>
-
-  @if (vista() === 'ayuda') {
-    <div class="entrada">
-      <input
-        type="text"
-        placeholder="¿Qué quieres hacer?"
-        [ngModel]="texto()"
-        (ngModelChange)="texto.set($event)"
-        (keyup.enter)="preguntarAyuda()"
-        [disabled]="enviando()" />
-      <button
-        type="button"
-        class="entrada__enviar"
-        [disabled]="enviando()"
-        title="Preguntar"
-        (click)="preguntarAyuda()">
-        <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
-      </button>
+      } @empty {
+        <p class="panel__vacio">No hay bots disponibles.</p>
+      }
     </div>
-  }
+
+    <button type="button" class="panel__enlace" (click)="verComandos()">
+      Ver todos los comandos y qué hace cada uno
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </button>
+  </section>
+
+  <footer class="reglas">
+    <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Nada se ejecuta sin tu «Sí, ejecutar».</span>
+    <span><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Hasta 30 acciones por hora.</span>
+    <span><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Todo queda en el historial.</span>
+  </footer>
 </div>

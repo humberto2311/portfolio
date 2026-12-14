@@ -68,3 +68,12 @@ export interface AuditoriaComando {
   respuestaResumen: string;
   creadoEn: string;
 }
+
+export interface MensajeComandoChat {
+  id: string;
+  autor: 'yo' | 'bot';
+  texto: string;
+  comando: string | null;
+  estado: string | null;
+  creadoEn: number;
+}

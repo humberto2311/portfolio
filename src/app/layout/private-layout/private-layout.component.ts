@@ -18,6 +18,7 @@ import { EmpresaService } from '../../core/services/empresa.service';
 import { SidePanelService } from '../../core/services/side-panel.service';
 import { EnVivoService } from '../../core/services/en-vivo.service';
 import { ZumbidoService } from '../../core/services/zumbido.service';
+import { MensajeEnVivo } from '../../core/models/chat.model';
 
 /** Lo que manda el servidor por WebSocket cuando alguien me envía un zumbido. */
 interface ZumbidoEnVivo {
@@ -72,6 +73,10 @@ export class PrivateLayoutComponent implements OnDestroy {
         this.zumbido.recibir(z.deNombre);
         this.panel.agregarZumbidoDe(z.conversacionId, z.deNombre);
       });
+
+    this.enVivo.escuchar<MensajeEnVivo>('/user/queue/chats')
+      .pipe(takeUntilDestroyed())
+      .subscribe((mensaje) => this.panel.recibirMensajeEnVivo(mensaje));
   }
 
   ngOnDestroy(): void {

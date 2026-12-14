@@ -25,7 +25,7 @@ import {
 } from '../../../../../core/services/mensajes-programados.service';
 import { ToastService } from '../../../../../core/services/toast.service';
 import { SalaYouTubeService } from '../../../../../core/services/sala-youtube.service';
-import { CatalogoComandos, RespuestaComando } from '../../../../../core/models/comando.model';
+import { RespuestaComando } from '../../../../../core/models/comando.model';
 
 interface GrupoMensajes {
   clave: string;
@@ -65,7 +65,7 @@ export class ChatViewComponent {
 
   message = signal('');
   readonly panelComandos = signal(false);
-  readonly sugerencias = signal<CatalogoComandos['comandos']>([]);
+  readonly sugerencias = signal<{ nombre: string; descripcion: string }[]>([]);
   readonly ejecutandoComando = signal(false);
   readonly comandoPendiente = signal<RespuestaComando | null>(null);
   sending = signal(false);
@@ -286,6 +286,12 @@ export class ChatViewComponent {
       campo.focus();
       campo.style.height = 'auto';
     }
+  }
+
+  probarComando(texto: string): void {
+    this.panelComandos.set(false);
+    this.message.set(texto);
+    this.send();
   }
 
   claveDe(msg: ChatMessage): string {
@@ -688,6 +694,7 @@ export class ChatViewComponent {
       text: texto,
       time: this.hora(new Date().toISOString()),
       createdAt: new Date().toISOString(),
+      comandoChat: true,
     } as any);
 
     this.message.set('');
@@ -725,10 +732,13 @@ export class ChatViewComponent {
       sender: 'them',
       text: respuesta.mensaje,
       time: this.hora(new Date().toISOString()),
+      createdAt: new Date().toISOString(),
       comando: true,
       comandoNombre: respuesta.comando,
       confirmacion: respuesta.requiereConfirmacion,
       parametros: respuesta.parametros,
+      exito: respuesta.tipo === 'ejecutado',
+      estadoComando: respuesta.tipo,
     } as any);
   }
 
@@ -763,14 +773,27 @@ export class ChatViewComponent {
       });
   }
 
-  sugerenciasComando(): CatalogoComandos['comandos'] {
-    const escrito = this.message().trim();
-    if (!escrito.startsWith('/') || escrito.includes(' ')) return [];
+  private readonly atajosIa = [
+    { nombre: '@ia', descripcion: 'pídelo con tus palabras' },
+    { nombre: '@listar', descripcion: 'ver todos los comandos' },
+    { nombre: '@lista:google', descripcion: 'comandos de Google' },
+    { nombre: '@lista:github', descripcion: 'comandos de GitHub' },
+  ];
 
-    const prefijo = escrito.toLowerCase();
-    return this.sugerencias()
-      .filter((comando) => comando.nombre.toLowerCase().startsWith(prefijo))
-      .slice(0, 6);
+  sugerenciasComando(): { nombre: string; descripcion: string }[] {
+    const escrito = this.message().trim();
+    if (!escrito.includes(' ')) {
+      const prefijo = escrito.toLowerCase();
+      if (escrito.startsWith('@')) {
+        return this.atajosIa.filter((atajo) => atajo.nombre.startsWith(prefijo)).slice(0, 5);
+      }
+      if (!escrito.startsWith('/')) return [];
+      return this.sugerencias()
+        .filter((comando) => comando.nombre.toLowerCase().startsWith(prefijo))
+        .slice(0, 6);
+    }
+
+    return [];
   }
 
   elegirSugerencia(nombre: string): void {
@@ -905,11 +928,43 @@ export class ChatViewComponent {
         next: (conversacion) => {
           this.cargando.set(false);
           this.svc.aplicarConversacion(conversacion);
+          this.cargarComandos(contact);
         },
         error: (err) => {
           this.cargando.set(false);
           this.error.set(this.mensajeError(err, 'No se pudo cargar la conversación'));
         },
+      });
+  }
+
+  private cargarComandos(contact: Contact): void {
+    if (!contact.conversationId) return;
+
+    this.comandos.historial(contact.conversationId)
+      .pipe(take(1))
+      .subscribe({
+        next: (historial) => {
+          if (!historial.length) return;
+
+          const mensajes: ChatMessage[] = historial.map((fila) => {
+            const fecha = new Date(fila.creadoEn);
+            return {
+              id: fila.id,
+              sender: fila.autor === 'yo' ? 'me' : 'them',
+              text: fila.texto,
+              time: this.hora(fecha.toISOString()),
+              createdAt: fecha.toISOString(),
+              comando: fila.autor !== 'yo',
+              comandoChat: fila.autor === 'yo',
+              comandoNombre: fila.comando,
+              exito: fila.autor !== 'yo' && fila.estado === 'ejecutado' ? true : undefined,
+              estadoComando: fila.autor === 'yo' ? null : fila.estado,
+            };
+          });
+
+          this.svc.fusionarComandos(contact.id, mensajes);
+        },
+        error: () => {}
       });
   }
 

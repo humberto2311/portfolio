@@ -158,7 +158,10 @@ export class BotsComponent implements OnInit {
 
     this.servicio.conversar(bot.id, texto).subscribe({
       next: (nuevos) => {
-        this.mensajes.set(nuevos);
+        this.mensajes.update((previos) => {
+          const ids = new Set(previos.map((mensaje) => mensaje.id));
+          return [...previos, ...nuevos.filter((mensaje) => !mensaje.id || !ids.has(mensaje.id))];
+        });
         this.enviando.set(false);
       },
       error: () => {

@@ -8,7 +8,11 @@ import {
   FuenteProyecto,
   ImportacionProyecto,
   Proyecto,
-  ProjectSourceId
+  ProjectSourceId,
+  EstadoSeguimientoProyecto,
+  NivelSeguimientoProyecto,
+  SeguimientoProyectoResumen,
+  NotificacionesProyecto
 } from '../models/proyecto';
 import { environment } from '../../../environments/environment';
 
@@ -126,6 +130,34 @@ export class ProyectosService {
 
   registrarVistaEnHub(): Observable<{ id: string; url: string }> {
     return this.http.post<{ id: string; url: string }>(`${this.API_PROJECTS}/hub/view`, {});
+  }
+
+  getRamasProyecto(id: number): Observable<string[]> {
+    return this.http.get<string[]>(`${this.API_PROJECTS}/${id}/ramas`);
+  }
+
+  getSeguimientoProyecto(id: number): Observable<EstadoSeguimientoProyecto> {
+    return this.http.get<EstadoSeguimientoProyecto>(`${this.API_PROJECTS}/${id}/seguimiento`);
+  }
+
+  seguirProyecto(id: number, nivel: NivelSeguimientoProyecto): Observable<EstadoSeguimientoProyecto> {
+    return this.http.post<EstadoSeguimientoProyecto>(`${this.API_PROJECTS}/${id}/seguimiento`, { nivel });
+  }
+
+  dejarDeSeguirProyecto(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.API_PROJECTS}/${id}/seguimiento`);
+  }
+
+  getMisSeguimientos(): Observable<SeguimientoProyectoResumen[]> {
+    return this.http.get<SeguimientoProyectoResumen[]>(`${this.API_PROJECTS}/seguimiento/mios`);
+  }
+
+  getNotificacionesProyecto(): Observable<NotificacionesProyecto> {
+    return this.http.get<NotificacionesProyecto>(`${this.API_PROJECTS}/notificaciones`);
+  }
+
+  marcarNotificacionesProyectoLeidas(): Observable<void> {
+    return this.http.post<void>(`${this.API_PROJECTS}/notificaciones/leidas`, {});
   }
 
     fuenteSugerida(url: string): ProjectSourceId | null {

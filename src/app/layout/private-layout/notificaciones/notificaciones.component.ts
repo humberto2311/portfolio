@@ -15,8 +15,10 @@ import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ShareService } from '../../../core/services/share.service';
 import { ConnectionService } from '../../../core/services/connection.service';
+import { ProyectosService } from '../../../core/services/proyectos.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConexionDto } from '../../../core/models/perfil.model';
+import { NotificacionProyecto } from '../../../core/models/proyecto';
 import { SolicitudesCompartidasComponent } from '../../../features/perfil/components/solicitudes-compartidas/solicitudes-compartidas.component';
 
 interface SeguidorVm {
@@ -37,6 +39,7 @@ export class NotificacionesComponent implements OnInit, OnDestroy {
 
   private shareService = inject(ShareService);
   private connectionService = inject(ConnectionService);
+  private proyectosService = inject(ProyectosService);
   private toast = inject(ToastService);
   private router = inject(Router);
   private elRef = inject(ElementRef);
@@ -44,12 +47,15 @@ export class NotificacionesComponent implements OnInit, OnDestroy {
   abierto = signal(false);
   pendientes = this.shareService.pendientes;
   seguidores = signal<SeguidorVm[]>([]);
+  notificacionesProyecto = signal<NotificacionProyecto[]>([]);
+  sinLeerProyecto = signal(0);
 
-  /** Punto rojo: solicitudes + gente que te sigue y aún no sigues. */
+  /** Punto rojo: solicitudes + gente que te sigue y aún no sigues + cambios de proyectos. */
   totalNotificaciones = computed(
     () =>
       this.pendientes().length +
-      this.seguidores().filter((s) => !s.siguiendo).length
+      this.seguidores().filter((s) => !s.siguiendo).length +
+      this.sinLeerProyecto()
   );
 
   private intervalo?: ReturnType<typeof setInterval>;
@@ -67,6 +73,7 @@ export class NotificacionesComponent implements OnInit, OnDestroy {
   private refrescar(): void {
     this.shareService.cargarPendientes();
     this.cargarSeguidores();
+    this.cargarNotificacionesProyecto();
   }
 
   toggle(): void {
@@ -74,6 +81,12 @@ export class NotificacionesComponent implements OnInit, OnDestroy {
     this.abierto.set(abrir);
     if (abrir) {
       this.refrescar();
+      if (this.sinLeerProyecto() > 0) {
+        this.proyectosService.marcarNotificacionesProyectoLeidas().subscribe({
+          next: () => this.sinLeerProyecto.set(0),
+          error: () => {}
+        });
+      }
     }
   }
 
@@ -111,6 +124,21 @@ export class NotificacionesComponent implements OnInit, OnDestroy {
       },
       error: () => this.seguidores.set([]),
     });
+  }
+
+  private cargarNotificacionesProyecto(): void {
+    this.proyectosService
+      .getNotificacionesProyecto()
+      .pipe(catchError(() => of({ sinLeer: 0, items: [] })))
+      .subscribe((respuesta) => {
+        this.notificacionesProyecto.set(respuesta.items ?? []);
+        this.sinLeerProyecto.set(respuesta.sinLeer ?? 0);
+      });
+  }
+
+  irAProyecto(id: number): void {
+    this.abierto.set(false);
+    this.router.navigate(['/app/proyectos'], { queryParams: { proyecto: id } });
   }
 
   nombre(c: ConexionDto): string {

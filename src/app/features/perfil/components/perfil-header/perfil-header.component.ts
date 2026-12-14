@@ -180,7 +180,7 @@ export class PerfilHeaderComponent implements OnChanges {
 
   private toast = inject(ToastService);
   private connectionService = inject(ConnectionService);
-  private authService = inject(AuthService);
+  readonly authService = inject(AuthService);
   private userProfileService = inject(UserProfileService);
   private modalSvc = inject(ModalService);
   private sidePanelSvc = inject(SidePanelService);

@@ -48,6 +48,36 @@ export interface SocialProyecto {
   views: number;
 }
 
+export type NivelSeguimientoProyecto = 'todas' | 'personalizada' | 'ninguna';
+
+export interface EstadoSeguimientoProyecto {
+  siguiendo: boolean;
+  nivel: NivelSeguimientoProyecto | null;
+}
+
+export interface SeguimientoProyectoResumen {
+  id: number;
+  nombre: string;
+  imagen?: string | null;
+  nivel: NivelSeguimientoProyecto;
+  autor: string;
+  username?: string | null;
+}
+
+export interface NotificacionProyecto {
+  id: string;
+  proyectoId: number;
+  proyecto: string;
+  mensaje: string;
+  leida: boolean;
+  creadoEn: string;
+}
+
+export interface NotificacionesProyecto {
+  sinLeer: number;
+  items: NotificacionProyecto[];
+}
+
 export interface ComentarioProyecto {
   id: string;
   cardId: number;

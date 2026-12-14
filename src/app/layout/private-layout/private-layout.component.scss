@@ -149,7 +149,7 @@
 }
 
 
-:host-context([data-vista-perfil]) .shell__main > * {
+:host-context([data-vista-perfil]) .shell__main > *:not(router-outlet) {
   flex: 1 1 auto;
   /* El alto justo bajo la barra superior y por encima de la tab-bar (si la hay): ni un
      píxel de más ni de menos, para que no quede banda del tema al pie. */

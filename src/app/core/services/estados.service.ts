@@ -40,6 +40,7 @@ export interface BorradorEstado {
   audio: string | null;
   stickers: string[];
   musica: PistaMusica | null;
+  fondo?: string | null;
   visibilidad?: VisibilidadContenido;
   permitidos?: string[];
   excluidos?: string[];
@@ -106,7 +107,7 @@ export class EstadosService {
       tipo: media ? 'FOTO' : 'TEXTO',
       contenidoUrl: media,
       texto: texto || null,
-      fondo: media ? null : FONDOS_ESTADO[0],
+      fondo: media ? null : (borrador.fondo ?? FONDOS_ESTADO[0]),
       stickers: borrador.stickers,
       musicaId: pista?.id ?? null,
       musicaTitulo: pista?.titulo ?? null,

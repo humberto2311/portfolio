@@ -1,132 +1,312 @@
-<div class="creador" role="dialog" aria-modal="true" aria-label="Crear publicación">
+<div class="creador" role="dialog" aria-modal="true" aria-label="Crear historia">
   <header class="creador__barra">
-    <button type="button" class="icono" (click)="cerrar.emit()" aria-label="Cerrar">
+    <button type="button" class="creador__cerrar" (click)="cerrar.emit()" aria-label="Cerrar">
       <i class="fa-solid fa-xmark" aria-hidden="true"></i>
     </button>
-    <span class="creador__quien">
+
+    <div class="creador__titulo">
       <span class="creador__avatar">
-        @if (avatarPropio()) {
+        @if (avatarPropio() && !avatarRoto()) {
           <img [src]="avatarPropio()!" alt="Tu foto" (error)="avatarRoto.set(true)" />
-        }
-        @if (!avatarPropio() || avatarRoto()) {
+        } @else {
           {{ iniciales() }}
         }
       </span>
-      <span class="creador__titulo">Comparte lo que piensas</span>
-    </span>
-    <button type="button" class="publicar" [disabled]="!puedePublicar() || guardando()" (click)="publicar()">
-      {{ guardando() ? 'Publicando…' : 'Publicar' }}
+      <span class="creador__quien">
+        <strong>Nueva historia</strong>
+        <span>Se borra en 24 horas</span>
+      </span>
+    </div>
+
+    <button type="button" class="creador__publicar" [disabled]="!puedePublicar() || guardando()" (click)="publicar()">
+      @if (guardando()) {
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+      }
+      <span>{{ guardando() ? 'Publicando…' : 'Publicar' }}</span>
     </button>
   </header>
 
-  <div class="creador__lienzo">
-    @if (audio()) {
-      <div class="lienzo__audio">
-        <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
-        <audio [src]="audio()!" controls></audio>
-      </div>
-    } @else if (video()) {
-      <video class="lienzo__media" [src]="video()!" controls playsinline></video>
-    } @else if (imagen()) {
-      <img class="lienzo__media" [src]="imagen()!" alt="Vista previa" />
-    } @else {
-      <label class="lienzo__vacio">
-        <i class="fa-solid fa-photo-film" aria-hidden="true"></i>
-        <span>Sube una foto, un video o un audio</span>
-        <input type="file" accept="image/*,video/*,audio/*" hidden (change)="elegirArchivo($event)" />
-      </label>
-    }
-
-    @if (video() || imagen() || audio()) {
-      <button type="button" class="lienzo__quitar" (click)="quitarMedia()">Quitar</button>
-    }
-
-    @if (musica(); as pista) {
-      <div class="widget-musica">
-        <i class="fa-solid fa-music" aria-hidden="true"></i>
-        <div class="widget-musica__datos">
-          <strong>{{ pista.titulo }}</strong>
-          <span>{{ pista.artista }}</span>
-        </div>
-        <button type="button" class="widget-musica__quitar" (click)="quitarMusica()" aria-label="Quitar música">
-          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-        </button>
-      </div>
-    }
-  </div>
-
-  <textarea
-    class="creador__texto"
-    rows="3"
-    maxlength="500"
-    placeholder="Escribe algo sobre esta publicación…"
-    [ngModel]="texto()"
-    (ngModelChange)="texto.set($event)"></textarea>
-
-  <div class="herramientas">
-    <label class="herramienta">
-      <i class="fa-solid fa-photo-film" aria-hidden="true"></i>
-      Foto, video o audio
-      <input type="file" accept="image/*,video/*,audio/*" hidden (change)="elegirArchivo($event)" />
-    </label>
-
-    <button type="button" class="herramienta" (click)="buscadorMusica.set(!buscadorMusica())">
-      <i class="fa-solid fa-music" aria-hidden="true"></i>
-      Música
-    </button>
-  </div>
-
-  <div class="barra-stickers">
-    @for (sticker of stickers; track sticker) {
-      <button type="button" class="barra-stickers__item" (click)="anadirSticker(sticker)">{{ sticker }}</button>
-    }
-  </div>
-
-  @if (stickersPuestos().length) {
-    <div class="puestos">
-      @for (sticker of stickersPuestos(); track $index) {
-        <button type="button" class="puesto" (click)="quitarSticker($index)" [title]="'Quitar ' + sticker">
-          {{ sticker }}
-        </button>
-      }
-    </div>
-  }
-
-  @if (buscadorMusica()) {
-    <div class="buscador">
-      <input
-        type="search"
-        placeholder="Buscar canción o artista"
-        [ngModel]="consultaMusica()"
-        (ngModelChange)="buscar($event)" />
-
-      <ul class="buscador__lista">
-        @for (pista of resultados(); track pista.id) {
-          <li>
-            <button type="button" (click)="elegirMusica(pista)">
-              <i class="fa-solid fa-music" aria-hidden="true"></i>
-              <span>
-                <strong>{{ pista.titulo }}</strong>
-                <em>{{ pista.artista }}</em>
-              </span>
-            </button>
-          </li>
-        } @empty {
-          <li class="buscador__vacio">Sin resultados. Prueba otro nombre.</li>
+  <main class="creador__escenario">
+    <section class="historia" aria-label="Vista previa de tu historia">
+      <div class="historia__lienzo" [style.background]="fondoPrevia()">
+        @if (audio()) {
+          <div class="lienzo__audio">
+            <span class="lienzo__audio-icono"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></span>
+            <audio [src]="audio()!" controls></audio>
+          </div>
+        } @else if (video()) {
+          <video class="lienzo__media" [src]="video()!" controls playsinline></video>
+        } @else if (imagen()) {
+          <img class="lienzo__media" [src]="imagen()!" alt="Vista previa" />
+        } @else if (!texto().trim() && !stickersPuestos().length && !musica()) {
+          <label class="lienzo__vacio">
+            <span class="lienzo__vacio-icono"><i class="fa-solid fa-camera" aria-hidden="true"></i></span>
+            <strong>Comparte un momento</strong>
+            <span>Sube una foto, un video o un audio</span>
+            <span class="lienzo__vacio-cta"><i class="fa-solid fa-plus" aria-hidden="true"></i> Elegir archivo</span>
+            <input type="file" accept="image/*,video/*,audio/*" hidden (change)="elegirArchivo($event)" />
+          </label>
         }
-      </ul>
-      <p class="buscador__nota">Catálogo de demostración: aquí se conectará tu proveedor de música.</p>
-    </div>
-  }
 
-  @if (error()) {
-    <p class="creador__error">{{ error() }}</p>
-  }
+        @if (texto().trim()) {
+          <p class="lienzo__texto">{{ texto() }}</p>
+        }
 
-  <button type="button" class="audiencia" (click)="abrirAudiencia()">
-    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
-    <span>{{ etiquetaVisibilidad() }}</span>
-  </button>
+        @if (stickersPuestos().length) {
+          <div class="lienzo__stickers">
+            @for (sticker of stickersPuestos(); track $index) {
+              <span>{{ sticker }}</span>
+            }
+          </div>
+        }
+
+        @if (musica(); as pista) {
+          <div class="lienzo__musica">
+            <span class="lienzo__disco"><i class="fa-solid fa-music" aria-hidden="true"></i></span>
+            <span class="lienzo__musica-datos">
+              <strong>{{ pista.titulo }}</strong>
+              <span>{{ pista.artista }}</span>
+            </span>
+          </div>
+        }
+
+        @if (hayMedia()) {
+          <div class="lienzo__acciones">
+            <label class="lienzo__accion">
+              <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+              Cambiar
+              <input type="file" accept="image/*,video/*,audio/*" hidden (change)="elegirArchivo($event)" />
+            </label>
+            <button type="button" class="lienzo__accion lienzo__accion--peligro" (click)="quitarMedia()" aria-label="Quitar archivo">
+              <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+            </button>
+          </div>
+        }
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Herramientas de la historia">
+      <nav class="panel__pestanas" aria-label="Secciones">
+        <button type="button" class="pestana" [class.pestana--activa]="herramienta() === 'media'" (click)="cambiarHerramienta('media')">
+          <i class="fa-solid fa-photo-film" aria-hidden="true"></i>
+          <span>Media</span>
+        </button>
+        <button type="button" class="pestana" [class.pestana--activa]="herramienta() === 'texto'" (click)="cambiarHerramienta('texto')">
+          <i class="fa-solid fa-font" aria-hidden="true"></i>
+          <span>Texto</span>
+        </button>
+        <button type="button" class="pestana" [class.pestana--activa]="herramienta() === 'stickers'" (click)="cambiarHerramienta('stickers')">
+          <i class="fa-solid fa-face-smile" aria-hidden="true"></i>
+          <span>Stickers</span>
+        </button>
+        <button type="button" class="pestana" [class.pestana--activa]="herramienta() === 'musica'" (click)="cambiarHerramienta('musica')">
+          <i class="fa-solid fa-music" aria-hidden="true"></i>
+          <span>Música</span>
+        </button>
+        <button type="button" class="pestana" [class.pestana--activa]="herramienta() === 'audiencia'" (click)="cambiarHerramienta('audiencia')">
+          <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+          <span>Audiencia</span>
+        </button>
+      </nav>
+
+      <div class="panel__cuerpo">
+        @switch (herramienta()) {
+          @case ('media') {
+            <p class="panel__titulo">Empieza con algo visual</p>
+
+            <label class="opcion-media">
+              <span class="opcion-media__icono"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
+              <span class="opcion-media__texto">
+                <strong>Foto o video</strong>
+                <span>Elige de tu dispositivo</span>
+              </span>
+              <i class="fa-solid fa-chevron-right opcion-media__flecha" aria-hidden="true"></i>
+              <input type="file" accept="image/*,video/*" hidden (change)="elegirArchivo($event)" />
+            </label>
+
+            <label class="opcion-media">
+              <span class="opcion-media__icono"><i class="fa-solid fa-microphone-lines" aria-hidden="true"></i></span>
+              <span class="opcion-media__texto">
+                <strong>Audio</strong>
+                <span>Una nota de voz o un audio</span>
+              </span>
+              <i class="fa-solid fa-chevron-right opcion-media__flecha" aria-hidden="true"></i>
+              <input type="file" accept="audio/*" hidden (change)="elegirArchivo($event)" />
+            </label>
+
+            @if (hayMedia()) {
+              <div class="media-cargada">
+                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                <span>Archivo listo</span>
+                <button type="button" (click)="quitarMedia()">Quitar</button>
+              </div>
+            }
+
+            <p class="panel__nota">
+              <i class="fa-regular fa-clock" aria-hidden="true"></i>
+              Tu historia se verá durante 24 horas.
+            </p>
+          }
+
+          @case ('texto') {
+            <p class="panel__titulo">Tu texto</p>
+
+            <textarea
+              class="campo-texto"
+              rows="4"
+              maxlength="500"
+              placeholder="Escribe algo…"
+              [ngModel]="texto()"
+              (ngModelChange)="texto.set($event)"></textarea>
+
+            <div class="campo-texto__pie">
+              <span>Se muestra en mayúsculas</span>
+              <span>{{ texto().length }}/500</span>
+            </div>
+
+            @if (!hayMedia()) {
+              <div class="bloque">
+                <span class="bloque__etiqueta">Color de fondo</span>
+                <div class="fondos">
+                  @for (color of fondos; track color) {
+                    <button
+                      type="button"
+                      class="fondo-color"
+                      [class.fondo-color--activo]="fondo() === color"
+                      [style.background]="color"
+                      (click)="elegirFondo(color)"
+                      [attr.aria-label]="'Elegir color de fondo ' + color">
+                      @if (fondo() === color) {
+                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                      }
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          }
+
+          @case ('stickers') {
+            <div class="bloque__cabecera">
+              <p class="panel__titulo">Stickers</p>
+              <span class="contador">{{ stickersPuestos().length }}/8</span>
+            </div>
+
+            @if (stickersPuestos().length) {
+              <div class="elegidos">
+                @for (sticker of stickersPuestos(); track $index) {
+                  <button type="button" class="elegido" (click)="quitarSticker($index)" [title]="'Quitar ' + sticker">
+                    {{ sticker }}
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                  </button>
+                }
+              </div>
+            }
+
+            <div class="stickers">
+              @for (sticker of stickers; track sticker) {
+                <button type="button" class="sticker" (click)="anadirSticker(sticker)" [attr.aria-label]="'Añadir ' + sticker">
+                  {{ sticker }}
+                </button>
+              }
+            </div>
+
+            <p class="panel__nota">
+              <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+              Toca un sticker para añadirlo y uno elegido para quitarlo.
+            </p>
+          }
+
+          @case ('musica') {
+            <p class="panel__titulo">Ponle música</p>
+
+            @if (musica(); as pista) {
+              <div class="musica-elegida">
+                <span class="musica-elegida__disco"><i class="fa-solid fa-music" aria-hidden="true"></i></span>
+                <span class="musica-elegida__datos">
+                  <strong>{{ pista.titulo }}</strong>
+                  <span>{{ pista.artista }}</span>
+                </span>
+                <button type="button" class="musica-elegida__quitar" (click)="quitarMusica()" aria-label="Quitar música">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+              </div>
+            }
+
+            <label class="campo-buscar">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <input
+                type="search"
+                placeholder="Buscar canción o artista"
+                [ngModel]="consultaMusica()"
+                (ngModelChange)="buscar($event)" />
+            </label>
+
+            <ul class="pistas">
+              @for (pista of resultados(); track pista.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="pista"
+                    [class.pista--activa]="musica()?.id === pista.id"
+                    (click)="elegirMusica(pista)">
+                    <span class="pista__portada">
+                      @if (pista.portada) {
+                        <img [src]="pista.portada" [alt]="pista.titulo" />
+                      } @else {
+                        <i class="fa-solid fa-music" aria-hidden="true"></i>
+                      }
+                    </span>
+                    <span class="pista__datos">
+                      <strong>{{ pista.titulo }}</strong>
+                      <span>{{ pista.artista }}</span>
+                    </span>
+                    <i
+                      class="fa-solid"
+                      [class.fa-circle-check]="musica()?.id === pista.id"
+                      [class.fa-circle-plus]="musica()?.id !== pista.id"
+                      aria-hidden="true"></i>
+                  </button>
+                </li>
+              } @empty {
+                <li class="pistas__vacio">Sin resultados. Prueba otro nombre.</li>
+              }
+            </ul>
+
+            <p class="panel__nota">
+              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+              Catálogo de demostración: aquí se conectará tu proveedor de música.
+            </p>
+          }
+
+          @case ('audiencia') {
+            <p class="panel__titulo">¿Quién puede verla?</p>
+
+            <button type="button" class="audiencia-card" (click)="abrirAudiencia()">
+              <span class="audiencia-card__icono"><i [class]="iconoVisibilidad()" aria-hidden="true"></i></span>
+              <span class="audiencia-card__texto">
+                <strong>{{ etiquetaVisibilidad() }}</strong>
+                <span>{{ detalleVisibilidad() }}</span>
+              </span>
+              <i class="fa-solid fa-chevron-right audiencia-card__flecha" aria-hidden="true"></i>
+            </button>
+
+            <p class="panel__nota">
+              <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+              Puedes elegir personas permitidas o excluidas.
+            </p>
+          }
+        }
+
+        @if (error()) {
+          <p class="panel__error">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            {{ error() }}
+          </p>
+        }
+      </div>
+    </aside>
+  </main>
 
   @if (modalAudiencia()) {
     <app-audiencia-modal

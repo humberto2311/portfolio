@@ -1,7 +1,7 @@
-import { Component, OnInit, computed, inject, output, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, inject, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { EstadosService, STICKERS_ESTADO } from '../../core/services/estados.service';
+import { EstadosService, FONDOS_ESTADO, STICKERS_ESTADO } from '../../core/services/estados.service';
 import { PistaMusica } from '../../core/models/estado.model';
 import { firstValueFrom } from 'rxjs';
 import { PerfilService } from '../../core/services/perfil.service';
@@ -36,6 +36,25 @@ export class EstadosCreadorComponent implements OnInit {
     return encontrada ? encontrada.etiqueta : 'Público';
   });
 
+  readonly detalleVisibilidad = computed(() => {
+    const encontrada = VISIBILIDADES.find((opcion) => opcion.valor === this.visibilidad());
+
+    return encontrada ? encontrada.detalle : 'Cualquiera puede verlo';
+  });
+
+  readonly iconoVisibilidad = computed(() => {
+    switch (this.visibilidad()) {
+      case 'MEJORES_AMIGOS':
+        return 'fa-solid fa-star';
+      case 'SOLO_LISTA':
+        return 'fa-solid fa-user-check';
+      case 'PRIVADO':
+        return 'fa-solid fa-lock';
+      default:
+        return 'fa-solid fa-globe';
+    }
+  });
+
   readonly avatarPropio = computed(() =>
     this.perfiles.avatar() ?? this.perfilSvc.miPerfil()?.avatarUrl ?? null);
 
@@ -49,6 +68,10 @@ export class EstadosCreadorComponent implements OnInit {
   readonly publicado = output<void>();
 
   readonly stickers = STICKERS_ESTADO;
+  readonly fondos = FONDOS_ESTADO;
+
+  readonly herramienta = signal<'media' | 'texto' | 'stickers' | 'musica' | 'audiencia'>('media');
+  readonly fondo = signal(FONDOS_ESTADO[0]);
 
   readonly audio = signal<string | null>(null);
   readonly video = signal<string | null>(null);
@@ -59,9 +82,11 @@ export class EstadosCreadorComponent implements OnInit {
   readonly guardando = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly buscadorMusica = signal(false);
   readonly consultaMusica = signal('');
   readonly resultados = signal<PistaMusica[]>([]);
+
+  readonly hayMedia = computed(() => !!(this.audio() || this.video() || this.imagen()));
+  readonly fondoPrevia = computed(() => (this.hayMedia() ? '#05070a' : this.fondo()));
 
   readonly tipoMedia = computed<'AUDIO' | 'VIDEO' | 'FOTO' | 'TEXTO'>(() => {
     if (this.audio()) return 'AUDIO';
@@ -99,14 +124,34 @@ export class EstadosCreadorComponent implements OnInit {
       } else {
         this.imagen.set(datos);
         this.video.set(null);
+        this.audio.set(null);
       }
 
       this.error.set(null);
+      this.herramienta.set('texto');
     } catch {
       this.error.set('No se pudo leer el archivo.');
     }
 
     entrada.value = '';
+  }
+
+  cambiarHerramienta(herramienta: 'media' | 'texto' | 'stickers' | 'musica' | 'audiencia'): void {
+    this.herramienta.set(herramienta);
+    if (herramienta === 'musica') this.buscar(this.consultaMusica());
+  }
+
+  elegirFondo(color: string): void {
+    this.fondo.set(color);
+  }
+
+  @HostListener('document:keydown.escape')
+  alPulsarEscape(): void {
+    if (this.modalAudiencia()) {
+      this.modalAudiencia.set(false);
+      return;
+    }
+    if (!this.guardando()) this.cerrar.emit();
   }
 
   quitarMedia(): void {
@@ -126,6 +171,7 @@ export class EstadosCreadorComponent implements OnInit {
 
   quitarSticker(indice: number): void {
     this.stickersPuestos.set(this.stickersPuestos().filter((_, i) => i !== indice));
+    this.error.set(null);
   }
 
   buscar(texto: string): void {
@@ -135,7 +181,6 @@ export class EstadosCreadorComponent implements OnInit {
 
   elegirMusica(pista: PistaMusica): void {
     this.musica.set(pista);
-    this.buscadorMusica.set(false);
   }
 
   quitarMusica(): void {
@@ -166,6 +211,7 @@ export class EstadosCreadorComponent implements OnInit {
       audio: this.audio(),
       stickers: this.stickersPuestos(),
       musica: this.musica(),
+      fondo: this.fondo(),
       visibilidad: this.visibilidad(),
       permitidos: this.permitidos(),
       excluidos: this.excluidos()

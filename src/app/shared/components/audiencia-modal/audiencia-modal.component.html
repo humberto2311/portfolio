@@ -30,7 +30,7 @@
         }
         @for (id of permitidosLocales(); track id) {
           <div class="fila">
-            <span>{{ id }}</span>
+            <span>{{ nombre(id) }}</span>
             <button type="button" (click)="quitar('PERMITIDO', id)">Quitar</button>
           </div>
         }
@@ -43,7 +43,7 @@
         }
         @for (id of excluidosLocales(); track id) {
           <div class="fila">
-            <span>{{ id }}</span>
+            <span>{{ nombre(id) }}</span>
             <button type="button" (click)="quitar('EXCLUIDO', id)">Quitar</button>
           </div>
         }
@@ -51,11 +51,25 @@
     </div>
 
     <div class="agregar">
-      <input type="text" placeholder="Identificador de la persona" [ngModel]="nuevoId()"
-             (ngModelChange)="nuevoId.set($event)" />
-      <button type="button" (click)="agregar('PERMITIDO')">Permitir</button>
-      <button type="button" class="agregar__excluir" (click)="agregar('EXCLUIDO')">Excluir</button>
+      <input type="search" placeholder="Buscar persona" [ngModel]="busqueda()"
+             (ngModelChange)="busqueda.set($event)" />
     </div>
+
+    <ul class="personas">
+      @if (personas().length === 0) {
+        <li class="personas__vacia">Sin resultados.</li>
+      }
+      @for (persona of personas(); track persona.id) {
+        <li class="persona">
+          <span class="persona__nombre">
+            {{ persona.nombre }}
+            @if (persona.username) { <small>&#64;{{ persona.username }}</small> }
+          </span>
+          <button type="button" class="persona__btn" (click)="agregarPersona(persona.id, 'PERMITIDO')">Permitir</button>
+          <button type="button" class="persona__btn persona__btn--excluir" (click)="agregarPersona(persona.id, 'EXCLUIDO')">Ocultar</button>
+        </li>
+      }
+    </ul>
 
     @if (error()) {
       <p class="error">{{ error() }}</p>

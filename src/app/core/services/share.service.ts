@@ -12,9 +12,19 @@ export class ShareService {
   /** Solicitudes pendientes del usuario logueado (compartida entre navbar y panel). */
   readonly pendientes = signal<ShareDto[]>([]);
 
-  share(postId: string, targetProfileId: string, message?: string): Observable<ShareDto> {
+  share(
+    postId: string,
+    targetProfileId: string,
+    message?: string,
+    audiencia?: { visibilidad: string; permitidos: string[]; excluidos: string[] }
+  ): Observable<ShareDto> {
     let params = new HttpParams().set('targetProfileId', targetProfileId);
     if (message) params = params.set('message', message);
+    if (audiencia) {
+      params = params.set('visibilidad', audiencia.visibilidad);
+      for (const id of audiencia.permitidos) params = params.append('permitidos', id);
+      for (const id of audiencia.excluidos) params = params.append('excluidos', id);
+    }
 
     return this.http.post<ShareDto>(
       `${this.API}/post/${postId}`,

@@ -53,6 +53,43 @@ export class PostCardComponent implements OnInit, OnChanges {
   /** Foto de quien escribe el comentario; sin ella quedan las iniciales. */
   readonly miAvatar = this.perfiles.avatar;
 
+  get esMejoresAmigos(): boolean {
+    return !!this.post && (
+      this.post.soloMejoresAmigos
+      || this.post.visibilidad === 'MEJORES_AMIGOS'
+      || this.post.shareVisibilidad === 'MEJORES_AMIGOS');
+  }
+
+  get iconoVisibilidad(): string {
+    if (this.esMejoresAmigos) return 'fa-star';
+
+    switch (this.post?.visibilidad ?? 'PUBLICO') {
+      case 'SEGUIDORES':
+        return 'fa-user-group';
+      case 'SOLO_LISTA':
+        return 'fa-user-check';
+      case 'PRIVADO':
+        return 'fa-lock';
+      default:
+        return 'fa-globe';
+    }
+  }
+
+  get tituloVisibilidad(): string {
+    if (this.esMejoresAmigos) return 'Solo mejores amigos';
+
+    switch (this.post?.visibilidad ?? 'PUBLICO') {
+      case 'SEGUIDORES':
+        return 'Solo seguidores';
+      case 'SOLO_LISTA':
+        return 'Lista personalizada';
+      case 'PRIVADO':
+        return 'Solo yo';
+      default:
+        return 'Público';
+    }
+  }
+
   // --- ESTADOS DE LA UI ---
   mostrarMenu = signal(false);
   mostrarComentarios = signal(false);

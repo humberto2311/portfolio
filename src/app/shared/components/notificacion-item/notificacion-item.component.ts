@@ -1,18 +1,22 @@
 import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { of, catchError } from 'rxjs';
 import { NotificacionDto, ResumenMetrica } from '../../../core/models/notificacion.model';
+import { GrupoEstados } from '../../../core/models/estado.model';
 import { NotificacionesService } from '../../../core/services/notificaciones.service';
 import { ConnectionService } from '../../../core/services/connection.service';
+import { EstadosService } from '../../../core/services/estados.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificacionRecursoModalComponent } from '../notificacion-recurso-modal/notificacion-recurso-modal.component';
 import { resolverRecursoNotificacion } from '../notificacion-recurso-modal/notificacion-recurso.util';
+import { EstadosVisorComponent } from '../../../features/estados/estados-visor.component';
 
 @Component({
   selector: 'app-notificacion-item',
   standalone: true,
-  imports: [CommonModule, NotificacionRecursoModalComponent],
+  imports: [CommonModule, NotificacionRecursoModalComponent, EstadosVisorComponent],
   templateUrl: './notificacion-item.component.html',
   styleUrls: ['./notificacion-item.component.scss'],
 })
@@ -25,10 +29,13 @@ export class NotificacionItemComponent implements OnInit {
   private router = inject(Router);
   private service = inject(NotificacionesService);
   private conexiones = inject(ConnectionService);
+  private estadosSvc = inject(EstadosService);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
 
   readonly modalAbierto = signal(false);
+  readonly visorEstadoAbierto = signal(false);
+  readonly grupoEstado = signal<GrupoEstados | null>(null);
   readonly siguiendo = signal(false);
   readonly cargandoSeguir = signal(false);
   readonly seguimientoListo = signal(false);
@@ -37,6 +44,7 @@ export class NotificacionItemComponent implements OnInit {
     if (this.notificacion.tipo === 'NUEVO_SEGUIDOR' && this.puedeSeguir) {
       this.cargarSeguimiento();
     }
+    this.cargarEstadoActor();
   }
 
   get esResumen(): boolean {
@@ -117,10 +125,12 @@ export class NotificacionItemComponent implements OnInit {
     return this.siguiendo() ? 'Siguiendo' : 'Seguir de vuelta';
   }
 
+  get tieneHistoria(): boolean {
+    return (this.grupoEstado()?.estados.length ?? 0) > 0;
+  }
+
   get mostrarAnillo(): boolean {
-    return ['LIKE', 'COMENTARIO', 'NUEVO_SEGUIDOR', 'SOLICITUD_COMPARTIDO', 'TOQUE_NFC'].includes(
-      this.notificacion.tipo
-    );
+    return this.tieneHistoria;
   }
 
   get miniaturaUrl(): string | null {
@@ -339,6 +349,30 @@ export class NotificacionItemComponent implements OnInit {
     event.stopPropagation();
     this.service.archivar(this.notificacion);
     this.cambio.emit();
+  }
+
+  private cargarEstadoActor(): void {
+    const actorId = this.notificacion.actorId;
+    if (!actorId || this.esResumen) return;
+    this.estadosSvc.deUsuario(String(actorId))
+      .pipe(catchError(() => of(null)))
+      .subscribe((grupo) => this.grupoEstado.set(grupo && grupo.estados?.length ? grupo : null));
+  }
+
+  abrirDesdeAvatar(event: Event): void {
+    if (this.tieneHistoria) {
+      event.stopPropagation();
+      this.service.marcarLeida(this.notificacion);
+      this.visorEstadoAbierto.set(true);
+      this.cambio.emit();
+      return;
+    }
+    this.irAlPerfil(event);
+  }
+
+  cerrarVisorEstado(): void {
+    this.visorEstadoAbierto.set(false);
+    this.cargarEstadoActor();
   }
 
   irAlPerfil(event: Event): void {

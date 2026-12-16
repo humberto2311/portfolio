@@ -188,6 +188,65 @@
   }
 }
 
+.personas {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  &__vacia {
+    font-size: 0.74rem;
+    color: $text-faint;
+    padding: 4px 6px;
+  }
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: $bg-elevated;
+
+  &__nombre {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.78rem;
+    color: $text-light;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    small {
+      margin-left: 4px;
+      font-size: 0.68rem;
+      color: $text-muted;
+    }
+  }
+
+  &__btn {
+    background: $accent-soft;
+    border: 1px solid $accent-border;
+    color: $accent;
+    border-radius: 8px;
+    padding: 4px 8px;
+    font-size: 0.68rem;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &--excluir {
+      background: transparent;
+      border-color: $bg-border;
+      color: $text-muted;
+    }
+  }
+}
+
 .error {
   margin: 10px 0 0;
   font-size: 0.76rem;

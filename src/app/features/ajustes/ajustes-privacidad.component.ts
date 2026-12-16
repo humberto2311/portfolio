@@ -10,11 +10,12 @@ import {
 } from '../../core/models/privacidad.model';
 import { ToastService } from '../../core/services/toast.service';
 import { AudienciaService } from '../../core/services/audiencia.service';
+import { MejoresAmigosModalComponent } from '../../shared/components/mejores-amigos-modal/mejores-amigos-modal.component';
 
 @Component({
   selector: 'app-ajustes-privacidad',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MejoresAmigosModalComponent],
   templateUrl: './ajustes-privacidad.component.html',
   styleUrls: ['./ajustes-privacidad.component.scss']
 })
@@ -48,7 +49,7 @@ export class AjustesPrivacidadComponent implements OnInit {
   readonly bloqueados = computed(() => this.svc.ajustes()?.bloqueados ?? []);
   readonly amigos = this.audiencia.mejoresAmigos;
   readonly restringidos = this.audiencia.restringidos;
-  readonly nuevoAmigo = signal('');
+  readonly modalAmigos = signal(false);
   readonly nuevoRestringido = signal('');
 
   ngOnInit(): void {
@@ -65,20 +66,6 @@ export class AjustesPrivacidadComponent implements OnInit {
 
     this.audiencia.cargarMejoresAmigos().subscribe({ error: () => undefined });
     this.audiencia.cargarRestringidos().subscribe({ error: () => undefined });
-  }
-
-  agregarAmigo(): void {
-    const id = this.nuevoAmigo().trim();
-
-    if (!id) return;
-
-    this.audiencia.agregarMejorAmigo(id).subscribe({
-      next: () => {
-        this.nuevoAmigo.set('');
-        this.toast.show('Agregado a mejores amigos.');
-      },
-      error: () => this.toast.show('No se pudo agregar a esa persona.')
-    });
   }
 
   quitarAmigo(usuarioId: string): void {

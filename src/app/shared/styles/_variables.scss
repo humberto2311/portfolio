@@ -73,7 +73,10 @@ $bp-tablet: 768px;
 
 @mixin focus-ring {
   outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
 }
 
 @mixin touch-target($size: 44px) {

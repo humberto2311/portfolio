@@ -99,14 +99,9 @@
       <h2>Mejores amigos</h2>
       <p class="tarjeta__nota">Cuando publicas para mejores amigos, solo ellos ven tu contenido.</p>
 
-      <div class="bloqueo">
-        <input
-          type="text"
-          placeholder="ID de la persona"
-          [ngModel]="nuevoAmigo()"
-          (ngModelChange)="nuevoAmigo.set($event)" />
-        <button type="button" class="bloqueo__btn" (click)="agregarAmigo()">Agregar</button>
-      </div>
+      <button type="button" class="bloqueo__btn tarjeta__gestionar" (click)="modalAmigos.set(true)">
+        <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar o quitar mejores amigos
+      </button>
 
       <ul class="bloqueados">
         @for (persona of amigos(); track persona.usuarioId) {
@@ -121,6 +116,10 @@
           <li class="bloqueados__vacio">Todavía no tienes mejores amigos.</li>
         }
       </ul>
+
+      @if (modalAmigos()) {
+        <app-mejores-amigos-modal (cerrar)="modalAmigos.set(false)" />
+      }
     </article>
 
     <article class="tarjeta">

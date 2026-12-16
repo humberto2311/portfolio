@@ -15,6 +15,8 @@ export interface Estado {
   musicaUrl: string | null;
   musicaInicio: number | null;
   stickers: string[];
+  diseno?: string | null;
+  silenciado?: boolean;
   duracionSegundos: number | null;
   creadoEn: string;
   expiraEn: string;
@@ -53,9 +55,38 @@ export interface CrearEstado {
   musicaUrl?: string | null;
   musicaInicio?: number | null;
   stickers?: string[];
+  diseno?: string | null;
+  silenciado?: boolean;
   duracionSegundos?: number;
   visibilidad?: string;
   audiencia?: { visibilidad: string; permitidos: string[]; excluidos: string[] };
+}
+
+export type EstiloTextoEstado = 'modern' | 'classic' | 'signature';
+
+export interface TrazoEstado {
+  color: string;
+  ancho: number;
+  puntos: Array<{ x: number; y: number }>;
+}
+
+export interface CapaEstado {
+  id: string;
+  tipo: 'TEXTO' | 'STICKER' | 'MUSICA' | 'DIBUJO';
+  x: number;
+  y: number;
+  escala: number;
+  texto?: string;
+  estilo?: EstiloTextoEstado;
+  color?: string;
+  alineacion?: 'left' | 'center' | 'right';
+  emoji?: string;
+  trazos?: TrazoEstado[];
+}
+
+export interface DisenoEstado {
+  capas: CapaEstado[];
+  filtro?: string;
 }
 
 export interface PistaMusica {

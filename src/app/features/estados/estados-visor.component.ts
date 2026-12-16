@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { EstadosService } from '../../core/services/estados.service';
-import { Espectador, Estado, GrupoEstados } from '../../core/models/estado.model';
+import { CapaEstado, DisenoEstado, Espectador, Estado, GrupoEstados, TrazoEstado } from '../../core/models/estado.model';
 import { LogoComponent } from '../../shared/components/logo/logo.component';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -43,6 +43,56 @@ export class EstadosVisorComponent implements OnInit, OnDestroy {
   readonly esPropia = computed(() => !!this.actual()?.propio);
 
   readonly actual = computed<Estado | null>(() => this.grupo().estados[this.indice()] ?? null);
+
+  readonly diseno = computed<DisenoEstado | null>(() => {
+    const crudo = this.actual()?.diseno;
+    if (!crudo) return null;
+
+    try {
+      const datos = JSON.parse(crudo) as DisenoEstado;
+      return Array.isArray(datos.capas) ? datos : null;
+    } catch {
+      return null;
+    }
+  });
+
+  readonly capas = computed<CapaEstado[]>(() => this.diseno()?.capas ?? []);
+  readonly filtro = computed(() => this.diseno()?.filtro ?? 'none');
+  readonly soloMejores = computed(() => {
+    const estado = this.actual();
+    return !!estado && (estado.soloMejoresAmigos || estado.visibilidad === 'MEJORES_AMIGOS');
+  });
+
+  readonly menuAbierto = signal(false);
+
+  readonly textoDeCapa = computed(() =>
+    this.capas().find((capa) => capa.tipo === 'TEXTO' && !!capa.texto?.trim())?.texto?.trim() ?? '');
+
+  puntosDe(trazo: TrazoEstado): string {
+    return trazo.puntos.map((punto) => `${punto.x},${punto.y}`).join(' ');
+  }
+
+  alternarMenu(): void {
+    this.menuAbierto.set(!this.menuAbierto());
+  }
+
+  guardarHistoria(): void {
+    const url = this.actual()?.contenidoUrl;
+    this.menuAbierto.set(false);
+
+    if (!url) {
+      this.toast.show('Esta historia no tiene un archivo para guardar');
+      return;
+    }
+
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = 'historia';
+    enlace.target = '_blank';
+    enlace.rel = 'noopener';
+    enlace.click();
+    this.toast.show('Descargando historia');
+  }
 
   /** Pausa o reanuda y, si se pausa, muestra quién la vio. */
   tocarOjo(): void {
@@ -112,6 +162,11 @@ export class EstadosVisorComponent implements OnInit, OnDestroy {
   @HostListener('document:keydown.escape')
   alPulsarEscape(): void {
     // Primero cierra la lista de quienes vieron; si ya está cerrada, sale del visor.
+    if (this.menuAbierto()) {
+      this.menuAbierto.set(false);
+      return;
+    }
+
     if (this.viendoEspectadores()) {
       this.viendoEspectadores.set(false);
       return;
@@ -221,6 +276,7 @@ export class EstadosVisorComponent implements OnInit, OnDestroy {
 
     if (!estado) return;
 
+    this.menuAbierto.set(false);
     this.estados.borrar(estado.id).subscribe(() => {
       this.pararTemporizador();
       this.borrado.emit();
@@ -247,6 +303,7 @@ export class EstadosVisorComponent implements OnInit, OnDestroy {
     this.pausado.set(false);
     this.progreso.set(0);
     this.reaccion.set(null);
+    this.menuAbierto.set(false);
 
     if (!estado) return;
 

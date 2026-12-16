@@ -1,7 +1,11 @@
-import { Component, EventEmitter, Input, Output, computed, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { VISIBILIDADES, VisibilidadContenido } from '../../../core/models/privacidad.model';
+import {
+  SugerenciaUsuario,
+  UserDirectoryService,
+} from '../../../core/services/user-directory.service';
 
 @Component({
   selector: 'app-audiencia-modal',
@@ -10,7 +14,9 @@ import { VISIBILIDADES, VisibilidadContenido } from '../../../core/models/privac
   templateUrl: './audiencia-modal.component.html',
   styleUrl: './audiencia-modal.component.scss'
 })
-export class AudienciaModalComponent {
+export class AudienciaModalComponent implements OnInit {
+
+  private directorio = inject(UserDirectoryService);
 
   @Input() visibilidad: VisibilidadContenido = 'PUBLICO';
   @Input() permitidos: string[] = [];
@@ -27,10 +33,24 @@ export class AudienciaModalComponent {
   readonly elegida = signal<VisibilidadContenido>('PUBLICO');
   readonly permitidosLocales = signal<string[]>([]);
   readonly excluidosLocales = signal<string[]>([]);
-  readonly nuevoId = signal('');
+  readonly busqueda = signal('');
+  readonly red = signal<SugerenciaUsuario[]>([]);
   readonly error = signal('');
 
   readonly requiereLista = computed(() => this.elegida() === 'SOLO_LISTA' || this.elegida() === 'PRIVADO');
+
+  readonly personas = computed(() => {
+    const consulta = this.busqueda().trim().toLowerCase();
+    const ya = new Set([...this.permitidosLocales(), ...this.excluidosLocales()]);
+    return this.red()
+      .filter((persona) => !!persona.id && !ya.has(persona.id))
+      .filter((persona) =>
+        !consulta
+        || persona.nombre.toLowerCase().includes(consulta)
+        || (persona.username ?? '').toLowerCase().includes(consulta)
+      )
+      .slice(0, 30);
+  });
 
   constructor() {
     queueMicrotask(() => {
@@ -40,34 +60,26 @@ export class AudienciaModalComponent {
     });
   }
 
+  ngOnInit(): void {
+    this.directorio.cargarRed().subscribe((red) => this.red.set(red ?? []));
+  }
+
   elegir(valor: VisibilidadContenido) {
     this.elegida.set(valor);
     this.error.set('');
   }
 
-  agregar(modo: 'PERMITIDO' | 'EXCLUIDO') {
-    const id = this.nuevoId().trim();
-
-    if (!id) {
-      this.error.set('Escribe el identificador de la persona.');
-      return;
-    }
+  agregarPersona(id: string, modo: 'PERMITIDO' | 'EXCLUIDO') {
+    if (!id) return;
 
     if (modo === 'PERMITIDO') {
-      if (this.permitidosLocales().includes(id)) {
-        this.error.set('Esa persona ya está en la lista.');
-        return;
-      }
-      this.permitidosLocales.update((lista) => [...lista, id]);
+      this.permitidosLocales.update((lista) => lista.includes(id) ? lista : [...lista, id]);
+      this.excluidosLocales.update((lista) => lista.filter((valor) => valor !== id));
     } else {
-      if (this.excluidosLocales().includes(id)) {
-        this.error.set('Esa persona ya está excluida.');
-        return;
-      }
-      this.excluidosLocales.update((lista) => [...lista, id]);
+      this.excluidosLocales.update((lista) => lista.includes(id) ? lista : [...lista, id]);
+      this.permitidosLocales.update((lista) => lista.filter((valor) => valor !== id));
     }
 
-    this.nuevoId.set('');
     this.error.set('');
   }
 
@@ -77,6 +89,10 @@ export class AudienciaModalComponent {
     } else {
       this.excluidosLocales.update((lista) => lista.filter((valor) => valor !== id));
     }
+  }
+
+  nombre(id: string): string {
+    return this.red().find((persona) => persona.id === id)?.nombre ?? id;
   }
 
   aplicar() {

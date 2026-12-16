@@ -6,32 +6,98 @@
 
     <h3 class="titulo">Compartir publicación</h3>
 
-    <!-- Publicación original (la que ya existe) -->
-    <article class="post-original">
-      <header>
-        <div class="avatar">
-          @if (post.autorAvatar) {
-            <img [src]="post.autorAvatar" [alt]="'Foto de ' + post.autor" />
+    <header class="compositor">
+      <span class="compositor__avatar">
+        @if (miAvatar(); as foto) {
+          <img [src]="foto" alt="Tu foto" />
+        } @else {
+          {{ miIniciales() }}
+        }
+      </span>
+      <div class="compositor__datos">
+        <strong>{{ miNombre() }}</strong>
+        <button type="button" class="audiencia-btn" (click)="alternarAudiencia()">
+          <i [class]="iconoAudiencia()" aria-hidden="true"></i>
+          {{ etiquetaAudiencia() }}
+          <i class="fa-solid fa-chevron-down audiencia-btn__flecha" aria-hidden="true"></i>
+        </button>
+      </div>
+    </header>
+
+    @if (audienciaAbierta()) {
+      <div class="audiencia-panel">
+        <p class="audiencia-panel__titulo">¿Quién puede ver esto?</p>
+        @for (opcion of opcionesAudiencia; track opcion.valor) {
+          <button
+            type="button"
+            class="audiencia-opcion"
+            [class.audiencia-opcion--activa]="visibilidad() === opcion.valor"
+            (click)="elegirAudiencia(opcion.valor)">
+            <span class="audiencia-opcion__texto">
+              <strong>{{ opcion.etiqueta }}</strong>
+              <small>{{ opcion.detalle }}</small>
+            </span>
+            @if (visibilidad() === opcion.valor) {
+              <i class="fa-solid fa-check" aria-hidden="true"></i>
+            }
+          </button>
+        }
+
+        <button type="button" class="audiencia-opcion" (click)="abrirLista('excluidos')">
+          <span class="audiencia-opcion__texto">
+            <strong>No mostrar a…</strong>
+            <small>{{ nombreExcluidos() || 'Nadie oculto' }}</small>
+          </span>
+          <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+        </button>
+
+        <button type="button" class="audiencia-opcion" [class.audiencia-opcion--activa]="visibilidad() === 'SOLO_LISTA'" (click)="abrirLista('permitidos')">
+          <span class="audiencia-opcion__texto">
+            <strong>Mostrar solo a…</strong>
+            <small>{{ nombrePermitidos() || 'Elige personas' }}</small>
+          </span>
+          <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+        </button>
+
+        @if (modoLista(); as modo) {
+          <div class="audiencia-lista">
+            <input
+              type="search"
+              placeholder="Buscar persona"
+              [ngModel]="busqueda()"
+              (ngModelChange)="busqueda.set($event)" />
+            @if (candidatos().length === 0) {
+              <p class="audiencia-lista__vacio">Sin resultados.</p>
+            }
+            @for (persona of candidatos(); track persona.id) {
+              <button type="button" class="audiencia-lista__persona" (click)="alternarPersona(persona.id)">
+                <span class="avatar-sm">
+                  @if (persona.avatarUrl) {
+                    <img [src]="persona.avatarUrl" [alt]="persona.nombre" />
+                  } @else {
+                    {{ persona.iniciales }}
+                  }
+                </span>
+                <span class="audiencia-lista__nombre">{{ persona.nombre }}</span>
+                <i [class]="estaListado(persona.id) ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle'" aria-hidden="true"></i>
+              </button>
+            }
+            <button type="button" class="audiencia-lista__listo" (click)="modoLista.set(null)">Listo</button>
+          </div>
+        }
+
+        <p class="audiencia-panel__pie">
+          @if (visibilidad() === 'SOLO_LISTA') {
+            Solo las personas elegidas podrán ver el compartido.
+          } @else if (visibilidad() === 'PRIVADO') {
+            Solo tú verás este compartido en tu perfil.
           } @else {
-            {{ post.iniciales }}
+            Puedes ocultárselo a personas concretas cuando quieras.
           }
-        </div>
-        <div class="datos">
-          <strong>{{ post.autor }}</strong>
-          <small>{{ post.tiempo }}</small>
-        </div>
-      </header>
+        </p>
+      </div>
+    }
 
-      @if (post.texto) {
-        <p class="cuerpo">{{ post.texto }}</p>
-      }
-
-      @if (post.imagen) {
-        <img class="imagen" [src]="post.imagen" alt="Publicación" />
-      }
-    </article>
-
-    <!-- Único campo: la descripción -->
     <div class="campo-descripcion">
       <textarea
         #descripcion
@@ -39,7 +105,7 @@
         [(ngModel)]="texto"
         (input)="onInput($event)"
         (keydown)="onKeydown($event)"
-        placeholder="Añade una descripción… escribe @ para mencionar a alguien"></textarea>
+        placeholder="Di algo sobre esto… escribe @ para mencionar a alguien"></textarea>
 
       @if (abiertoSugerencias()) {
         <ul class="sugerencias">
@@ -69,6 +135,30 @@
       }
     </div>
 
+    <article class="post-original">
+      <header>
+        <div class="avatar">
+          @if (post.autorAvatar) {
+            <img [src]="post.autorAvatar" [alt]="'Foto de ' + post.autor" />
+          } @else {
+            {{ post.iniciales }}
+          }
+        </div>
+        <div class="datos">
+          <strong>{{ post.autor }}</strong>
+          <small>{{ post.tiempo }}</small>
+        </div>
+      </header>
+
+      @if (post.texto) {
+        <p class="cuerpo">{{ post.texto }}</p>
+      }
+
+      @if (post.imagen) {
+        <img class="imagen" [src]="post.imagen" alt="Publicación" />
+      }
+    </article>
+
     @if (menciones().length > 0) {
       <p class="destinos">
         Se enviará a <strong>&#64;{{ menciones().join(', @') }}</strong> — deberá aceptarlo.
@@ -81,11 +171,131 @@
       <p class="error">{{ error() }}</p>
     }
 
+    <button type="button" class="btn-primario" [disabled]="enviando()" (click)="enviar()">
+      {{ enviando() ? 'Compartiendo…' : (menciones().length ? 'Enviar solicitud' : 'Compartir ahora') }}
+    </button>
+
+    @if (redSeguidos().length) {
+      <section class="mensajeria">
+        <h4>Enviar vía mensajería</h4>
+        <div class="avatares">
+          @for (p of seguidos(); track p.id) {
+            <button
+              type="button"
+              class="contacto"
+              [class.contacto--enviado]="yaEnviado(p.id)"
+              [disabled]="!!accionEnCurso()"
+              [title]="'Enviar a ' + p.nombre"
+              (click)="enviarAMensajero(p)">
+              <span class="contacto__avatar">
+                @if (p.avatarUrl) {
+                  <img [src]="p.avatarUrl" [alt]="'Foto de ' + p.nombre" loading="lazy" />
+                } @else {
+                  {{ inicialesDe(p.nombre) }}
+                }
+                @if (yaEnviado(p.id)) {
+                  <span class="contacto__check"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
+                }
+              </span>
+              <small>{{ corto(p.nombre) }}</small>
+            </button>
+          }
+          @if (seguidosOcultos() > 0) {
+            <button type="button" class="contacto contacto--mas" title="Ver todos tus seguidos" (click)="verTodosSeguidos.set(true)">
+              <span class="contacto__avatar"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></span>
+              <small>+{{ seguidosOcultos() }}</small>
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="compartir">
+      <h4>Compartir en</h4>
+      <div class="compartir-grid">
+        <button type="button" class="compartir-item" (click)="abrirMensajero()">
+          <span class="icono icono--mensajero"><i class="fa-solid fa-comment-dots" aria-hidden="true"></i></span>
+          <small>Mensajero</small>
+        </button>
+        <button type="button" class="compartir-item" (click)="abrirWhatsApp()">
+          <span class="icono icono--whatsapp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></span>
+          <small>WhatsApp</small>
+        </button>
+        <button type="button" class="compartir-item" [disabled]="!!accionEnCurso()" (click)="publicarEnHistoria()">
+          <span class="icono icono--historia"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i></span>
+          <small>Tu historia</small>
+        </button>
+        <button type="button" class="compartir-item" (click)="copiarEnlaceAccion()">
+          <span class="icono icono--copiar"><i class="fa-solid fa-link" aria-hidden="true"></i></span>
+          <small>Copiar enlace</small>
+        </button>
+        <button type="button" class="compartir-item" [class.compartir-item--activo]="grupoPickerAbierto()" (click)="alternarPickerGrupo()">
+          <span class="icono icono--grupo"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+          <small>Grupo</small>
+        </button>
+        <button type="button" class="compartir-item" [class.compartir-item--activo]="perfilPickerAbierto()" (click)="alternarPickerPerfil()">
+          <span class="icono icono--perfil"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
+          <small>Perfil del amigo</small>
+        </button>
+      </div>
+
+      @if (perfilPickerAbierto()) {
+        <div class="picker">
+          <p class="picker__titulo">Compartir en el perfil de…</p>
+          @if (redSeguidos().length === 0) {
+            <p class="picker__vacio">Aún no sigues a nadie.</p>
+          } @else {
+            <ul>
+              @for (p of redSeguidos(); track p.id) {
+                <li>
+                  <button type="button" [disabled]="!!accionEnCurso()" (click)="compartirEnPerfilDe(p)">
+                    <span class="avatar-sm">
+                      @if (p.avatarUrl) {
+                        <img [src]="p.avatarUrl" [alt]="'Foto de ' + p.nombre" loading="lazy" />
+                      } @else {
+                        {{ inicialesDe(p.nombre) }}
+                      }
+                    </span>
+                    <span class="datos">
+                      <strong>{{ p.nombre }}</strong>
+                      @if (p.username) { <small>&#64;{{ p.username }}</small> }
+                    </span>
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      @if (grupoPickerAbierto()) {
+        <div class="picker">
+          <p class="picker__titulo">Enviar al grupo de…</p>
+          @if (empresas().length === 0) {
+            <p class="picker__vacio">No perteneces a ningún espacio con grupo de chat.</p>
+          } @else {
+            <ul>
+              @for (e of empresas(); track e.id) {
+                <li>
+                  <button type="button" [disabled]="accionEnCurso() === 'grupo:' + e.id" (click)="compartirEnGrupo(e)">
+                    <span class="avatar-sm avatar-sm--grupo"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+                    <span class="datos">
+                      <strong>{{ e.nombre }}</strong>
+                      <small>Grupo del equipo</small>
+                    </span>
+                    <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </section>
+
     <div class="acciones">
-      <button type="button" class="btn-sec" (click)="cerrar()">Cancelar</button>
-      <button type="button" class="btn-pri" [disabled]="enviando()" (click)="enviar()">
-        {{ enviando() ? 'Compartiendo…' : (menciones().length ? 'Enviar solicitud' : 'Compartir en mi perfil') }}
-      </button>
+      <button type="button" class="btn-sec" (click)="cerrar()">Cerrar</button>
     </div>
   </div>
 </div>

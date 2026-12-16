@@ -21,14 +21,14 @@ import { GrupoEstados } from '../../core/models/estado.model';
       [editarPropia]="editarPropia()"
       [notaGuardada]="notaGuardada()"
       (cargados)="recibirGrupos($event)"
-      (abrirCreador)="creador.set(true)"
+      (abrirCreador)="abrirCreador()"
       (abrirChat)="abrirChat.emit($event)"
       (abrirNota)="pedirNota.emit()"
       (abrirVisor)="abrirVisor($event)" />
 
 
     @if (creador()) {
-      <app-estados-creador (cerrar)="creador.set(false)" (publicado)="publicado()" />
+      <app-estados-creador (cerrar)="cerrarCreador()" (publicado)="publicado()" />
     }
 
     @if (visor(); as grupo) {
@@ -60,6 +60,14 @@ export class EstadosComponent {
   readonly recarga = signal(0);
   readonly gruposVisor = signal<GrupoEstados[]>([]);
 
+  abrirCreador(): void {
+    this.creador.set(true);
+  }
+
+  cerrarCreador(): void {
+    this.creador.set(false);
+  }
+
   abrirVisor(grupo: GrupoEstados): void {
     this.visor.set(grupo);
   }
@@ -69,7 +77,7 @@ export class EstadosComponent {
   }
 
   publicado(): void {
-    this.creador.set(false);
+    this.cerrarCreador();
     this.visor.set(null);
     this.recarga.set(this.recarga() + 1);
   }

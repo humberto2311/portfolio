@@ -49,7 +49,11 @@
       </div>
       <div class="head-info">
         <h4>{{ post.autor }}</h4>
-        <p class="meta">{{ post.tiempo }} • <i class="fa-solid fa-globe"></i></p>
+        <p class="meta">
+          {{ post.tiempo }} •
+          <i class="fa-solid" [ngClass]="iconoVisibilidad" [class.meta__mejores]="esMejoresAmigos"
+             [title]="tituloVisibilidad" [attr.aria-label]="tituloVisibilidad"></i>
+        </p>
       </div>
     </div>
     

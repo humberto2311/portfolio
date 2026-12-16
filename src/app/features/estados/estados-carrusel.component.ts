@@ -143,6 +143,7 @@ export class EstadosCarruselComponent implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       this.recarga();
+      this.estados.version();
       this.cargar();
     });
   }
@@ -219,6 +220,13 @@ export class EstadosCarruselComponent implements OnInit, OnDestroy {
 
   crear(): void {
     this.abrirCreador.emit();
+  }
+
+  soloMejores(grupo: GrupoEstados | null): boolean {
+    if (!grupo || !grupo.estados.length) return false;
+
+    return grupo.estados.some((estado) =>
+      estado.soloMejoresAmigos || estado.visibilidad === 'MEJORES_AMIGOS');
   }
 
   ver(grupo: GrupoEstados): void {

@@ -1,0 +1,49 @@
+<div class="fondo" (click)="cerrar.emit()">
+  <div class="hoja" (click)="$event.stopPropagation()">
+    <header class="hoja__cabecera">
+      <div>
+        <h3>Mejores amigos</h3>
+        <p class="hoja__ayuda">{{ amigos().length }} {{ amigos().length === 1 ? 'persona' : 'personas' }} en tu lista</p>
+      </div>
+      <button type="button" class="hoja__cerrar" (click)="cerrar.emit()" aria-label="Cerrar">✕</button>
+    </header>
+
+    <label class="buscar">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" placeholder="Buscar persona" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" />
+    </label>
+
+    @if (cargando()) {
+      <p class="vacio">Cargando…</p>
+    } @else {
+      <ul class="personas">
+        @if (candidatos().length === 0) {
+          <li class="vacio">Sin resultados.</li>
+        }
+        @for (persona of candidatos(); track persona.id) {
+          <li class="persona" [class.persona--amigo]="esAmigo(persona.id)">
+            <span class="persona__avatar">
+              @if (persona.avatarUrl) {
+                <img [src]="persona.avatarUrl" [alt]="persona.nombre" loading="lazy" />
+              } @else {
+                {{ inicialesDe(persona.nombre) }}
+              }
+            </span>
+            <span class="persona__datos">
+              <strong>{{ persona.nombre }}</strong>
+              @if (persona.username) { <small>&#64;{{ persona.username }}</small> }
+            </span>
+            <button type="button" class="persona__btn" [disabled]="ocupado() === persona.id" (click)="alternar(persona)">
+              <i class="fa-solid fa-star" aria-hidden="true"></i>
+              {{ esAmigo(persona.id) ? 'Quitar' : 'Agregar' }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <footer class="hoja__pie">
+      <button type="button" class="boton" (click)="cerrar.emit()">Listo</button>
+    </footer>
+  </div>
+</div>

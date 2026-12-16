@@ -417,6 +417,9 @@ export class PerfilService {
       descripcionCompartido: p.shareMessage?.trim() || undefined,
       shareId: p.shareId,
       shareSharedById: p.shareSharedById,
+      visibilidad: p.visibilidad,
+      soloMejoresAmigos: p.soloMejoresAmigos,
+      shareVisibilidad: p.shareVisibilidad,
     };
   }
 

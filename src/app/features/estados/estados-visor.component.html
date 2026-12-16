@@ -44,7 +44,12 @@
           </span>
 
           <span class="tarjeta__datos">
-            <strong>{{ grupo().nombre }}</strong>
+            <strong>
+              {{ grupo().nombre }}
+              @if (soloMejores()) {
+                <i class="fa-solid fa-star tarjeta__mejores" title="Solo mejores amigos" aria-label="Solo mejores amigos"></i>
+              }
+            </strong>
             <span>{{ actual()?.creadoEn | date: 'HH:mm' }}</span>
           </span>
         </button>
@@ -54,11 +59,26 @@
             <i class="fa-solid" [class.fa-play]="pausado()" [class.fa-pause]="!pausado()" aria-hidden="true"></i>
           </button>
 
-          @if (actual()?.propio) {
-            <button type="button" (click)="eliminar()" aria-label="Eliminar">
-              <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+          <div class="tarjeta__menu">
+            <button type="button" (click)="alternarMenu()" [class.activo]="menuAbierto()" aria-label="Más opciones">
+              <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
             </button>
-          }
+
+            @if (menuAbierto()) {
+              <div class="menu">
+                @if (actual()?.contenidoUrl) {
+                  <button type="button" (click)="guardarHistoria()">
+                    <i class="fa-solid fa-download" aria-hidden="true"></i> Guardar
+                  </button>
+                }
+                @if (actual()?.propio) {
+                  <button type="button" class="menu__peligro" (click)="eliminar()">
+                    <i class="fa-regular fa-trash-can" aria-hidden="true"></i> Eliminar
+                  </button>
+                }
+              </div>
+            }
+          </div>
         </div>
       </header>
 
@@ -66,28 +86,97 @@
         @if (actual(); as estado) {
           @if (estado.tipo === 'FOTO') {
             @if (estado.contenidoUrl) {
-              <img class="lienzo__foto" [src]="estado.contenidoUrl" alt="Historia" />
+              <img class="lienzo__foto" [src]="estado.contenidoUrl" alt="Historia" [style.filter]="filtro()" />
             }
           }
 
-          @if (estado.texto) {
-            <p class="lienzo__texto">{{ estado.texto }}</p>
-          }
-
-          <div class="lienzo__stickers">
-            @for (sticker of estado.stickers; track $index) {
-              <span class="lienzo__sticker">{{ sticker }}</span>
-            }
-          </div>
-
-          @if (estado.musicaTitulo) {
-            <div class="lienzo__musica">
-              <i class="fa-solid fa-music" aria-hidden="true"></i>
-              <div>
-                <strong>{{ estado.musicaTitulo }}</strong>
-                <span>{{ estado.musicaArtista }}</span>
-              </div>
+          @if (capas().length) {
+            <div class="lienzo__capas">
+              @for (capa of capas(); track capa.id) {
+                @switch (capa.tipo) {
+                  @case ('TEXTO') {
+                    <p
+                      class="capa__texto"
+                      [class.capa__texto--modern]="capa.estilo === 'modern'"
+                      [class.capa__texto--classic]="capa.estilo === 'classic'"
+                      [class.capa__texto--signature]="capa.estilo === 'signature'"
+                      [style.left.%]="capa.x"
+                      [style.top.%]="capa.y"
+                      [style.color]="capa.color || '#fff'"
+                      [style.textAlign]="capa.alineacion || 'center'"
+                      [style.transform]="'translate(-50%, -50%) scale(' + capa.escala + ')'">{{ capa.texto }}</p>
+                  }
+                  @case ('STICKER') {
+                    <span
+                      class="capa__sticker"
+                      [style.left.%]="capa.x"
+                      [style.top.%]="capa.y"
+                      [style.transform]="'translate(-50%, -50%) scale(' + capa.escala + ')'">{{ capa.emoji }}</span>
+                  }
+                  @case ('MUSICA') {
+                    @if (estado.musicaTitulo) {
+                      <span
+                        class="capa__musica"
+                        [style.left.%]="capa.x"
+                        [style.top.%]="capa.y"
+                        [style.transform]="'translate(-50%, -50%) scale(' + capa.escala + ')'">
+                        <i class="fa-solid fa-music" aria-hidden="true"></i>
+                        <span>
+                          <strong>{{ estado.musicaTitulo }}</strong>
+                          <small>{{ estado.musicaArtista }}</small>
+                        </span>
+                      </span>
+                    } @else {
+                      <span
+                        class="capa__musica capa__musica--vacia"
+                        [style.left.%]="capa.x"
+                        [style.top.%]="capa.y"
+                        [style.transform]="'translate(-50%, -50%) scale(' + capa.escala + ')'">
+                        <i class="fa-solid fa-music" aria-hidden="true"></i>
+                      </span>
+                    }
+                  }
+                  @case ('DIBUJO') {
+                    <svg
+                      class="capa__dibujo"
+                      viewBox="0 0 100 100"
+                      preserveAspectRatio="none"
+                      aria-hidden="true">
+                      @for (trazo of capa.trazos ?? []; track $index) {
+                        <polyline
+                          [attr.points]="puntosDe(trazo)"
+                          fill="none"
+                          [attr.stroke]="trazo.color"
+                          [attr.stroke-width]="trazo.ancho"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          vector-effect="non-scaling-stroke" />
+                      }
+                    </svg>
+                  }
+                }
+              }
             </div>
+          } @else {
+            @if (estado.texto) {
+              <p class="lienzo__texto">{{ estado.texto }}</p>
+            }
+
+            <div class="lienzo__stickers">
+              @for (sticker of estado.stickers; track $index) {
+                <span class="lienzo__sticker">{{ sticker }}</span>
+              }
+            </div>
+
+            @if (estado.musicaTitulo) {
+              <div class="lienzo__musica">
+                <i class="fa-solid fa-music" aria-hidden="true"></i>
+                <div>
+                  <strong>{{ estado.musicaTitulo }}</strong>
+                  <span>{{ estado.musicaArtista }}</span>
+                </div>
+              </div>
+            }
           }
 
           @if (estado.propio) {

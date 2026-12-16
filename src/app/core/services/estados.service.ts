@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, of, catchError } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -41,6 +41,8 @@ export interface BorradorEstado {
   stickers: string[];
   musica: PistaMusica | null;
   fondo?: string | null;
+  diseno?: string | null;
+  silenciado?: boolean;
   visibilidad?: VisibilidadContenido;
   permitidos?: string[];
   excluidos?: string[];
@@ -51,6 +53,13 @@ export class EstadosService {
 
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/api/estados`;
+
+  private readonly refresco = signal(0);
+  readonly version = this.refresco.asReadonly();
+
+  notificarCambio(): void {
+    this.refresco.update((valor) => valor + 1);
+  }
 
   bandeja(): Observable<GrupoEstados[]> {
     return this.http.get<GrupoEstados[]>(`${this.base}/bandeja`);
@@ -109,6 +118,8 @@ export class EstadosService {
       texto: texto || null,
       fondo: media ? null : (borrador.fondo ?? FONDOS_ESTADO[0]),
       stickers: borrador.stickers,
+      diseno: borrador.diseno ?? null,
+      silenciado: borrador.silenciado ?? false,
       musicaId: pista?.id ?? null,
       musicaTitulo: pista?.titulo ?? null,
       musicaArtista: pista?.artista ?? null,

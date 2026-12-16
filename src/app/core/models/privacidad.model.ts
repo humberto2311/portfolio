@@ -23,11 +23,12 @@ export const PRESENCIAS: Array<{ valor: Presencia; etiqueta: string; descripcion
   { valor: 'INVISIBLE', etiqueta: 'Invisible', descripcion: 'Aparecerás desconectado', icono: 'fa-circle', color: '#8b949e' }
 ];
 
-export type VisibilidadContenido = 'PUBLICO' | 'MEJORES_AMIGOS' | 'SOLO_LISTA' | 'PRIVADO';
+export type VisibilidadContenido = 'PUBLICO' | 'MEJORES_AMIGOS' | 'SEGUIDORES' | 'SOLO_LISTA' | 'PRIVADO';
 
 export const VISIBILIDADES: { valor: VisibilidadContenido; etiqueta: string; detalle: string }[] = [
   { valor: 'PUBLICO', etiqueta: 'Público', detalle: 'Cualquiera puede verlo' },
   { valor: 'MEJORES_AMIGOS', etiqueta: 'Mejores amigos', detalle: 'Solo tu lista de mejores amigos' },
+  { valor: 'SEGUIDORES', etiqueta: 'Solo amigos que me siguen', detalle: 'Personas que te siguen' },
   { valor: 'SOLO_LISTA', etiqueta: 'Solo personas que elijas', detalle: 'Nadie más lo verá' },
   { valor: 'PRIVADO', etiqueta: 'Solo yo', detalle: 'Nadie más lo verá' },
 ];

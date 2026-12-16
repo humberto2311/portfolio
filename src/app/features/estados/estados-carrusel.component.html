@@ -36,6 +36,9 @@
         @if (!propiaEsNota()) {
           <span class="anillo__mas" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
         }
+        @if (soloMejores(mio())) {
+          <span class="anillo__mejores" aria-label="Solo mejores amigos"><i class="fa-solid fa-star"></i></span>
+        }
       </span>
       @if (conNota() && notaPropia(); as nota) {
         <span class="estado-tarjeta__burbuja">{{ nota }}</span>
@@ -53,6 +56,9 @@
             <img [src]="grupo.avatar" [alt]="grupo.nombre" (error)="marcarRoto(grupo.usuarioId)" />
           } @else {
             <span class="anillo__iniciales">{{ grupo.nombre.slice(0, 2).toUpperCase() }}</span>
+          }
+          @if (soloMejores(grupo)) {
+            <span class="anillo__mejores" aria-label="Solo mejores amigos"><i class="fa-solid fa-star"></i></span>
           }
         </span>
         </button>

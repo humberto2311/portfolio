@@ -67,6 +67,9 @@ export interface Publicacion {
   shareSharedById?: string;
   /** Clave única de render (un post puede mostrarse como compartido y como original). */
   uid?: string;
+  visibilidad?: string;
+  soloMejoresAmigos?: boolean;
+  shareVisibilidad?: string;
 }
 
 export interface ContactoRed {
@@ -158,6 +161,9 @@ export interface PostDto {
   shareMessage?: string;
   shareId?: string;
   shareSharedById?: string;
+  visibilidad?: string;
+  soloMejoresAmigos?: boolean;
+  shareVisibilidad?: string;
 }
 
 export interface ShareDto {

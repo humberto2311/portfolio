@@ -1,0 +1,159 @@
+<article
+  class="notif-item"
+  [class.notif-item--no-leida]="!notificacion.leida"
+  [class.notif-item--resumen]="esResumen"
+  [class.notif-item--compacta]="compacta"
+  [attr.data-prioridad]="notificacion.prioridad"
+  [attr.data-tipo]="notificacion.tipo"
+  role="button"
+  tabindex="0"
+  (click)="abrir()"
+  (keydown.enter)="abrir()">
+
+  @if (esResumen) {
+    <div class="resumen-card">
+      <header class="resumen-card__head">
+        <span class="resumen-card__icono"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></span>
+        <div>
+          <h4>{{ notificacion.titulo }}</h4>
+          <p>{{ notificacion.cuerpo }}</p>
+        </div>
+      </header>
+
+      @if (metricas.length) {
+        <div class="resumen-metricas">
+          @for (m of metricas; track m.clave) {
+            <span class="resumen-metrica">
+              <i [class]="m.icono" aria-hidden="true"></i>
+              <strong>{{ m.valor }}</strong>
+              <small>{{ m.etiqueta }}</small>
+            </span>
+          }
+        </div>
+      }
+
+      @if (serie.length) {
+        <div class="resumen-serie" aria-hidden="true" [title]="'Actividad de los últimos 30 días'">
+          @for (v of serie; track $index) {
+            <span class="resumen-barra" [style.height.%]="(v / maxSerie) * 100"></span>
+          }
+        </div>
+      }
+
+      <footer class="resumen-card__pie">
+        <span>{{ tiempo(notificacion.creadaEn) }}</span>
+        <button type="button" class="resumen-card__btn" (click)="irAPanel(); $event.stopPropagation()">
+          Ver panel <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      </footer>
+    </div>
+  } @else {
+    <button
+      type="button"
+      class="notif-item__avatar"
+      [class.notif-item__avatar--anillo]="mostrarAnillo"
+      [attr.aria-label]="puedeIrAlPerfil ? 'Ver perfil de ' + (nombreActor || 'usuario') : notificacion.titulo"
+      (click)="irAlPerfil($event)">
+      <span class="notif-item__avatar-marco">
+        @if (avatarUrl) {
+          <img [src]="avatarUrl" [alt]="'Foto de ' + (nombreActor || 'usuario')" loading="lazy" />
+        } @else if (nombreActor) {
+          {{ iniciales }}
+        } @else {
+          <i [class]="icono()" aria-hidden="true"></i>
+        }
+      </span>
+      @if ((avatarUrl || nombreActor) && (notificacion.tipo === 'LIKE' || notificacion.tipo === 'COMENTARIO' || notificacion.tipo === 'NUEVO_SEGUIDOR' || notificacion.tipo === 'SOLICITUD_COMPARTIDO')) {
+        <span class="notif-item__badge" [attr.data-tipo]="notificacion.tipo" aria-hidden="true">
+          <i [class]="icono()"></i>
+        </span>
+      }
+    </button>
+
+    <div class="notif-item__cuerpo">
+      <p class="notif-item__linea">
+        @if (nombreActor) {
+          <button type="button" class="notif-item__autor" (click)="irAlPerfil($event)">{{ nombreActor }}</button>
+          <span class="notif-item__accion">{{ textoAccion }}</span>
+        } @else {
+          <strong class="notif-item__titulo">{{ notificacion.titulo }}</strong>
+        }
+      </p>
+
+      @if (textoSecundario) {
+        <p class="notif-item__secundario">{{ textoSecundario }}</p>
+      }
+
+      <div class="notif-item__meta">
+        <span class="notif-item__tiempo">{{ tiempo(notificacion.creadaEn) }}</span>
+        @if (notificacion.contador > 1) {
+          <span class="notif-item__contador">+{{ notificacion.contador - 1 }}</span>
+        }
+        @if (!notificacion.leida) {
+          <span class="notif-item__punto" aria-label="No leída"></span>
+        }
+        <div class="notif-item__controles">
+          <button
+            type="button"
+            class="notif-control"
+            [title]="notificacion.leida ? 'Marcar como no leída' : 'Marcar como leída'"
+            [attr.aria-label]="notificacion.leida ? 'Marcar como no leída' : 'Marcar como leída'"
+            (click)="alternarLeida($event)">
+            <i [class]="notificacion.leida ? 'fa-regular fa-envelope' : 'fa-solid fa-envelope-open'" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="notif-control"
+            title="Archivar"
+            aria-label="Archivar"
+            (click)="archivar($event)">
+            <i class="fa-solid fa-box-archive" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      @if (acciones.length) {
+        <div class="notif-item__acciones">
+          @for (a of acciones; track a.url) {
+            <button
+              type="button"
+              class="notif-accion"
+              [class.notif-accion--primaria]="a.estilo === 'primary'"
+              (click)="ejecutarAccion(a, $event)">
+              {{ a.etiqueta }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="notif-item__lado">
+      @if (mostrarBotonSeguir) {
+        <button
+          type="button"
+          class="notif-seguir"
+          [class.notif-seguir--siguiendo]="siguiendo()"
+          [disabled]="cargandoSeguir() || !seguimientoListo()"
+          (click)="alternarSeguir($event)">
+          {{ etiquetaSeguir }}
+        </button>
+      } @else if (miniaturaUrl) {
+        <span class="notif-item__thumb" aria-hidden="true">
+          <img [src]="miniaturaUrl" alt="" loading="lazy" />
+        </span>
+      } @else if (mostrarThumbIcono) {
+        <span class="notif-item__thumb notif-item__thumb--icono" [attr.data-tipo]="notificacion.tipo" aria-hidden="true">
+          <i [class]="icono()"></i>
+        </span>
+      }
+    </div>
+
+  }
+</article>
+
+@if (modalAbierto()) {
+  <app-notificacion-recurso-modal
+    [notificacion]="notificacion"
+    (cerrado)="cerrarModal()"
+    (cambio)="cambio.emit()" />
+}

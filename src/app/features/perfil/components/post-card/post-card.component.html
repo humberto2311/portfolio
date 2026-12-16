@@ -1,4 +1,4 @@
-<article class="post-card">
+<article class="post-card" [attr.id]="'post-' + post.id" [attr.data-post-id]="post.id">
   @if (post.descripcionCompartido || esMiCompartido()) {
     <div class="compartido">
       @if (editandoCompartido()) {
@@ -112,17 +112,29 @@
   }
 
   <div class="metrics">
-    <span class="likes">
-      <i class="fa-solid fa-thumbs-up"></i> {{ post.likes }}
+    <app-fila-avatares-reacciones
+      entidadTipo="POST"
+      [entidadId]="post.id"
+      (totalCambia)="onTotalLikes($event)" />
+    <span class="metrics-derecha">
+      @if (post.comentarios.length > 0) {
+        <span>{{ post.comentarios.length }} comentarios</span>
+      }
+      @if (post.comentarios.length > 0 && post.compartidos > 0) {
+        <span aria-hidden="true"> · </span>
+      }
+      @if (post.compartidos > 0) {
+        <span>{{ post.compartidos }} compartidos</span>
+      }
     </span>
-    <span>{{ post.comentarios.length }} comentarios · {{ post.compartidos }} compartidos</span>
   </div>
 
   <div class="reactions">
-    <button [class.liked]="post.liked" (click)="toggleLike()">
-      <i class="fa-thumbs-up" [class.fa-solid]="post.liked" [class.fa-regular]="!post.liked"></i>
-      Me gusta
-    </button>
+    <app-reaccion-boton
+      entidadTipo="POST"
+      [entidadId]="post.id"
+      [reaccion]="reaccionActual()"
+      (resultado)="onResultadoReaccion($event)" />
     <button (click)="toggleComentarios()">
       <i class="fa-regular fa-comment"></i> Comentar
     </button>
@@ -134,7 +146,7 @@
   @if (mostrarComentarios()) {
     <div class="comments">
       @for (c of post.comentarios; track c.id) {
-        <div class="comment">
+        <div class="comment" [attr.id]="'comentario-' + c.id" [attr.data-comentario-id]="c.id" tabindex="-1">
           <div class="avatar-sm" (click)="irAlComentario(c)">
             @if (c.autorAvatar) {
               <img [src]="c.autorAvatar" [alt]="'Foto de ' + c.autor" />

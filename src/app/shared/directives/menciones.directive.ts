@@ -47,7 +47,7 @@ export class MencionesDirective implements OnDestroy {
 
     this.directorio.buscar(match[1], 8).subscribe({
       next: (lista) => {
-        if (id === this.requestId) this.mostrar(lista);
+        if (id === this.requestId) this.mostrar(lista.filter((s) => !!s.username));
       },
       error: () => this.cerrar(),
     });

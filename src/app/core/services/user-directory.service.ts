@@ -12,6 +12,7 @@ export type RelacionUsuario = 'Sigues' | 'Te sigue' | 'Por NFC' | 'Sugerido';
 
 export interface SugerenciaUsuario {
   username: string;
+  id: string;
   nombre: string;
   iniciales: string;
   avatarUrl?: string;
@@ -95,10 +96,10 @@ export class UserDirectoryService {
     const mapa = new Map<string, SugerenciaUsuario>();
 
     for (const s of this.filtrar(red, query)) {
-      mapa.set(s.username.toLowerCase(), s);
+      mapa.set(this.clave(s), s);
     }
     for (const s of remoto) {
-      const clave = s.username.toLowerCase();
+      const clave = this.clave(s);
       if (!mapa.has(clave)) mapa.set(clave, s);
     }
 
@@ -114,8 +115,9 @@ export class UserDirectoryService {
     const mapa = new Map<string, SugerenciaUsuario>();
 
     const agregar = (s: SugerenciaUsuario) => {
-      const clave = s.username.toLowerCase();
-      if (!clave || mapa.has(clave) || this.esMiUsuario(s.username)) return;
+      if (!s.username && !s.id) return;
+      const clave = this.clave(s);
+      if (mapa.has(clave) || this.esMiUsuario(s)) return;
       mapa.set(clave, s);
     };
 
@@ -123,6 +125,7 @@ export class UserDirectoryService {
       if (!c.usuario) continue;
       agregar({
         username: c.usuario,
+        id: c.usuario,
         nombre: c.nombre || c.usuario,
         iniciales: this.iniciales(c.nombre || c.usuario),
         relacion: 'Por NFC',
@@ -132,6 +135,7 @@ export class UserDirectoryService {
     for (const c of siguiendo ?? []) {
       agregar({
         username: c.usernameContact || '',
+        id: c.contactId,
         nombre: c.nombreContact || c.usernameContact || 'Usuario',
         iniciales: this.iniciales(c.nombreContact || c.usernameContact || '?'),
         avatarUrl: c.avatarUrl,
@@ -143,6 +147,7 @@ export class UserDirectoryService {
     for (const c of seguidores ?? []) {
       agregar({
         username: c.usernameUser || '',
+        id: c.userId || c.contactId,
         nombre: c.nombreUser || c.usernameUser || 'Usuario',
         iniciales: this.iniciales(c.nombreUser || c.usernameUser || '?'),
         avatarUrl: c.avatarUrl,
@@ -151,16 +156,21 @@ export class UserDirectoryService {
     }
 
     for (const u of todos ?? []) {
-      if (!u.gitUsername) continue;
       agregar({
-        username: u.gitUsername,
-        nombre: u.fullName || u.gitUsername,
-        iniciales: this.iniciales(u.fullName || u.gitUsername),
+        username: u.gitUsername || this.handleDe(u.fullName, String(u.id)),
+        id: String(u.id),
+        nombre: u.fullName || u.gitUsername || 'Usuario',
+        iniciales: this.iniciales(u.fullName || u.gitUsername || '?'),
+        avatarUrl: u.avatarUrl ?? undefined,
         relacion: 'Sugerido',
       });
     }
 
     return Array.from(mapa.values());
+  }
+
+  private clave(s: SugerenciaUsuario): string {
+    return (s.id || s.username).toLowerCase();
   }
 
   private filtrar(red: SugerenciaUsuario[], query: string): SugerenciaUsuario[] {
@@ -198,11 +208,12 @@ export class UserDirectoryService {
     return this.perfilService.buscarPersonas(query).pipe(
       map((personas) =>
         (personas ?? [])
-          .filter((p) => !!p.gitUsername && !this.esYo(p))
+          .filter((p) => !this.esYo(p))
           .slice(0, limite)
           .map<SugerenciaUsuario>((p) => ({
-            username: p.gitUsername as string,
-            nombre: p.fullName || (p.gitUsername as string),
+            username: p.gitUsername || this.handleDe(p.fullName, String(p.id)),
+            id: String(p.id),
+            nombre: p.fullName || p.gitUsername || 'Usuario',
             iniciales: this.iniciales(p.fullName || p.gitUsername || '?'),
             avatarUrl: p.avatarUrl ?? undefined,
             relacion: 'Sugerido',
@@ -212,12 +223,12 @@ export class UserDirectoryService {
     );
   }
 
-  private esMiUsuario(username: string): boolean {
+  private esMiUsuario(s: SugerenciaUsuario): boolean {
     const yo = this.authService.currentUser();
-    return (
-      !!yo?.gitUsername &&
-      yo.gitUsername.toLowerCase() === username.toLowerCase()
-    );
+    if (!yo) return false;
+    if (s.id && String(s.id) === String(yo.id)) return true;
+    return !!s.username && !!yo.gitUsername &&
+      yo.gitUsername.toLowerCase() === s.username.toLowerCase();
   }
 
   private esYo(persona: UserProfileDto): boolean {
@@ -230,6 +241,17 @@ export class UserDirectoryService {
         !!yo.gitUsername &&
         persona.gitUsername.toLowerCase() === yo.gitUsername.toLowerCase())
     );
+  }
+
+  private handleDe(nombre: string | undefined, id: string): string {
+    const base = (nombre || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    if (base) return base;
+    return `usuario-${id.slice(0, 8)}`;
   }
 
   private iniciales(nombre: string): string {

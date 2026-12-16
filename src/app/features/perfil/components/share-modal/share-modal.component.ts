@@ -89,8 +89,9 @@ export class ShareModalComponent implements OnInit {
   private buscarSugerencias(query: string): void {
     this.directorio.buscar(query, 8).subscribe({
       next: (lista) => {
-        this.sugerencias.set(lista);
-        this.abiertoSugerencias.set(lista.length > 0);
+        const conUsuario = lista.filter((s) => !!s.username);
+        this.sugerencias.set(conUsuario);
+        this.abiertoSugerencias.set(conUsuario.length > 0);
       },
       error: () => this.cerrarSugerencias(),
     });

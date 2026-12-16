@@ -156,6 +156,7 @@
         (mousemove)="onCardTilt($event, p)"
         (mouseleave)="resetCardTilt(p)"
         [id]="'card-' + p.name"
+        [attr.data-proyecto-id]="p.id"
         (click)="abrirPanel(p)">
 
         <div class="tarjeta-imagen-contenedor">
@@ -256,18 +257,27 @@
         </div>
 
         <div class="tarjeta-social">
-          <button class="mini-social" [class.activo]="p.likedByMe"
-                  (click)="alternarMeGustaTarjeta(p, $event)" [disabled]="!modoPrivado"
-                  [title]="p.likedByMe ? 'Quitar me gusta' : 'Me gusta'">
-            <i [class]="p.likedByMe ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
-            <span>{{ p.likes ?? 0 }}</span>
-          </button>
+          <app-reaccion-boton
+            class="mini-reaccion"
+            entidadTipo="PROYECTO"
+            [entidadId]="p.id"
+            [compacto]="true"
+            [mostrarConteo]="true"
+            [total]="p.likes ?? 0"
+            [deshabilitado]="!modoPrivado"
+            (resultado)="onResultadoProyectoCard(p, $event)" />
           <span class="mini-social" title="Comentarios">
             <i class="fa-regular fa-comment"></i><span>{{ p.comments ?? 0 }}</span>
           </span>
           <span class="mini-social" title="Vistas">
             <i class="fa-regular fa-eye"></i><span>{{ p.views ?? 0 }}</span>
           </span>
+          <app-fila-avatares-reacciones
+            class="tarjeta-reacciones"
+            entidadTipo="PROYECTO"
+            [entidadId]="p.id"
+            [mostrarTexto]="false"
+            (totalCambia)="p.likes = $event" />
         </div>
       </article>
 
@@ -394,12 +404,14 @@
         </div>
 
         <div class="social-proyecto" *ngIf="socialActivo">
-          <button class="social-btn" [class.activo]="socialActivo.likedByMe"
-                  (click)="alternarMeGustaProyecto()" [disabled]="!modoPrivado"
-                  [title]="socialActivo.likedByMe ? 'Quitar me gusta' : 'Me gusta'">
-            <i [class]="socialActivo.likedByMe ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
-            <span>{{ socialActivo.likes }}</span>
-          </button>
+          <app-reaccion-boton
+            entidadTipo="PROYECTO"
+            [entidadId]="proyectoActivo.id"
+            [reaccion]="reaccionActiva"
+            [total]="socialActivo.likes"
+            [mostrarConteo]="true"
+            [deshabilitado]="!modoPrivado"
+            (resultado)="onResultadoProyecto($event)" />
           <button class="social-btn" (click)="verComentariosProyecto()"
                   [title]="'Comentarios'">
             <i class="fa-regular fa-comment"></i>
@@ -409,6 +421,10 @@
             <i class="fa-regular fa-eye"></i>
             <span>{{ socialActivo.views }}</span>
           </span>
+          <app-fila-avatares-reacciones
+            entidadTipo="PROYECTO"
+            [entidadId]="proyectoActivo.id"
+            (totalCambia)="socialActivo.likes = $event" />
         </div>
       </div>
       <button class="btn-cerrar" (click)="cerrarPanel()">

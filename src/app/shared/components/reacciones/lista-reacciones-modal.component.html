@@ -1,0 +1,142 @@
+@if (abierto) {
+  <div class="reacciones-backdrop" (click)="cerrar()">
+    <section
+      #dialogo
+      class="reacciones-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Personas que reaccionaron"
+      tabindex="-1"
+      (click)="$event.stopPropagation()">
+      <header class="reacciones-modal__head">
+        <h3>Reacciones</h3>
+        @if (total() > 0) {
+          <span class="reacciones-modal__total">{{ total() }}</span>
+        }
+        <button type="button" class="reacciones-modal__cerrar" aria-label="Cerrar" (click)="cerrar()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="reacciones-tabs" role="tablist" aria-label="Filtrar por reacción">
+        <button
+          type="button"
+          role="tab"
+          class="reacciones-tab"
+          [class.activo]="filtro() === null"
+          [attr.aria-selected]="filtro() === null"
+          (click)="cambiarFiltro(null)">
+          Todas
+          @if (total() > 0) { <span>{{ total() }}</span> }
+        </button>
+        @for (tipo of reaccionesConConteo(); track tipo) {
+          <button
+            type="button"
+            role="tab"
+            class="reacciones-tab"
+            [class.activo]="filtro() === tipo"
+            [attr.aria-selected]="filtro() === tipo"
+            [title]="opcion(tipo).etiqueta"
+            (click)="cambiarFiltro(tipo)">
+            <i
+              class="fa-solid"
+              [class]="'fa-solid ' + opcion(tipo).icono"
+              [style.color]="opcion(tipo).color"
+              aria-hidden="true"></i>
+            <span>{{ conteo(tipo) }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="reacciones-modal__body">
+        @if (cargando()) {
+          @for (n of [1, 2, 3, 4, 5]; track n) {
+            <div class="reacciones-skeleton">
+              <span class="sk-avatar"></span>
+              <span class="sk-lineas">
+                <span class="sk-linea sk-linea--ancha"></span>
+                <span class="sk-linea"></span>
+              </span>
+            </div>
+          }
+        } @else if (error()) {
+          <div class="reacciones-estado">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <p>No se pudieron cargar las reacciones.</p>
+            <button type="button" class="reacciones-reintentar" (click)="cargar(true)">Reintentar</button>
+          </div>
+        } @else if (items().length === 0) {
+          <div class="reacciones-estado">
+            <i class="fa-regular fa-face-smile" aria-hidden="true"></i>
+            <p>{{ filtro() ? 'Nadie ha reaccionado así todavía.' : 'Todavía no hay reacciones.' }}</p>
+          </div>
+        } @else {
+          <ul class="reacciones-lista">
+            @for (u of items(); track trackItem($index, u)) {
+              <li class="reacciones-item" [class.reacciones-item--yo]="u.yo">
+                <button type="button" class="reacciones-item__usuario" (click)="irAlPerfil(u)">
+                  <span class="reacciones-avatar">
+                    @if (u.avatarUrl) {
+                      <img [src]="u.avatarUrl" [alt]="'Foto de ' + u.nombre" loading="lazy" />
+                    } @else {
+                      {{ iniciales(u.nombre) }}
+                    }
+                    <span class="reacciones-avatar__badge" [title]="opcion(u.reaccion).etiqueta">
+                      <i
+                        class="fa-solid"
+                        [class]="'fa-solid ' + opcion(u.reaccion).icono"
+                        [style.color]="opcion(u.reaccion).color"
+                        aria-hidden="true"></i>
+                    </span>
+                  </span>
+                  <span class="reacciones-item__datos">
+                    <strong>
+                      {{ u.nombre || u.username || 'Usuario' }}
+                      @if (u.yo) { <em class="reacciones-yo">Tú</em> }
+                    </strong>
+                    @if (u.username) {
+                      <small>&#64;{{ u.username }}</small>
+                    }
+                    <span class="reacciones-relacion">
+                      @if (u.esMiAmigo) {
+                        Amigos
+                      } @else if (u.meSigue && u.sigoA) {
+                        Os seguís mutuamente
+                      } @else if (u.sigoA) {
+                        Siguiendo
+                      } @else if (u.meSigue) {
+                        Te sigue
+                      }
+                      @if (u.amigosEnComun > 0) {
+                        · {{ u.amigosEnComun }} {{ u.amigosEnComun === 1 ? 'amigo en común' : 'amigos en común' }}
+                      }
+                    </span>
+                  </span>
+                </button>
+
+                @if (!u.yo) {
+                  <button
+                    type="button"
+                    class="reacciones-seguir"
+                    [class.reacciones-seguir--siguiendo]="u.sigoA"
+                    [disabled]="actualizando() === u.usuarioId"
+                    (click)="alternarSeguir(u, $event)">
+                    {{ u.sigoA ? 'Siguiendo' : 'Seguir' }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+
+          @if (hayMas()) {
+            <div class="reacciones-mas">
+              <button type="button" [disabled]="cargandoMas()" (click)="cargar(false)">
+                {{ cargandoMas() ? 'Cargando…' : 'Ver más' }}
+              </button>
+            </div>
+          }
+        }
+      </div>
+    </section>
+  </div>
+}

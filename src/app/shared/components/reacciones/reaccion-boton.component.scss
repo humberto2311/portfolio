@@ -1,0 +1,180 @@
+@import '../../styles/variables';
+
+:host {
+  display: inline-block;
+}
+
+.reaccion-boton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.reaccion-principal {
+  @include focus-ring;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: $text-muted;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+
+  &:hover {
+    background: $bg-hover;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &.activo {
+    font-weight: 700;
+  }
+
+  &.enviando {
+    opacity: 0.75;
+  }
+
+  .fa-regular,
+  .fa-solid {
+    font-size: 18px;
+  }
+}
+
+.reaccion-principal__emoji {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.reaccion-principal__conteo {
+  font-size: 12px;
+  font-weight: 600;
+  color: $text-muted;
+}
+
+.reaccion-boton--compacto .reaccion-principal {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.reaccion-barra {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--base-border);
+  background: var(--bg-card);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.35);
+  z-index: 40;
+  animation: reaccion-barra-entrada 140ms ease-out;
+}
+
+.reaccion-opcion {
+  @include focus-ring;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+
+  span {
+    display: inline-block;
+    transform: scale(1);
+    transition: transform 120ms ease;
+    pointer-events: none;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: $bg-hover;
+
+    span {
+      transform: scale(1.25);
+    }
+  }
+
+  &.activa {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+
+  &::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(2px);
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: $bg-elevated;
+    border: 1px solid var(--base-border);
+    color: $text-light;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@keyframes reaccion-barra-entrada {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+@media (hover: none) {
+  .reaccion-opcion {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reaccion-barra {
+    animation: none;
+  }
+
+  .reaccion-opcion,
+  .reaccion-opcion span,
+  .reaccion-principal {
+    transition: none;
+  }
+}

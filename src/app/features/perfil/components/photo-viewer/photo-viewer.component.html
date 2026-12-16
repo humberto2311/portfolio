@@ -119,11 +119,21 @@
       </div>
 
       <div class="lateral__estadisticas">
-        <button type="button" class="like" [class.liked]="likedByMe()" (click)="like()">
-          <i class="fa-thumbs-up" [class.fa-solid]="likedByMe()" [class.fa-regular]="!likedByMe()"></i>
-          {{ likes() }}
-        </button>
+        <app-reaccion-boton
+          entidadTipo="FOTO"
+          [entidadId]="foto.id"
+          [reaccion]="reaccionActual()"
+          [total]="likes()"
+          [mostrarConteo]="true"
+          [deshabilitado]="!autenticado"
+          (resultado)="onResultadoReaccion($event)" />
         <span class="total">{{ totalComentarios() }} comentarios</span>
+        @if (!sinFila) {
+          <app-fila-avatares-reacciones
+            entidadTipo="FOTO"
+            [entidadId]="foto.id"
+            (totalCambia)="onTotalLikes($event)" />
+        }
       </div>
 
       <div class="lateral__comentarios">

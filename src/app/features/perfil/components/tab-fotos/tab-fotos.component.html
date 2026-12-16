@@ -21,7 +21,7 @@
     <h3 class="seccion">Fotos del perfil</h3>
     <div class="grid">
       @for (f of fotos(); track f.id) {
-        <figure class="foto" (click)="ampliar(f)">
+        <figure class="foto" [attr.id]="'foto-' + f.id" [attr.data-foto-id]="f.id" (click)="ampliar(f)">
           <img [src]="f.url" alt="Foto del perfil" loading="lazy" />
 
           <figcaption class="foto__pie">

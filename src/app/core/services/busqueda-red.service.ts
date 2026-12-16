@@ -90,15 +90,16 @@ export class BusquedaRedService {
   }
 
   private dePersona(persona: SugerenciaUsuario): ResultadoRed {
+    const destino = persona.username || persona.id;
     return {
       tipo: 'persona',
-      id: persona.username,
+      id: persona.id,
       nombre: persona.nombre,
-      usuario: persona.username,
+      usuario: persona.username || undefined,
       iniciales: persona.iniciales,
       avatarUrl: persona.avatarUrl ?? null,
       detalle: persona.relacion,
-      url: `/app/perfil/${persona.username}`,
+      url: `/app/perfil/${destino}`,
     };
   }
 

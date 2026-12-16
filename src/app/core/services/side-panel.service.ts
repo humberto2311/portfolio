@@ -395,6 +395,31 @@ export class SidePanelService {
    * Desde cualquier tarjeta de persona: abre el chat con ella. Si se pulsó en
    * una página del layout público, donde el panel no está montado, baja al área privada.
    */
+  abrirDesdeQuery(params: { contacto?: string | null; empresa?: string | null; nombre?: string | null }): void {
+    const empresa = (params.empresa ?? '').trim();
+    if (empresa) {
+      this.abrirChatDeEmpresa(empresa);
+      return;
+    }
+
+    const contacto = (params.contacto ?? '').trim();
+    if (!contacto) return;
+
+    const existente = this.contacts().find(
+      (c) => c.id === contacto || c.gitUsername === contacto || c.conversationId === contacto,
+    );
+    if (existente) {
+      this.openChat(existente);
+      return;
+    }
+
+    this.abrirChatCon({
+      id: contacto,
+      name: (params.nombre ?? '').trim() || contacto,
+      gitUsername: contacto,
+    });
+  }
+
   abrirChatCon(destino: DestinoChat): void {
     this.openChat({
       id: String(destino.id),

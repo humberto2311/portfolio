@@ -1,0 +1,60 @@
+<div
+  class="reaccion-boton"
+  [class.reaccion-boton--compacto]="compacto"
+  (mouseenter)="onMouseEnter()"
+  (mouseleave)="onMouseLeave()">
+  @if (abierto()) {
+    <div
+      #menu
+      id="menu-reacciones-{{ entidadTipo }}-{{ entidadId }}"
+      class="reaccion-barra"
+      role="menu"
+      aria-label="Elegir reacción"
+      (keydown)="onMenuKeydown($event)"
+      (click)="$event.stopPropagation()">
+      @for (r of opciones; track r.tipo) {
+        <button
+          type="button"
+          role="menuitem"
+          class="reaccion-opcion"
+          [class.activa]="reaccionLocal() === r.tipo"
+          [attr.aria-label]="r.etiqueta"
+          [attr.data-tooltip]="r.etiqueta"
+          (click)="elegir(r.tipo, $event)">
+          <span aria-hidden="true">{{ r.emoji }}</span>
+        </button>
+      }
+    </div>
+  }
+
+  <button
+    #principal
+    type="button"
+    class="reaccion-principal"
+    [class.activo]="reaccionLocal() !== null"
+    [class.enviando]="enviando()"
+    [style.color]="reaccionLocal() ? opcionActual.color : null"
+    [disabled]="deshabilitado"
+    aria-haspopup="menu"
+    [attr.aria-controls]="'menu-reacciones-' + entidadTipo + '-' + entidadId"
+    [attr.aria-expanded]="abierto()"
+    [attr.aria-label]="reaccionLocal() ? opcionActual.etiqueta + '. Pulsa para quitar la reacción' : 'Me gusta'"
+    (click)="onClickPrincipal($event)"
+    (touchstart)="onTouchStart()"
+    (touchend)="onTouchEnd()"
+    (touchcancel)="onTouchCancel()"
+    (keydown)="onKeyPrincipal($event)">
+    @if (compacto) {
+      <span class="reaccion-principal__emoji" aria-hidden="true">{{ opcionActual.emoji }}</span>
+    } @else if (reaccionLocal()) {
+      <span class="reaccion-principal__emoji" aria-hidden="true">{{ opcionActual.emoji }}</span>
+      <span class="reaccion-principal__texto">{{ opcionActual.etiqueta }}</span>
+    } @else {
+      <i class="fa-regular fa-thumbs-up" aria-hidden="true"></i>
+      <span class="reaccion-principal__texto">Me gusta</span>
+    }
+    @if (mostrarConteo) {
+      <span class="reaccion-principal__conteo">{{ totalLocal() ?? total ?? 0 }}</span>
+    }
+  </button>
+</div>

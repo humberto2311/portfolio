@@ -30,6 +30,10 @@ export class UserPhotoService {
     return this.http.get<FotoPerfil[]>(`${this.API_URL}/${userId}`);
   }
 
+  obtener(photoId: number): Observable<FotoPerfil> {
+    return this.http.get<FotoPerfil>(`${this.API_URL}/id/${photoId}`);
+  }
+
   borrar(photoId: number): Observable<void> {
     return this.http.delete<void>(`${this.API_URL}/${photoId}`);
   }

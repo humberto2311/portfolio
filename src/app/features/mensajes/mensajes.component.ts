@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { EstadosComponent } from '../estados/estados.component';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SidePanelService } from '../../core/services/side-panel.service';
 import { ContactsListComponent } from '../../shared/components/side-panel/components/contacts-list/contacts-list.component';
 import { ChatViewComponent } from '../../shared/components/side-panel/components/chat-view/chat-view.component';
@@ -33,6 +33,7 @@ import { UserProfileService } from '../../core/services/user-profile.service';
 export class MensajesComponent implements OnInit, OnDestroy {
   readonly svc = inject(SidePanelService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly estados = inject(EstadosService);
 
   private readonly privacidadSvc = inject(PrivacidadService);
@@ -205,6 +206,12 @@ export class MensajesComponent implements OnInit, OnDestroy {
     this.svc.cerrarPanelFlotante();
     this.svc.cargarConversaciones();
     this.observarAncho();
+    this.route.queryParamMap.subscribe((qp) => {
+      const contacto = qp.get('contacto');
+      const empresa = qp.get('empresa');
+      if (!contacto && !empresa) return;
+      this.svc.abrirDesdeQuery({ contacto, empresa, nombre: qp.get('nombre') });
+    });
   }
 
   ngOnDestroy(): void {

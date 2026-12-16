@@ -61,8 +61,10 @@
                   <small>
                     @if (r.tipo === 'empresa') {
                       <i class="fa-solid fa-building"></i> Empresa
-                    } @else {
+                    } @else if (r.usuario) {
                       &#64;{{ r.usuario }}
+                    } @else {
+                      Persona
                     }
                     @if (r.detalle) { · {{ r.detalle }} }
                   </small>
@@ -96,7 +98,7 @@
         </div>
 
         <ul class="resultados">
-          @for (s of visibles(); track s.username; let i = $index) {
+          @for (s of visibles(); track s.id; let i = $index) {
             <li>
               <button
                 type="button"
@@ -112,7 +114,11 @@
                 </span>
                 <span class="resultados__datos">
                   <strong>{{ s.nombre }}</strong>
-                  <small>&#64;{{ s.username }}</small>
+                  @if (s.username) {
+                    <small>&#64;{{ s.username }}</small>
+                  } @else {
+                    <small>{{ s.relacion }}</small>
+                  }
                 </span>
                 <span class="resultados__relacion" [class.otro]="s.relacion === 'Sugerido'">{{ s.relacion }}</span>
               </button>

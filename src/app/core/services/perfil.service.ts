@@ -370,6 +370,11 @@ export class PerfilService {
     );
   }
 
+  /** Publicación puntual para vistas modales (notificaciones). */
+  obtenerPublicacion(id: string): Observable<Publicacion> {
+    return this.postService.findById(id).pipe(map((p) => this.mapPostToPublicacion(p)));
+  }
+
   /** También lo usa el visor de fotos: un comentario de foto se ve igual que uno de post. */
   mapComentario(c: CommentDto): Comentario {
     const autor = c.author?.fullName?.trim() || 'Usuario';

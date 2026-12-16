@@ -9,11 +9,12 @@ import { LlamadaService } from '../../../core/services/llamada.service';
 import { FloatingButtonsComponent } from './components/floating-buttons/floating-buttons.component';
 import { ContactsListComponent } from './components/contacts-list/contacts-list.component';
 import { ChatViewComponent } from './components/chat-view/chat-view.component';
+import { ChatAvisosPanelComponent } from '../chat-avisos-panel/chat-avisos-panel.component';
 
 @Component({
   selector: 'app-side-panel',
   standalone: true,
-  imports: [FloatingButtonsComponent, ContactsListComponent, ChatViewComponent], 
+  imports: [FloatingButtonsComponent, ContactsListComponent, ChatViewComponent, ChatAvisosPanelComponent], 
   templateUrl: './side-panel.component.html',
   styleUrls: ['./side-panel.component.scss'],
 })

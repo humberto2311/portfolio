@@ -1,0 +1,37 @@
+@if (resumen(); as r) {
+  @if (r.total > 0) {
+    <button
+      type="button"
+      class="fila-reacciones"
+      [attr.aria-label]="r.textoResumen + '. Ver personas que reaccionaron'"
+      (click)="abrirModal(); $event.stopPropagation()">
+      <span class="fila-reacciones__avatares" aria-hidden="true">
+        @for (a of r.avataresDestacados; track $index) {
+          <span class="fila-reacciones__avatar" [class.yo]="a.yo">
+            @if (a.avatarUrl) {
+              <img [src]="a.avatarUrl" [alt]="''" loading="lazy" />
+            } @else {
+              {{ iniciales(a.nombre) }}
+            }
+            <span class="fila-reacciones__tipo" aria-hidden="true">{{ emoji(a.reaccion) }}</span>
+          </span>
+        }
+        @if (r.total > r.avataresDestacados.length) {
+          <span class="fila-reacciones__avatar fila-reacciones__mas">
+            +{{ r.total - r.avataresDestacados.length }}
+          </span>
+        }
+      </span>
+      @if (mostrarTexto) {
+        <span class="fila-reacciones__texto">{{ r.textoResumen }}</span>
+      }
+    </button>
+
+    <app-lista-reacciones-modal
+      [abierto]="modalAbierto()"
+      [entidadTipo]="entidadTipo"
+      [entidadId]="entidadIdTexto"
+      (cerrado)="cerrarModal()"
+      (cambio)="cargar()" />
+  }
+}

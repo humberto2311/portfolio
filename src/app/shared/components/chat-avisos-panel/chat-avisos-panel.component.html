@@ -1,0 +1,52 @@
+<div class="chat-avisos" (click)="$event.stopPropagation()">
+  <button
+    type="button"
+    class="chat-avisos__btn"
+    [class.activo]="abierto()"
+    title="Avisos de chat y llamadas"
+    aria-label="Avisos de chat y llamadas"
+    [attr.aria-expanded]="abierto()"
+    (click)="toggle()">
+    <i class="fa-solid fa-bell" aria-hidden="true"></i>
+    @if (noLeidas() > 0) {
+      <span class="chat-avisos__badge">{{ noLeidas() > 99 ? '99+' : noLeidas() }}</span>
+    }
+  </button>
+
+  @if (abierto()) {
+    <section class="chat-avisos__panel" role="dialog" aria-label="Avisos de chat y llamadas">
+      <header class="chat-avisos__head">
+        <h4>Avisos de chat y llamadas</h4>
+        <span class="chat-avisos__nota">Solo mensajes, zumbidos y llamadas</span>
+      </header>
+      <div class="chat-avisos__body">
+        @if (chat().length === 0) {
+          <div class="chat-avisos__vacio">
+            <i class="fa-regular fa-comments" aria-hidden="true"></i>
+            <p>Sin avisos de chat.</p>
+          </div>
+        } @else {
+          @for (n of chat(); track n.id) {
+            <button
+              type="button"
+              class="chat-aviso"
+              [class.chat-aviso--no-leido]="!n.leida"
+              (click)="abrirAviso(n)">
+              <span class="chat-aviso__icono">
+                <i [class]="n.tipo === 'LLAMADA_PERDIDA' ? 'fa-solid fa-phone-slash' : n.tipo === 'ZUMBIDO' ? 'fa-solid fa-bell' : 'fa-solid fa-comment-dots'" aria-hidden="true"></i>
+              </span>
+              <span class="chat-aviso__datos">
+                <strong>{{ n.titulo }}</strong>
+                <small>{{ n.cuerpo }}</small>
+                <span class="chat-aviso__tiempo">{{ tiempo(n.creadaEn) }}</span>
+              </span>
+              @if (!n.leida) {
+                <span class="chat-aviso__punto" aria-label="No leído"></span>
+              }
+            </button>
+          }
+        }
+      </div>
+    </section>
+  }
+</div>

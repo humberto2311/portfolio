@@ -284,18 +284,20 @@ export class PrivateNavbarComponent implements OnDestroy {
   }
 
   irAPerfil(sugerencia: SugerenciaUsuario): void {
-    if (!sugerencia?.username) return;
+    const destino = sugerencia?.username || sugerencia?.id;
+    if (!destino) return;
 
     this.cerrarSugerencias();
     this.searchQuery = '';
 
-    const yo = this.user()?.gitUsername;
+    const yo = this.user();
     const esMiPerfil =
-      !!yo && yo.toLowerCase() === sugerencia.username.toLowerCase();
+      (!!yo && String(sugerencia.id) === String(yo.id)) ||
+      (!!yo?.gitUsername &&
+        !!sugerencia.username &&
+        yo.gitUsername.toLowerCase() === sugerencia.username.toLowerCase());
 
-    this.router.navigate(
-      esMiPerfil ? ['/app/perfil'] : ['/app/perfil', sugerencia.username]
-    );
+    this.router.navigate(esMiPerfil ? ['/app/perfil'] : ['/app/perfil', destino]);
   }
 
   onSearch(): void {

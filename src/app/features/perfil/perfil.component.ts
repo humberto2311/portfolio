@@ -16,6 +16,8 @@ import { TabEmpresaComponent } from './components/tab-empresa/tab-empresa.compon
 import { TabEnlacesComponent } from './components/tab-enlaces/tab-enlaces.component';
 import { ToastComponent } from './components/toast/toast.component';
 import { NotasUsuarioComponent } from '../../shared/components/notas-usuario/notas-usuario.component';
+import { ToastService } from '../../core/services/toast.service';
+import { irAElemento, resaltarElemento } from '../../core/utils/deep-link.util';
 
 @Component({
   selector: 'app-perfil',
@@ -43,6 +45,13 @@ export class PerfilComponent implements OnInit, OnDestroy {
   private diseno = inject(DisenoService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private toast = inject(ToastService);
+
+  private deepLink: { post: string | null; foto: string | null; estado: string | null; comentario: string | null } = {
+    post: null, foto: null, estado: null, comentario: null,
+  };
+  private deepLinkTimer?: ReturnType<typeof setTimeout>;
+  private deepLinkIntentos = 0;
 
 
   perfil = this.perfilService.perfil;
@@ -75,6 +84,17 @@ export class PerfilComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.marcarDisenoPropio();
+    this.route.queryParamMap.subscribe(qp => {
+      this.deepLink = {
+        post: qp.get('post'),
+        foto: qp.get('foto'),
+        estado: qp.get('estado'),
+        comentario: qp.get('comentario'),
+      };
+      if (this.deepLink.foto) this.seccionActiva = 'fotos';
+      else if (this.deepLink.post || this.deepLink.estado || this.deepLink.comentario) this.seccionActiva = 'publicaciones';
+      this.iniciarDeepLink();
+    });
 
     this.route.paramMap.subscribe(params => {
       const usernameUrl = params.get('username');
@@ -205,7 +225,70 @@ export class PerfilComponent implements OnInit, OnDestroy {
     }
   }
 
+  private iniciarDeepLink(): void {
+    if (this.deepLinkTimer) clearTimeout(this.deepLinkTimer);
+    this.deepLinkIntentos = 0;
+    const dl = this.deepLink;
+    if (!dl.post && !dl.foto && !dl.estado && !dl.comentario) return;
+    this.procesarDeepLink();
+  }
+
+  private procesarDeepLink(): void {
+    const dl = this.deepLink;
+    this.deepLinkIntentos++;
+    if (!this.perfil() && this.cargando()) {
+      this.reintentarDeepLink();
+      return;
+    }
+
+    if (dl.foto) {
+      const selector = `#foto-${dl.foto}`;
+      if (irAElemento(selector)) return;
+      if (this.reintentarDeepLink()) return;
+      this.toast.show('Esta publicación ya no está disponible');
+      return;
+    }
+
+    if (dl.post) {
+      const selector = `[data-post-id="${dl.post}"]`;
+      if (irAElemento(selector)) {
+        window.dispatchEvent(new CustomEvent('nfs:deep-link', {
+          detail: { postId: dl.post, comentarioId: dl.comentario },
+        }));
+        return;
+      }
+      if (this.reintentarDeepLink()) return;
+      this.toast.show('Esta publicación ya no está disponible');
+      return;
+    }
+
+    if (dl.estado) {
+      const selector = `[data-estado-id="${dl.estado}"]`;
+      if (irAElemento(selector)) {
+        resaltarElemento(document.querySelector(selector));
+        return;
+      }
+      if (this.reintentarDeepLink()) return;
+      this.toast.show('Esta historia ya no está disponible');
+      return;
+    }
+
+    if (dl.comentario) {
+      const selector = `#comentario-${dl.comentario}`;
+      if (irAElemento(selector, true)) return;
+      if (this.reintentarDeepLink()) return;
+      this.toast.show('Esta publicación ya no está disponible');
+    }
+  }
+
+  private reintentarDeepLink(): boolean {
+    if (this.deepLinkIntentos >= 30) return false;
+    this.deepLinkTimer = setTimeout(() => this.procesarDeepLink(), 150);
+    return true;
+  }
+
   ngOnDestroy(): void {
+    if (this.deepLinkTimer) clearTimeout(this.deepLinkTimer);
     this.diseno.ponerVistaPerfil(false);
     this.disenoAplicado.set(false);
     this.diseno.limpiarAjeno();

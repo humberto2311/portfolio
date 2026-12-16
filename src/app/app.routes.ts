@@ -86,6 +86,13 @@ export const routes: Routes = [
       { path: 'perfil/:username', component: PerfilComponent },
       { path: 'portafolio', component: PortafolioComponent }, 
       { path: 'hub', component: LinkHubComponent },
+      {
+        path: 'notificaciones',
+        loadComponent: () =>
+          import('./features/notificaciones/notificaciones-page.component').then(
+            (m) => m.NotificacionesPageComponent
+          ),
+      },
       { path: 'talento', component: TalentoComponent },
       // Mensajes a página completa (el ⤢ del chat minimizado trae aquí).
       {

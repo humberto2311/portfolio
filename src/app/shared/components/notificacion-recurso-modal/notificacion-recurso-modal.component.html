@@ -1,0 +1,310 @@
+<div class="recurso-fondo" (click)="cerrarSiFondo($event)">
+  <section
+    class="recurso-modal"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'Notificación de ' + nombreActor">
+    <header class="recurso-modal__cabecera">
+      <button type="button" class="recurso-modal__avatar" (click)="irAlPerfilActor()" [attr.aria-label]="'Ver perfil de ' + nombreActor">
+        @if (actorAvatar) {
+          <img [src]="actorAvatar" [alt]="'Foto de ' + nombreActor" />
+        } @else {
+          {{ inicialesActor }}
+        }
+      </button>
+
+      <div class="recurso-modal__resumen">
+        <p>
+          <button type="button" class="recurso-modal__nombre" (click)="irAlPerfilActor()">{{ nombreActor }}</button>
+          <span>{{ accionCabecera }}</span>
+        </p>
+        <small>{{ tiempo(notificacion.creadaEn) }}</small>
+      </div>
+
+      @if (puedeSeguir) {
+        <button
+          type="button"
+          class="recurso-seguir"
+          [class.recurso-seguir--siguiendo]="siguiendo()"
+          [disabled]="cargandoSeguir() || !seguimientoListo()"
+          (click)="alternarSeguir()">
+          {{ etiquetaSeguir }}
+        </button>
+      }
+
+      <button type="button" class="recurso-modal__cerrar" (click)="cerrar()" aria-label="Cerrar">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    @if (contextoTexto) {
+      <div class="recurso-modal__contexto">
+        <span class="contexto__icono">
+          <i [class]="notificacion.tipo === 'COMENTARIO' ? 'fa-solid fa-comment-dots' : 'fa-solid fa-heart'" aria-hidden="true"></i>
+        </span>
+        <div>
+          <strong>{{ contextoEtiqueta }}</strong>
+          <p>{{ contextoTexto }}</p>
+        </div>
+      </div>
+    }
+
+    <div class="recurso-modal__cuerpo">
+      @if (cargando()) {
+        <div class="recurso-estado">
+          <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+          <p>Cargando contenido…</p>
+        </div>
+      } @else if (error()) {
+        <div class="recurso-estado recurso-estado--error" role="alert">
+          <i class="fa-regular fa-face-frown" aria-hidden="true"></i>
+          <p>{{ error() }}</p>
+        </div>
+      } @else if (recurso) {
+        @if (r.tipo === 'POST') {
+          @if (publicacion(); as pub) {
+            <article class="recurso-publicacion">
+              <header class="publicacion__autor">
+                <button type="button" class="publicacion__avatar" (click)="irAlPerfilAutor()" [attr.aria-label]="'Ver perfil de ' + pub.autor">
+                  @if (pub.autorAvatar) {
+                    <img [src]="pub.autorAvatar" [alt]="'Foto de ' + pub.autor" />
+                  } @else {
+                    {{ pub.iniciales }}
+                  }
+                </button>
+                <div>
+                  <button type="button" class="publicacion__nombre" (click)="irAlPerfilAutor()">{{ pub.autor }}</button>
+                  @if (pub.autorUsername) {
+                    <small>&#64;{{ pub.autorUsername }}</small>
+                  }
+                </div>
+              </header>
+
+              @if (pub.descripcionCompartido) {
+                <p class="publicacion__descripcion"><app-menciones-texto [texto]="pub.descripcionCompartido" /></p>
+              }
+
+              <p class="publicacion__texto"><app-menciones-texto [texto]="pub.texto" /></p>
+
+              @if (pub.video) {
+                <div class="recurso-media recurso-media--video">
+                  <video [src]="pub.video" controls playsinline preload="metadata"></video>
+                </div>
+              }
+              @if (pub.musicaTitulo) {
+                <div class="publicacion__musica">
+                  <i class="fa-solid fa-music" aria-hidden="true"></i>
+                  <div>
+                    <strong>{{ pub.musicaTitulo }}</strong>
+                    @if (pub.musicaArtista) { <span>{{ pub.musicaArtista }}</span> }
+                  </div>
+                </div>
+              }
+              @if (pub.imagen) {
+                <div class="recurso-media">
+                  <img [src]="pub.imagen" [alt]="'Publicación de ' + pub.autor" />
+                </div>
+              }
+
+              <div class="recurso-publicacion__metricas">
+                <app-fila-avatares-reacciones
+                  entidadTipo="POST"
+                  [entidadId]="r.id"
+                  (totalCambia)="onTotalLikes($event)" />
+                <span class="recurso-publicacion__conteo">
+                  @if (likes() > 0) { {{ likes() }} me gusta }
+                </span>
+              </div>
+
+              <div class="recurso-publicacion__acciones">
+                <app-reaccion-boton
+                  entidadTipo="POST"
+                  [entidadId]="r.id"
+                  [reaccion]="reaccionActual()"
+                  [mostrarConteo]="true"
+                  (resultado)="onResultadoReaccion($event)" />
+                <button type="button" class="recurso-accion" (click)="enfocarComentario()">
+                  <i class="fa-regular fa-comment" aria-hidden="true"></i> Comentar
+                </button>
+              </div>
+            </article>
+          }
+        } @else if (r.tipo === 'FOTO') {
+          @if (foto(); as f) {
+            <article class="recurso-publicacion recurso-foto">
+              <div class="recurso-media recurso-media--foto">
+                <img [src]="f.url" [alt]="f.textoAlternativo || 'Foto del perfil'" />
+              </div>
+
+              @if (f.descripcion) {
+                <p class="publicacion__texto"><app-menciones-texto [texto]="f.descripcion" /></p>
+              }
+
+              <div class="recurso-publicacion__metricas">
+                <app-fila-avatares-reacciones
+                  entidadTipo="FOTO"
+                  [entidadId]="r.id"
+                  (totalCambia)="onTotalLikes($event)" />
+                <span class="recurso-publicacion__conteo">
+                  @if (likes() > 0) { {{ likes() }} me gusta }
+                </span>
+              </div>
+
+              <div class="recurso-publicacion__acciones">
+                <app-reaccion-boton
+                  entidadTipo="FOTO"
+                  [entidadId]="r.id"
+                  [reaccion]="reaccionActual()"
+                  [mostrarConteo]="true"
+                  (resultado)="onResultadoReaccion($event)" />
+                <button type="button" class="recurso-accion" (click)="enfocarComentario()">
+                  <i class="fa-regular fa-comment" aria-hidden="true"></i> Comentar
+                </button>
+              </div>
+            </article>
+          }
+        } @else if (r.tipo === 'PROYECTO') {
+          @if (proyecto(); as p) {
+            <article class="recurso-publicacion recurso-proyecto">
+              <header class="proyecto__cabecera">
+                <span class="proyecto__icono"><i class="fa-solid fa-diagram-project" aria-hidden="true"></i></span>
+                <div>
+                  <h3>{{ p.name }}</h3>
+                  @if (p.shortBio) { <p>{{ p.shortBio }}</p> }
+                </div>
+              </header>
+
+              @if (p.imageUrl) {
+                <div class="recurso-media">
+                  <img [src]="p.imageUrl" [alt]="'Proyecto ' + p.name" />
+                </div>
+              }
+
+              @if (p.description && p.description !== p.shortBio) {
+                <p class="publicacion__texto">{{ p.description }}</p>
+              }
+
+              @if (p.stack.length) {
+                <div class="proyecto__stack">
+                  @for (tec of p.stack; track tec) {
+                    <span>{{ tec }}</span>
+                  }
+                </div>
+              }
+
+              <div class="recurso-publicacion__metricas">
+                <app-fila-avatares-reacciones
+                  entidadTipo="PROYECTO"
+                  [entidadId]="r.id"
+                  (totalCambia)="onTotalLikes($event)" />
+                <span class="recurso-publicacion__conteo">
+                  @if (likes() > 0) { {{ likes() }} me gusta }
+                </span>
+              </div>
+
+              <div class="recurso-publicacion__acciones">
+                <app-reaccion-boton
+                  entidadTipo="PROYECTO"
+                  [entidadId]="r.id"
+                  [reaccion]="reaccionActual()"
+                  [mostrarConteo]="true"
+                  (resultado)="onResultadoReaccion($event)" />
+                <button type="button" class="recurso-accion" (click)="enfocarComentario()">
+                  <i class="fa-regular fa-comment" aria-hidden="true"></i> Comentar
+                </button>
+              </div>
+            </article>
+          }
+        }
+
+        <section class="recurso-comentarios" aria-label="Comentarios">
+          <h4>
+            Comentarios
+            @if (comentarios().length > 0) { <span>{{ comentarios().length }}</span> }
+          </h4>
+
+          @if (cargandoComentarios()) {
+            <p class="comentarios-estado"><i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Cargando comentarios…</p>
+          } @else if (comentarios().length === 0) {
+            <div class="comentarios-vacio">
+              <i class="fa-regular fa-comment-dots" aria-hidden="true"></i>
+              <p>Sé el primero en comentar.</p>
+            </div>
+          } @else {
+            @for (c of comentarios(); track c.id) {
+              <div
+                class="recurso-comentario"
+                [class.recurso-comentario--destacado]="esComentarioDestacado(c)"
+                [attr.id]="'notif-comentario-' + c.id">
+                <span class="comentario__avatar">
+                  @if (c.autorAvatar) {
+                    <img [src]="c.autorAvatar" [alt]="'Foto de ' + c.autor" />
+                  } @else {
+                    {{ c.iniciales }}
+                  }
+                </span>
+                <div class="comentario__cuerpo">
+                  @if (esComentarioDestacado(c)) {
+                    <span class="comentario__marca">
+                      <i class="fa-solid fa-location-dot" aria-hidden="true"></i> Interacción de {{ nombreActor }}
+                    </span>
+                  }
+                  <div class="comentario__burbuja">
+                    <div class="comentario__top">
+                      <strong>{{ c.autor }}</strong>
+                      @if (esComentarioPropio(c)) { <small>Tú</small> }
+                    </div>
+                    <p><app-menciones-texto [texto]="c.texto" /></p>
+                  </div>
+                  @if (r.tipo !== 'PROYECTO') {
+                    <button
+                      type="button"
+                      class="comentario__like"
+                      [class.activo]="c.likedByMe"
+                      (click)="alternarLikeComentario(c)"
+                      [attr.aria-label]="c.likedByMe ? 'Quitar me gusta del comentario' : 'Me gusta del comentario'">
+                      <i class="fa-thumbs-up" [class.fa-solid]="c.likedByMe" [class.fa-regular]="!c.likedByMe" aria-hidden="true"></i>
+                      {{ c.likes }}
+                    </button>
+                  } @else if (c.likes > 0) {
+                    <span class="comentario__like comentario__like--estatico">
+                      <i class="fa-solid fa-thumbs-up" aria-hidden="true"></i> {{ c.likes }}
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          }
+        </section>
+      }
+    </div>
+
+    @if (recurso && !error()) {
+      <footer class="recurso-modal__pie">
+        <span class="composer__avatar">
+          @if (miAvatar()) {
+            <img [src]="miAvatar()" alt="Mi foto" />
+          } @else {
+            {{ misIniciales }}
+          }
+        </span>
+        <input
+          #inputComentario
+          type="text"
+          [(ngModel)]="nuevoComentario"
+          [disabled]="enviando() || cargando()"
+          placeholder="Añade un comentario…"
+          aria-label="Añade un comentario"
+          (keydown.enter)="enviarComentario()" />
+        <button
+          type="button"
+          class="composer__enviar"
+          [disabled]="enviando() || !nuevoComentario.trim()"
+          (click)="enviarComentario()"
+          aria-label="Publicar comentario">
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+        </button>
+      </footer>
+    }
+  </section>
+</div>

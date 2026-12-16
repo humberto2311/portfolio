@@ -1,0 +1,87 @@
+@import '../../styles/variables';
+
+.fila-reacciones {
+  @include focus-ring;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+}
+
+.fila-reacciones__avatares {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.fila-reacciones__avatar {
+  @include avatar-base(26px, 0.68rem);
+  position: relative;
+  overflow: visible;
+  margin-left: -8px;
+  border: 2px solid $bg-card;
+  background: color-mix(in srgb, var(--accent) 20%, $bg-card);
+  color: $text-light;
+  font-weight: 700;
+
+  &:first-child {
+    margin-left: 0;
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
+
+  &.yo {
+    border-color: var(--accent);
+  }
+}
+
+.fila-reacciones__tipo {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--base-border);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.fila-reacciones__mas {
+  background: color-mix(in srgb, var(--accent) 14%, $bg-card);
+  color: var(--accent);
+  font-size: 0.62rem;
+}
+
+.fila-reacciones__texto {
+  font-size: 0.84rem;
+  color: $text-muted;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  &:hover {
+    color: $text-light;
+  }
+}
+
+@media (max-width: 480px) {
+  .fila-reacciones__texto {
+    font-size: 0.78rem;
+  }
+}

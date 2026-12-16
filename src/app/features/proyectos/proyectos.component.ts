@@ -9,6 +9,11 @@ import { AuthService } from '../../core/services/auth.service';
 import { ConfirmationModalService } from '../../core/services/confirmation-modal.service';
 import { AnimatedButtonDirective } from '../../shared/directives/animated-button.directive';
 import { ToastService } from '../../core/services/toast.service';
+import { LikeService } from '../../core/services/like.service';
+import { FilaAvataresReaccionesComponent } from '../../shared/components/reacciones/fila-avatares-reacciones.component';
+import { ReaccionBotonComponent } from '../../shared/components/reacciones/reaccion-boton.component';
+import { LikeResultadoDto, REACCIONES, ReaccionTipo, opcionReaccion } from '../../core/models/reacciones.model';
+import { resaltarElemento } from '../../core/utils/deep-link.util';
 import {
   ComentarioProyecto,
   FuenteProyecto,
@@ -27,7 +32,7 @@ type FiltroProyectos = 'todos' | ProjectGroupId;
 @Component({
   selector: 'app-proyectos',
   standalone: true,
-  imports: [CommonModule, FormsModule, AnimatedButtonDirective],
+  imports: [CommonModule, FormsModule, AnimatedButtonDirective, FilaAvataresReaccionesComponent, ReaccionBotonComponent],
   templateUrl: './proyectos.component.html',
   styleUrls: ['./proyectos.component.scss']
 })
@@ -40,6 +45,12 @@ export class ProyectosComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private confirmationModal = inject(ConfirmationModalService);
   private toast = inject(ToastService);
+  private likeService = inject(LikeService);
+
+  readonly reacciones = REACCIONES;
+  reaccionActiva: ReaccionTipo | null = null;
+  selectorReaccionesAbierto = false;
+  reaccionandoProyecto = false;
 
   public readonly DEFAULT_GIT_USERNAME = 'humberto2311'; 
 
@@ -59,6 +70,9 @@ export class ProyectosComponent implements OnInit {
   public filtroRamas = '';
 
   public importando = false;
+  private proyectoDeepLink: string | null = null;
+  private proyectoDeepLinkTimer?: ReturnType<typeof setTimeout>;
+  private proyectoDeepLinkIntentos = 0;
   public userProfile: any = null;
     public avisoGit: string | null = null;
 
@@ -214,6 +228,7 @@ export class ProyectosComponent implements OnInit {
         this.proyectos = this.ordenarPorFecha(data); 
         this.cargando = false; 
         this.cargarSocialDeTarjetas();
+        this.aplicarDeepLinkProyecto();
       },
       error: (err) => {
         if (err.status === 401) {
@@ -235,6 +250,7 @@ export class ProyectosComponent implements OnInit {
         this.proyectos = this.ordenarPorFecha(data.filter(p => p.isPublic)); 
         this.cargando = false; 
         this.cargarSocialDeTarjetas();
+        this.aplicarDeepLinkProyecto();
       },
       error: (err) => {
         this.error = `No se pudieron cargar los proyectos de ${this.nombreMostrar || username}.`;
@@ -782,8 +798,25 @@ export class ProyectosComponent implements OnInit {
     });
 
     this.proyectosService.getSocialProyecto(id).subscribe({
-      next: (social) => { this.socialActivo = social; },
-      error: () => { this.socialActivo = null; }
+      next: (social) => {
+        this.socialActivo = social;
+        this.likeService.listar('PROYECTO', String(id), null, null, 5).subscribe({
+          next: (res) => {
+            if (this.proyectoActivo?.id !== id) return;
+            const mia = res.items.find((u) => u.yo);
+            this.reaccionActiva = (mia?.reaccion ?? null) as ReaccionTipo | null;
+            if (this.socialActivo) {
+              this.socialActivo.likedByMe = !!mia;
+              this.socialActivo.likes = res.total;
+            }
+          },
+          error: () => {}
+        });
+      },
+      error: () => {
+        this.socialActivo = null;
+        this.reaccionActiva = null;
+      }
     });
 
     this.proyectosService.registrarVistaProyecto(id).subscribe({
@@ -832,33 +865,95 @@ export class ProyectosComponent implements OnInit {
   /** Me gusta desde la tarjeta, sin abrir el panel. */
   alternarMeGustaTarjeta(p: Proyecto, event: Event) {
     event.stopPropagation();
-    if (!this.modoPrivado) return;
-
-    this.proyectosService.alternarMeGustaProyecto(p.id).subscribe({
+    if (!this.modoPrivado || this.reaccionandoProyecto) return;
+    this.reaccionandoProyecto = true;
+    const id = String(p.id);
+    const peticion = p.likedByMe
+      ? this.likeService.quitar('PROYECTO', id)
+      : this.likeService.reaccionar('PROYECTO', id, 'LIKE');
+    peticion.subscribe({
       next: (r) => {
-        p.likes = r.likes;
+        p.likes = r.total;
         p.likedByMe = r.liked;
         if (this.proyectoActivo?.id === p.id && this.socialActivo) {
-          this.socialActivo.likes = r.likes;
+          this.socialActivo.likes = r.total;
           this.socialActivo.likedByMe = r.liked;
+          this.reaccionActiva = r.liked ? (r.reaccion ?? 'LIKE') : null;
         }
+        this.reaccionandoProyecto = false;
       },
-      error: () => {}
+      error: () => { this.reaccionandoProyecto = false; }
     });
   }
 
-  alternarMeGustaProyecto() {
-    if (!this.socialActivo || !this.proyectoActivo || !this.modoPrivado) return;
-    const id = this.proyectoActivo.id;
+  opcionProyecto(tipo: ReaccionTipo | null) {
+    return opcionReaccion(tipo ?? 'LIKE');
+  }
 
-    this.proyectosService.alternarMeGustaProyecto(id).subscribe({
+  onResultadoProyectoCard(p: Proyecto, r: LikeResultadoDto): void {
+    p.likes = r.total;
+    p.likedByMe = r.liked;
+    if (this.proyectoActivo?.id === p.id && this.socialActivo) {
+      this.socialActivo.likes = r.total;
+      this.socialActivo.likedByMe = r.liked;
+      this.reaccionActiva = r.liked ? (r.reaccion ?? 'LIKE') : null;
+    }
+  }
+
+  onResultadoProyecto(r: LikeResultadoDto): void {
+    const reaccion = r.liked ? (r.reaccion ?? null) : null;
+    this.reaccionActiva = reaccion;
+    if (this.socialActivo) {
+      this.socialActivo.likes = r.total;
+      this.socialActivo.likedByMe = r.liked;
+    }
+    const id = this.proyectoActivo?.id;
+    const tarjeta = this.proyectos.find(p => p.id === id);
+    if (tarjeta) {
+      tarjeta.likes = r.total;
+      tarjeta.likedByMe = r.liked;
+    }
+  }
+
+  toggleSelectorProyecto(event: Event) {
+    event.stopPropagation();
+    this.selectorReaccionesAbierto = !this.selectorReaccionesAbierto;
+  }
+
+  elegirReaccionProyecto(tipo: ReaccionTipo, event: Event) {
+    event.stopPropagation();
+    this.selectorReaccionesAbierto = false;
+    this.alternarMeGustaProyecto(this.reaccionActiva === tipo ? null : tipo);
+  }
+
+  alternarMeGustaProyecto(tipo: ReaccionTipo | null = null) {
+    if (!this.socialActivo || !this.proyectoActivo || !this.modoPrivado || this.reaccionandoProyecto) return;
+    const id = this.proyectoActivo.id;
+    this.reaccionandoProyecto = true;
+    const peticion = tipo
+      ? this.likeService.reaccionar('PROYECTO', String(id), tipo)
+      : this.likeService.quitar('PROYECTO', String(id));
+    peticion.subscribe({
       next: (r) => {
-        if (!this.socialActivo) return;
-        this.socialActivo.likes = r.likes;
-        this.socialActivo.likedByMe = r.liked;
+        const reaccion = r.liked ? (r.reaccion ?? tipo) : null;
+        this.reaccionActiva = reaccion;
+        if (this.socialActivo) {
+          this.socialActivo.likes = r.total;
+          this.socialActivo.likedByMe = r.liked;
+        }
+        const tarjeta = this.proyectos.find(p => p.id === id);
+        if (tarjeta) {
+          tarjeta.likes = r.total;
+          tarjeta.likedByMe = r.liked;
+        }
+        this.reaccionandoProyecto = false;
       },
-      error: () => {}
+      error: () => { this.reaccionandoProyecto = false; }
     });
+  }
+
+  toggleLikeProyecto() {
+    this.alternarMeGustaProyecto(this.reaccionActiva ? null : 'LIKE');
   }
 
   verComentariosProyecto() {
@@ -964,9 +1059,36 @@ export class ProyectosComponent implements OnInit {
     card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
   }
 
+  private aplicarDeepLinkProyecto(): void {
+    if (!this.proyectoDeepLink || this.cargando) return;
+    this.proyectoDeepLinkIntentos++;
+    const proyecto = this.proyectos.find((p) => String(p.id) === String(this.proyectoDeepLink));
+    if (proyecto) {
+      const card = document.querySelector(`[data-proyecto-id="${proyecto.id}"]`);
+      card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      resaltarElemento(card);
+      this.abrirPanel(proyecto);
+      setTimeout(() => resaltarElemento(document.querySelector('.cortina-contenido')), 120);
+      return;
+    }
+    if (this.proyectoDeepLinkIntentos < 20) {
+      this.proyectoDeepLinkTimer = setTimeout(() => this.aplicarDeepLinkProyecto(), 200);
+      return;
+    }
+    this.toast.show('Este proyecto ya no está disponible');
+  }
+
   /** Lee ?importar=1 / ?gitError=1 que devuelve el callback de GitHub. */
   private revisarParametrosGit() {
     this.route.queryParamMap.subscribe((qp) => {
+      const destino = qp.get('proyecto');
+      if (destino !== this.proyectoDeepLink) {
+        this.proyectoDeepLink = destino;
+        this.proyectoDeepLinkIntentos = 0;
+        if (this.proyectoDeepLinkTimer) clearTimeout(this.proyectoDeepLinkTimer);
+        if (destino) this.aplicarDeepLinkProyecto();
+      }
+
       if (qp.get('gitError')) {
         this.avisoGit =
           'Ese usuario de GitHub ya está registrado en el sistema con otra cuenta.';

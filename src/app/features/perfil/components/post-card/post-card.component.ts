@@ -11,6 +11,11 @@ import { PostDetalleComponent } from '../post-detalle/post-detalle.component';
 import { MencionesTextoComponent } from '../menciones-texto/menciones-texto.component';
 import { MencionesDirective } from '../../../../shared/directives/menciones.directive';
 import { ConfirmationModalService } from '../../../../core/services/confirmation-modal.service';
+import { LikeService } from '../../../../core/services/like.service';
+import { FilaAvataresReaccionesComponent } from '../../../../shared/components/reacciones/fila-avatares-reacciones.component';
+import { ReaccionBotonComponent } from '../../../../shared/components/reacciones/reaccion-boton.component';
+import { LikeResultadoDto, REACCIONES, ReaccionTipo, opcionReaccion } from '../../../../core/models/reacciones.model';
+import { resaltarElemento } from '../../../../core/utils/deep-link.util';
 
 @Component({
   selector: 'app-post-card',
@@ -22,6 +27,8 @@ import { ConfirmationModalService } from '../../../../core/services/confirmation
     PostDetalleComponent,
     MencionesTextoComponent,
     MencionesDirective,
+    FilaAvataresReaccionesComponent,
+    ReaccionBotonComponent,
   ],
   templateUrl: './post-card.component.html',
   styleUrls: ['./post-card.component.scss']
@@ -35,6 +42,13 @@ export class PostCardComponent implements OnInit, OnChanges {
   private router = inject(Router);
   private perfiles = inject(UserProfileService);
   private confirmationModal = inject(ConfirmationModalService);
+  private likeService = inject(LikeService);
+
+  readonly reacciones = REACCIONES;
+  readonly reaccionActual = signal<ReaccionTipo | null>(null);
+  readonly likesActuales = signal(0);
+  readonly selectorReacciones = signal(false);
+  readonly reaccionando = signal(false);
 
   /** Foto de quien escribe el comentario; sin ella quedan las iniciales. */
   readonly miAvatar = this.perfiles.avatar;
@@ -57,12 +71,14 @@ export class PostCardComponent implements OnInit, OnChanges {
 
   ngOnInit(): void {
     this.perfiles.cargarMiAvatar();
+    this.sincronizarReaccion();
   }
 
   // Nos aseguramos de que el texto original se cargue si el post cambia desde el padre
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['post'] && !this.estaEditando()) {
-      this.textoEditado = this.post.texto;
+    if (changes['post']) {
+      if (!this.estaEditando()) this.textoEditado = this.post.texto;
+      this.sincronizarReaccion();
     }
   }
 
@@ -76,13 +92,91 @@ export class PostCardComponent implements OnInit, OnChanges {
     return (partes[0].charAt(0) + partes[1].charAt(0)).toUpperCase();
   }
 
+  @HostListener('window:nfs:deep-link', ['$event'])
+  onDeepLink(event: CustomEvent<{ postId?: string; comentarioId?: string | null }>): void {
+    if (!event.detail?.postId || String(event.detail.postId) !== String(this.post.id)) return;
+    if (event.detail.comentarioId) this.mostrarComentarios.set(true);
+    this.irARecurso(event.detail.comentarioId ?? null);
+  }
+
+  private irARecurso(comentarioId: string | null): void {
+    const raiz = this.elRef.nativeElement as HTMLElement;
+    setTimeout(() => {
+      raiz.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      resaltarElemento(raiz);
+      if (!comentarioId) return;
+      const comentario = raiz.querySelector(`#comentario-${comentarioId}`) as HTMLElement | null;
+      if (!comentario) return;
+      comentario.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      resaltarElemento(comentario);
+      comentario.focus({ preventScroll: true });
+    }, 80);
+  }
+
   // ==========================================
   // LÓGICA DE INTERACCIÓN (LIKES Y COMENTARIOS)
   // ==========================================
 
+  private sincronizarReaccion(): void {
+    const post = this.post as any;
+    this.likesActuales.set(post?.likes ?? 0);
+    this.reaccionActual.set((post?.reaccion ?? (post?.liked ? 'LIKE' : null)) as ReaccionTipo | null);
+  }
+
+  opcion(tipo: ReaccionTipo | null) {
+    return opcionReaccion(tipo ?? 'LIKE');
+  }
+
+  onTotalLikes(total: number): void {
+    this.likesActuales.set(total);
+    (this.post as any).likes = total;
+  }
+
+  onResultadoReaccion(r: LikeResultadoDto): void {
+    const reaccion = r.liked ? (r.reaccion ?? null) : null;
+    this.reaccionActual.set(reaccion);
+    this.likesActuales.set(r.total);
+    const post = this.post as any;
+    post.likes = r.total;
+    post.liked = r.liked;
+    post.reaccion = reaccion;
+  }
+
   toggleLike(): void {
-    // Asumiendo que tu perfilService actualiza el estado (likes y liked) de forma reactiva
-    this.perfilService.toggleLike(this.post.id as any); 
+    this.alternarReaccion(this.reaccionActual() ? null : 'LIKE');
+  }
+
+  toggleSelector(event: Event): void {
+    event.stopPropagation();
+    this.selectorReacciones.update((v) => !v);
+  }
+
+  elegirReaccion(tipo: ReaccionTipo, event: Event): void {
+    event.stopPropagation();
+    this.selectorReacciones.set(false);
+    this.alternarReaccion(this.reaccionActual() === tipo ? null : tipo);
+  }
+
+  private alternarReaccion(tipo: ReaccionTipo | null): void {
+    if (this.reaccionando()) return;
+    this.reaccionando.set(true);
+    const id = String(this.post.id);
+    const peticion = tipo
+      ? this.likeService.reaccionar('POST', id, tipo)
+      : this.likeService.quitar('POST', id);
+    peticion.subscribe({
+      next: (r) => {
+        const reaccion = r.liked ? (r.reaccion ?? tipo) : null;
+        this.reaccionActual.set(reaccion);
+        this.likesActuales.set(r.total);
+        const post = this.post as any;
+        post.likes = r.total;
+        post.liked = r.liked;
+        post.reaccion = reaccion;
+        this.reaccionando.set(false);
+      },
+      error: () => this.reaccionando.set(false),
+    });
   }
 
   toggleComentarios(): void {
@@ -155,6 +249,7 @@ export class PostCardComponent implements OnInit, OnChanges {
     if (!this.elRef.nativeElement.contains(event.target)) {
       this.mostrarMenu.set(false);
       this.comentarioMenu.set(null);
+      this.selectorReacciones.set(false);
     }
   }
 

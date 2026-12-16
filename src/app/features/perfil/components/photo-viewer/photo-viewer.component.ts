@@ -28,11 +28,15 @@ import { ArchivoService } from '../../../../core/services/archivo.service';
 import { ConfirmationModalService } from '../../../../core/services/confirmation-modal.service';
 import { MencionesTextoComponent } from '../menciones-texto/menciones-texto.component';
 import { MencionesDirective } from '../../../../shared/directives/menciones.directive';
+import { LikeService } from '../../../../core/services/like.service';
+import { FilaAvataresReaccionesComponent } from '../../../../shared/components/reacciones/fila-avatares-reacciones.component';
+import { ReaccionBotonComponent } from '../../../../shared/components/reacciones/reaccion-boton.component';
+import { LikeResultadoDto, REACCIONES, ReaccionTipo, opcionReaccion } from '../../../../core/models/reacciones.model';
 
 @Component({
   selector: 'app-photo-viewer',
   standalone: true,
-  imports: [CommonModule, FormsModule, MencionesTextoComponent, MencionesDirective],
+  imports: [CommonModule, FormsModule, MencionesTextoComponent, MencionesDirective, FilaAvataresReaccionesComponent, ReaccionBotonComponent],
   templateUrl: './photo-viewer.component.html',
   styleUrls: ['./photo-viewer.component.scss'],
 })
@@ -54,7 +58,13 @@ export class PhotoViewerComponent implements OnInit, OnChanges, AfterViewInit, O
   private toast = inject(ToastService);
   private archivos = inject(ArchivoService);
   private confirmationModal = inject(ConfirmationModalService);
+  private likeService = inject(LikeService);
   private el = inject(ElementRef) as ElementRef<HTMLElement>;
+
+  readonly reacciones = REACCIONES;
+  readonly reaccionActual = signal<ReaccionTipo | null>(null);
+  readonly selectorReacciones = signal(false);
+  readonly reaccionando = signal(false);
   private scrollPrevio = '';
 
   likes = signal(0);
@@ -150,6 +160,9 @@ export class PhotoViewerComponent implements OnInit, OnChanges, AfterViewInit, O
   private aplicarFoto(): void {
     this.likes.set(this.foto.likesCount ?? 0);
     this.likedByMe.set(this.foto.likedByMe ?? false);
+    this.reaccionActual.set(null);
+    this.selectorReacciones.set(false);
+    if (!this.sinFila) this.cargarMiReaccion();
     this.totalComentarios.set(this.foto.commentsCount ?? 0);
     this.comentarios.set([]);
     this.descripcion.set(this.foto.descripcion ?? '');
@@ -179,15 +192,74 @@ export class PhotoViewerComponent implements OnInit, OnChanges, AfterViewInit, O
     });
   }
 
+  private cargarMiReaccion(): void {
+    const id = this.foto.id;
+    this.likeService.listar('FOTO', String(id), null, null, 5).subscribe({
+      next: (res) => {
+        if (this.foto.id !== id) return;
+        const mia = res.items.find((u) => u.yo);
+        this.reaccionActual.set((mia?.reaccion ?? null) as ReaccionTipo | null);
+        this.likedByMe.set(!!mia);
+      },
+      error: () => {},
+    });
+  }
+
+  opcion(tipo: ReaccionTipo | null) {
+    return opcionReaccion(tipo ?? 'LIKE');
+  }
+
+  toggleSelector(event: Event): void {
+    event.stopPropagation();
+    this.selectorReacciones.update((v) => !v);
+  }
+
+  elegirReaccion(tipo: ReaccionTipo, event: Event): void {
+    event.stopPropagation();
+    this.selectorReacciones.set(false);
+    this.alternarReaccion(this.reaccionActual() === tipo ? null : tipo);
+  }
+
+  onTotalLikes(total: number): void {
+    this.likes.set(total);
+    this.foto.likesCount = total;
+  }
+
+  onResultadoReaccion(r: LikeResultadoDto): void {
+    const reaccion = r.liked ? (r.reaccion ?? null) : null;
+    this.reaccionActual.set(reaccion);
+    this.likedByMe.set(r.liked);
+    this.likes.set(r.total);
+    this.foto.likesCount = r.total;
+    this.foto.likedByMe = r.liked;
+  }
+
   like(): void {
     if (!this.puedeEscribir()) return;
+    this.alternarReaccion(this.reaccionActual() ? null : 'LIKE');
+  }
 
-    this.fotos.like(this.foto.id).subscribe({
-      next: ({ liked, likesCount }) => {
-        this.likedByMe.set(liked);
-        this.likes.set(likesCount);
+  private alternarReaccion(tipo: ReaccionTipo | null): void {
+    if (!this.puedeEscribir() || this.reaccionando()) return;
+    this.reaccionando.set(true);
+    const id = String(this.foto.id);
+    const peticion = tipo
+      ? this.likeService.reaccionar('FOTO', id, tipo)
+      : this.likeService.quitar('FOTO', id);
+    peticion.subscribe({
+      next: (r) => {
+        const reaccion = r.liked ? (r.reaccion ?? tipo) : null;
+        this.reaccionActual.set(reaccion);
+        this.likedByMe.set(r.liked);
+        this.likes.set(r.total);
+        this.foto.likesCount = r.total;
+        this.foto.likedByMe = r.liked;
+        this.reaccionando.set(false);
       },
-      error: () => this.toast.show('No se pudo registrar el me gusta'),
+      error: () => {
+        this.reaccionando.set(false);
+        this.toast.show('No se pudo registrar la reacción');
+      },
     });
   }
 
@@ -432,6 +504,10 @@ export class PhotoViewerComponent implements OnInit, OnChanges, AfterViewInit, O
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.cerrar();
+  }
+
+  get autenticado(): boolean {
+    return this.auth.isAuthenticated();
   }
 
   /** Sin sesión se puede mirar, pero no likear ni comentar. */

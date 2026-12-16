@@ -1,0 +1,168 @@
+<section class="notificaciones-pagina">
+  <header class="pagina-head">
+    <div>
+      <h1>Notificaciones</h1>
+      <p>Tu actividad general: reacciones, comentarios, seguidores, proyectos y seguridad.</p>
+    </div>
+    @if (svc.noLeidas() > 0) {
+      <button type="button" class="btn-secundario" (click)="marcarTodas()">
+        <i class="fa-solid fa-check-double" aria-hidden="true"></i> Marcar todas como leídas
+      </button>
+    }
+  </header>
+
+  <nav class="pagina-tabs" role="tablist" aria-label="Secciones de notificaciones">
+    <button type="button" role="tab" [attr.aria-selected]="pestana() === 'todas'" [class.activo]="pestana() === 'todas'" (click)="cambiarPestana('todas')">
+      Todas
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="pestana() === 'no-leidas'" [class.activo]="pestana() === 'no-leidas'" (click)="cambiarPestana('no-leidas')">
+      No leídas
+      @if (svc.noLeidas() > 0) { <span>{{ svc.noLeidas() }}</span> }
+    </button>
+    <button type="button" role="tab" [attr.aria-selected]="pestana() === 'preferencias'" [class.activo]="pestana() === 'preferencias'" (click)="cambiarPestana('preferencias')">
+      Preferencias
+    </button>
+  </nav>
+
+  @if (!enLinea()) {
+    <div class="aviso-offline" role="status">
+      <i class="fa-solid fa-wifi" aria-hidden="true"></i> Sin conexión. Mostrando las notificaciones ya cargadas.
+    </div>
+  }
+
+  @if (pestana() !== 'preferencias') {
+    <div class="pagina-filtros" role="group" aria-label="Filtrar por categoría">
+      @for (f of filtrosCategoria; track f.clave) {
+        <button type="button" class="filtro-cat" [class.activo]="categoriaFiltro() === f.clave"
+                [attr.aria-pressed]="categoriaFiltro() === f.clave" (click)="categoriaFiltro.set(f.clave)">
+          {{ f.etiqueta }}
+        </button>
+      }
+    </div>
+    <div class="pagina-layout">
+      <aside class="pagina-aside">
+        @if (svc.resumen30(); as resumen) {
+          <app-notificacion-item [notificacion]="resumen" />
+        }
+        <div class="aviso-chat">
+          <i class="fa-solid fa-comments" aria-hidden="true"></i>
+          <div>
+            <strong>Mensajes y llamadas van aparte</strong>
+            <p>Los avisos de chat, zumbidos y llamadas perdidas viven en el panel de Mensajes.</p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="pagina-lista">
+        @if (svc.cargando() && svc.generales().length === 0) {
+          <div class="lista" aria-busy="true" aria-label="Cargando notificaciones">
+            @for (i of [1, 2, 3, 4]; track i) {
+              <div class="notif-esqueleto">
+                <span class="notif-esqueleto__avatar"></span>
+                <span class="notif-esqueleto__lineas">
+                  <span></span>
+                  <span></span>
+                </span>
+              </div>
+            }
+          </div>
+        } @else if (svc.error() && svc.generales().length === 0) {
+          <div class="estado" role="alert">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <p>No se pudieron cargar las notificaciones.</p>
+            <button type="button" class="btn-secundario" (click)="svc.cargarGenerales(true, pestana() === 'no-leidas')">Reintentar</button>
+          </div>
+        } @else if (lista().length === 0) {
+          <div class="estado">
+            <i class="fa-regular fa-bell" aria-hidden="true"></i>
+            <p>{{ pestana() === 'no-leidas' || categoriaFiltro() !== 'TODAS' ? 'Estás al día.' : 'Aún no tienes notificaciones.' }}</p>
+          </div>
+        } @else {
+          <div class="lista" aria-live="polite">
+            @for (n of lista(); track n.id) {
+              <app-notificacion-item [notificacion]="n" />
+            }
+          </div>
+          @if (svc.hayMas()) {
+            <button type="button" class="btn-secundario cargar-mas" [disabled]="svc.cargando()" (click)="cargarMas()">
+              {{ svc.cargando() ? 'Cargando…' : 'Cargar más' }}
+            </button>
+          }
+        }
+      </main>
+    </div>
+  } @else {
+    <div class="preferencias">
+      <section class="pref-bloque">
+        <h2>Canales generales</h2>
+        <label class="pref-toggle">
+          <input type="checkbox" [(ngModel)]="inAppActivo" />
+          <span><strong>En la aplicación</strong><small>Campana y centro de notificaciones general.</small></span>
+        </label>
+        <label class="pref-toggle">
+          <input type="checkbox" [(ngModel)]="pushActivo" />
+          <span><strong>Push</strong><small>Notificaciones emergentes en tus dispositivos.</small></span>
+        </label>
+        <label class="pref-toggle">
+          <input type="checkbox" [(ngModel)]="emailActivo" />
+          <span><strong>Correo electrónico</strong><small>Resúmenes y avisos importantes por email.</small></span>
+        </label>
+        <label class="pref-toggle">
+          <input type="checkbox" [(ngModel)]="vistaPreviaPush" />
+          <span><strong>Vista previa en push</strong><small>Mostrar el contenido del aviso en la notificación push.</small></span>
+        </label>
+      </section>
+
+      <section class="pref-bloque">
+        <h2>Resumen de 30 días</h2>
+        <label class="pref-toggle">
+          <input type="checkbox" [(ngModel)]="resumen30DiasActivo" />
+          <span><strong>Generar resumen cada 30 días</strong><small>Visitas, toques NFC, proyectos y seguidores.</small></span>
+        </label>
+        <label class="pref-toggle">
+          <input type="checkbox" [(ngModel)]="resumenEmailActivo" />
+          <span><strong>Enviar el resumen por correo</strong><small>Solo si el correo está activo.</small></span>
+        </label>
+      </section>
+
+      <section class="pref-bloque">
+        <h2>Horario silencioso</h2>
+        <div class="pref-horas">
+          <label>Desde <input type="time" [(ngModel)]="quietInicio" /></label>
+          <label>Hasta <input type="time" [(ngModel)]="quietFin" /></label>
+        </div>
+        <p class="pref-nota">No se envían notificaciones push ni resúmenes en este horario.</p>
+      </section>
+
+      <section class="pref-bloque">
+        <h2>Por categoría</h2>
+        <div class="pref-tabla">
+          <div class="pref-fila pref-fila--cabecera">
+            <span>Categoría</span>
+            <span>En app</span>
+            <span>Push</span>
+          </div>
+          @for (c of categorias(); track c.categoria) {
+            <div class="pref-fila">
+              <span class="pref-cat">
+                <strong>{{ c.etiqueta }}</strong>
+                <small>{{ c.descripcion }}</small>
+              </span>
+              <input type="checkbox" [(ngModel)]="c.inApp" [attr.aria-label]="'En app: ' + c.etiqueta" />
+              <input type="checkbox" [(ngModel)]="c.push" [attr.aria-label]="'Push: ' + c.etiqueta" />
+            </div>
+          }
+        </div>
+      </section>
+
+      <div class="pref-pie">
+        <button type="button" class="btn-primario" [disabled]="guardandoPrefs()" (click)="guardarPreferencias()">
+          {{ guardandoPrefs() ? 'Guardando…' : 'Guardar preferencias' }}
+        </button>
+        @if (prefsGuardadas()) {
+          <span class="pref-guardado"><i class="fa-solid fa-check" aria-hidden="true"></i> Preferencias guardadas</span>
+        }
+      </div>
+    </div>
+  }
+</section>

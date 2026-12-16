@@ -5,19 +5,19 @@
 }
 
 .notif-btn {
-  @include touch-target(38px);
+  @include touch-target(40px);
   position: relative;
-  border: 1px solid transparent;
+  border: none;
   border-radius: 50%;
   background: transparent;
-  color: $text-muted;
-  font-size: 1rem;
+  color: var(--text-secondary, #{$text-muted});
+  font-size: 21px;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
 
   &:hover {
     background: $bg-hover;
-    color: $text-light;
+    color: var(--text-primary, #{$text-light});
   }
 
   &:focus-visible {
@@ -26,19 +26,19 @@
 
   .badge {
     position: absolute;
-    top: -2px;
-    right: -2px;
-    min-width: 16px;
-    height: 16px;
+    top: 2px;
+    right: 2px;
+    min-width: 18px;
+    height: 18px;
     padding: 0 4px;
     border-radius: 999px;
     background: $danger;
-    color: var(--on-accent);
-    font-size: 0.62rem;
-    font-weight: 600;
-    line-height: 16px;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
     text-align: center;
-    box-shadow: 0 0 0 2px $bg-main;
+    box-shadow: 0 0 0 2px var(--bg-topbar, var(--bg-card, #{$bg-card}));
   }
 }
 
@@ -46,14 +46,24 @@
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
-  width: min(400px, calc(100vw - 20px));
+  width: min(380px, calc(100vw - 20px));
   max-height: min(70vh, 560px);
   overflow-y: auto;
   background: $bg-card;
   border: 1px solid $bg-border;
-  border-radius: 14px;
-  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.75);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.45);
   z-index: 960;
+  animation: panel-in 0.14s ease-out;
+}
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
 }
 
 .panel-head {
@@ -62,14 +72,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 12px 14px;
   background: $bg-card;
   border-bottom: 1px solid $bg-border;
 
   h4 {
     margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 700;
     color: $text-light;
   }
 
@@ -86,6 +96,33 @@
       color: $text-light;
     }
   }
+}
+
+.icono-accion {
+  @include touch-target(32px);
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary, #{$text-muted});
+  cursor: pointer;
+
+  &:hover {
+    background: $bg-hover;
+    color: $text-light;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.filtro-conteo {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .panel-body {
@@ -312,4 +349,162 @@
 :host-context(.rail--mini) .rail-notif {
   justify-content: center;
   padding: 0;
+}
+
+.notif-btn.activo {
+  background: $bg-hover;
+  color: $accent;
+}
+
+.panel-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.panel-pendientes {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.panel-acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.accion-texto {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 8px;
+  border-radius: 8px;
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+}
+
+.panel-filtros {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px 4px;
+}
+
+.filtro-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid $bg-border;
+  background: transparent;
+  color: $text-muted;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.activo {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.bloque--resumen {
+  margin-bottom: 8px;
+}
+
+.notif-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.notif-estado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 16px;
+  color: $text-muted;
+  text-align: center;
+
+  i {
+    font-size: 1.4rem;
+    opacity: 0.7;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.85rem;
+  }
+}
+
+.reintentar,
+.cargar-mas {
+  display: block;
+  margin: 10px auto 0;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid $bg-border;
+  background: transparent;
+  color: $text-light;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: $bg-hover;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.panel-pie {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 14px;
+  background: $bg-card;
+  border-top: 1px solid $bg-border;
+}
+
+.ver-todas {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+  }
+}
+
+@media (max-width: 480px) {
+  .panel {
+    position: fixed;
+    top: 64px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+    max-height: calc(100dvh - 80px);
+  }
 }

@@ -1,84 +1,95 @@
 <div class="notif-wrapper" [class.notif-wrapper--riel]="modo() === 'riel'">
   @if (modo() === 'riel') {
-    <!-- Fila del riel: mismo panel, con la forma de un ítem del menú lateral. -->
     <button type="button" class="rail-notif" [class.activo]="abierto()" data-tip="Notificaciones" (click)="toggle()">
       <i class="rail-notif__icon fa-solid fa-bell" aria-hidden="true"></i>
       <span class="rail-notif__texto">Notificaciones</span>
-      @if (totalNotificaciones() > 0) {
-        <span class="rail-notif__badge">{{ totalNotificaciones() }}</span>
+      @if (total() > 0) {
+        <span class="rail-notif__badge">{{ total() > 99 ? '99+' : total() }}</span>
       }
     </button>
   } @else {
-    <button class="notif-btn" (click)="toggle()" aria-label="Notificaciones">
-      <i class="fa-solid fa-bell"></i>
-      @if (totalNotificaciones() > 0) {
-        <span class="badge">{{ totalNotificaciones() }}</span>
+    <button class="notif-btn" [class.activo]="abierto()" (click)="toggle()"
+            [attr.aria-label]="total() > 0 ? total() + ' notificaciones sin leer' : 'Notificaciones'"
+            [attr.aria-expanded]="abierto()" aria-haspopup="dialog">
+      <i class="fa-solid fa-bell" aria-hidden="true"></i>
+      @if (total() > 0) {
+        <span class="badge">{{ total() > 99 ? '+99' : total() }}</span>
       }
     </button>
   }
 
   @if (abierto()) {
-    <div class="panel" (click)="$event.stopPropagation()">
+    <div class="panel" role="dialog" aria-label="Notificaciones generales" (click)="$event.stopPropagation()">
       <header class="panel-head">
         <h4>Notificaciones</h4>
-        <button class="cerrar" (click)="abierto.set(false)" aria-label="Cerrar">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <div class="panel-acciones">
+          <button type="button" class="accion-texto" (click)="verTodas()">Ver todas</button>
+          <button type="button" class="icono-accion" (click)="abrirPreferencias()" title="Preferencias de notificaciones" aria-label="Preferencias de notificaciones">
+            <i class="fa-solid fa-gear" aria-hidden="true"></i>
+          </button>
+          @if (total() > 0) {
+            <button type="button" class="icono-accion" (click)="marcarTodas()" title="Marcar todas como leídas" aria-label="Marcar todas como leídas">
+              <i class="fa-solid fa-check-double" aria-hidden="true"></i>
+            </button>
+          }
+          <button type="button" class="icono-accion" (click)="abierto.set(false)" aria-label="Cerrar">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
       </header>
 
-      <div class="panel-body">
-        @if (seguidores().length > 0) {
-          <section class="bloque">
-            <h5>Te siguen</h5>
-            @for (s of seguidores(); track s.conexion.userId) {
-              <div class="seguidor" (click)="irAPerfil(s.conexion)">
-                <span class="avatar-sm">
-                  @if (s.conexion.avatarUrl) {
-                    <img [src]="s.conexion.avatarUrl" [alt]="'Foto de ' + nombre(s.conexion)" />
-                  } @else {
-                    {{ iniciales(s.conexion) }}
-                  }
-                </span>
-                <span class="datos">
-                  <strong>{{ nombre(s.conexion) }}</strong>
-                  @if (s.conexion.usernameUser) {
-                    <small>&#64;{{ s.conexion.usernameUser }}</small>
-                  }
-                </span>
-                @if (!s.siguiendo) {
-                  <button type="button" class="btn-seguir" (click)="seguirDeVuelta(s.conexion, $event)">
-                    Seguir
-                  </button>
-                } @else {
-                  <span class="siguiendo">Siguiendo</span>
-                }
-              </div>
-            }
-          </section>
-        }
-
-        @if (notificacionesProyecto().length > 0) {
-          <section class="bloque">
-            <h5>Proyectos</h5>
-            @for (n of notificacionesProyecto(); track n.id) {
-              <div class="notif-proyecto" [class.no-leida]="!n.leida" (click)="irAProyecto(n.proyectoId)">
-                <span class="icono-proyecto">
-                  <i class="fa-solid fa-diagram-project"></i>
-                </span>
-                <span class="datos">
-                  <strong>{{ n.proyecto }}</strong>
-                  <small>{{ n.mensaje }}</small>
-                </span>
-              </div>
-            }
-          </section>
-        }
-
-        <section class="bloque">
-          <h5>Solicitudes para compartir</h5>
-          <app-solicitudes-compartidas />
-        </section>
+      <div class="panel-filtros" role="tablist" aria-label="Filtrar notificaciones">
+        <button type="button" role="tab" [attr.aria-selected]="!soloNoLeidas()" class="filtro-chip" [class.activo]="!soloNoLeidas()" (click)="soloNoLeidas() && cambiarFiltro()">
+          Todas
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="soloNoLeidas()" class="filtro-chip" [class.activo]="soloNoLeidas()" (click)="!soloNoLeidas() && cambiarFiltro()">
+          No leídas
+          @if (total() > 0) { <span class="filtro-conteo">{{ total() }}</span> }
+        </button>
       </div>
+
+      <div class="panel-body" aria-live="polite">
+        @if (svc.resumen30(); as resumen) {
+          <section class="bloque bloque--resumen">
+            <app-notificacion-item [notificacion]="resumen" [compacta]="true" (cerrar)="abierto.set(false)" />
+          </section>
+        }
+
+        @if (svc.cargando() && svc.generales().length === 0) {
+          <div class="notif-estado">
+            <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+            <p>Cargando notificaciones…</p>
+          </div>
+        } @else if (svc.error() && svc.generales().length === 0) {
+          <div class="notif-estado">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <p>No se pudieron cargar las notificaciones.</p>
+            <button type="button" class="reintentar" (click)="svc.cargarGenerales(true, soloNoLeidas())">Reintentar</button>
+          </div>
+        } @else if (lista().length === 0) {
+          <div class="notif-estado">
+            <i class="fa-regular fa-bell" aria-hidden="true"></i>
+            <p>{{ soloNoLeidas() ? 'Estás al día.' : 'Aún no tienes notificaciones.' }}</p>
+          </div>
+        } @else {
+          <div class="notif-lista">
+            @for (n of lista(); track n.id) {
+              <app-notificacion-item [notificacion]="n" [compacta]="true" (cerrar)="abierto.set(false)" />
+            }
+          </div>
+          @if (svc.hayMas()) {
+            <button type="button" class="cargar-mas" [disabled]="svc.cargando()" (click)="cargarMas()">
+              {{ svc.cargando() ? 'Cargando…' : 'Ver más' }}
+            </button>
+          }
+        }
+      </div>
+
+      <footer class="panel-pie">
+        <button type="button" class="ver-todas" (click)="verTodas()">
+          Ver todas las notificaciones <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      </footer>
     </div>
   }
 </div>

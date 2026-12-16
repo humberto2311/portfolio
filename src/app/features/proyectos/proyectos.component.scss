@@ -2652,3 +2652,53 @@ $border-soft: var(--bg-border);
     display: none;
   }
 }
+
+.tarjeta-social .tarjeta-reacciones {
+  margin-left: auto;
+}
+
+.reaccion-selector-proyecto {
+  position: relative;
+  display: inline-flex;
+}
+
+.reaccion-popover-proyecto {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 60;
+  display: flex;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: $bg-card;
+  border: 1px solid $border-soft;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+
+  .reaccion-opcion-proyecto {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    transition: transform 0.15s ease, background 0.15s ease;
+
+    &:hover {
+      transform: translateY(-3px) scale(1.12);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+    }
+
+    &.activa {
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+    }
+  }
+}
+
+.social-proyecto app-fila-avatares-reacciones {
+  margin-left: 0.35rem;
+}

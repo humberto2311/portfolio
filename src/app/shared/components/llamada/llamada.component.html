@@ -92,6 +92,19 @@
           </button>
         }
 
+        @if (svc.estado() === 'conectada') {
+          <button
+            type="button"
+            class="llamada__boton"
+            [class.llamada__boton--activo]="viendoJuntos()"
+            [attr.title]="viendoJuntos() ? 'Dejar de ver YouTube juntos' : 'Ver YouTube juntos'"
+            [attr.aria-label]="viendoJuntos() ? 'Dejar de ver YouTube juntos' : 'Ver YouTube juntos'"
+            [attr.aria-pressed]="viendoJuntos()"
+            (click)="alternarVerJuntos()">
+            <i class="fa-brands fa-youtube" aria-hidden="true"></i>
+          </button>
+        }
+
         <button
           type="button"
           class="llamada__boton llamada__boton--colgar"

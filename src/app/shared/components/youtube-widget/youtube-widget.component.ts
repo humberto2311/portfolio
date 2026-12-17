@@ -14,6 +14,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { YouTubeService, VideoYouTube } from '../../../core/services/youtube.service';
 import { SalaYouTubeService } from '../../../core/services/sala-youtube.service';
+import { LlamadaService } from '../../../core/services/llamada.service';
 
 declare const YT: any;
 
@@ -27,7 +28,9 @@ interface Posicion {
   standalone: true,
   imports: [CommonModule],
   templateUrl: './youtube-widget.component.html',
-  styleUrls: ['./youtube-widget.component.scss']
+  styleUrls: ['./youtube-widget.component.scss'],
+  // Durante una llamada el reproductor flota encima de la pantalla de la llamada (ver juntos llamando).
+  host: { '[class.sobre-llamada]': 'enLlamada()' }
 })
 export class YouTubeWidgetComponent implements OnInit {
 
@@ -39,6 +42,8 @@ export class YouTubeWidgetComponent implements OnInit {
   private sanitizer = inject(DomSanitizer);
   /** Sala del chat: con ella activa, el reproductor sigue lo que se ve juntos y no el video propio. */
   readonly sala = inject(SalaYouTubeService);
+  private readonly llamadas = inject(LlamadaService);
+  readonly enLlamada = computed(() => this.llamadas.estado() !== 'idle');
 
   readonly estado = this.youtube.estado;
   readonly minimizado = signal(false);

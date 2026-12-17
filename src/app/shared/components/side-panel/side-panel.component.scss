@@ -574,3 +574,108 @@
     opacity: 0.5;
   }
 }
+
+/* ---------- Botón único de llamada y su menú (pulsación larga) ---------- */
+.llamada-combo {
+  position: relative;
+  display: inline-flex;
+
+  > .close-btn {
+    -webkit-touch-callout: none;
+    user-select: none;
+    touch-action: manipulation;
+  }
+}
+
+.llamada-combo__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--bg-elevated, #fff);
+  border: 1px solid var(--border-color, rgba(0, 0, 0, 0.08));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+  animation: llamada-menu-entra 0.14s ease-out;
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 13.5px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--accent-soft, rgba(0, 0, 0, 0.06));
+    }
+
+    i { width: 16px; color: var(--accent); }
+  }
+}
+
+@keyframes llamada-menu-entra {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Icono del zumbido: carita que vibra con ondas a los lados ---------- */
+.zumbido-icono {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+
+  i { font-size: 1.05rem; }
+}
+
+.zumbido-icono__onda {
+  width: 4px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.75;
+
+  &--izq { border-right-color: transparent; border-top-color: transparent; border-bottom-color: transparent; }
+  &--der { border-left-color: transparent; border-top-color: transparent; border-bottom-color: transparent; }
+}
+
+.zumbido-btn:not(:disabled):hover .zumbido-icono {
+  animation: zumbido-tiembla 0.35s ease-in-out 2;
+}
+
+@keyframes zumbido-tiembla {
+  25% { transform: translateX(-1.5px) rotate(-4deg); }
+  75% { transform: translateX(1.5px) rotate(4deg); }
+}
+
+/* ---------- Llegó un mensaje: el panel vibra como un zumbido y se ilumina ---------- */
+.mensaje-alerta {
+  animation:
+    zumbido-shake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) both,
+    mensaje-color 1.4s ease-out;
+}
+
+@keyframes mensaje-color {
+  0%, 35% {
+    box-shadow: 0 0 0 3px var(--accent), 0 0 28px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent, 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sin movimiento: solo el color. */
+  .mensaje-alerta { animation: mensaje-color 1.4s ease-out; }
+}

@@ -8,6 +8,7 @@ import { ChatService } from './chat.service';
 import { EmpresaService } from './empresa.service';
 import { ChatEmpresa } from '../models/chat.model';
 import { AuthService } from './auth.service';
+import { ZumbidoService } from './zumbido.service';
 
 /** Lo mínimo que hace falta para abrir un chat desde una tarjeta de persona. */
 export interface DestinoChat {
@@ -25,6 +26,7 @@ export class SidePanelService {
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
   private empresa = inject(EmpresaService);
+  private zumbido = inject(ZumbidoService);
 
   readonly isOpen = signal(false);
 
@@ -654,6 +656,12 @@ export class SidePanelService {
   }
 
   recibirMensajeEnVivo(mensaje: MensajeEnVivo): void {
+    // Mensaje de otra persona: el panel (o la pastilla) vibra y se ilumina, como un zumbido suave.
+    const yo = this.auth.currentUser()?.id;
+    if (yo ? mensaje.deId !== yo : true) {
+      this.zumbido.avisarMensaje();
+    }
+
     const contacto = this.contacts().find(
       (c) => c.id === mensaje.deId || c.id === mensaje.paraId,
     );

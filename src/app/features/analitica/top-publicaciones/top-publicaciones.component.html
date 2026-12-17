@@ -1,0 +1,65 @@
+<section class="top" aria-labelledby="titulo-top-publicaciones">
+  <header class="top__cabecera">
+    <h2 id="titulo-top-publicaciones">Top publicaciones por interacción</h2>
+    <p>Publicaciones y proyectos con más likes y comentarios en el periodo.</p>
+  </header>
+
+  @if (!ordenadas().length) {
+    <p class="top__vacio">Todavía no hay publicaciones ni proyectos con interacción en este periodo.</p>
+  } @else {
+    <div class="top__envoltura">
+      <table class="top__tabla">
+        <caption class="solo-lectores">Publicaciones y proyectos ordenados por interacción</caption>
+        <thead>
+          <tr>
+            @for (columna of columnas; track columna.clave) {
+              <th scope="col" [class.top__num]="columna.numerica" [attr.aria-sort]="ariaSort(columna.clave)">
+                <button type="button" class="top__orden" (click)="ordenar(columna.clave)">
+                  <span>{{ columna.etiqueta }}</span>
+                  <i class="fa-solid" [class.fa-sort]="iconoOrden(columna.clave) === 'fa-sort'"
+                     [class.fa-sort-up]="iconoOrden(columna.clave) === 'fa-sort-up'"
+                     [class.fa-sort-down]="iconoOrden(columna.clave) === 'fa-sort-down'" aria-hidden="true"></i>
+                </button>
+              </th>
+            }
+            <th scope="col" class="top__accion-col">Enlace</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (fila of ordenadas(); track fila.tipo + '-' + fila.id) {
+            <tr>
+              <td data-label="Título">
+                <span class="top__titulo">
+                  @if (fila.imagenUrl) {
+                    <img class="top__mini" [src]="fila.imagenUrl" alt="" loading="lazy" />
+                  } @else {
+                    <span class="top__mini top__mini--icono" aria-hidden="true">
+                      <i class="fa-solid" [class.fa-diagram-project]="fila.tipo === 'PROYECTO'" [class.fa-note-sticky]="fila.tipo !== 'PROYECTO'"></i>
+                    </span>
+                  }
+                  <span class="top__texto">{{ fila.titulo }}</span>
+                </span>
+              </td>
+              <td data-label="Tipo">
+                <span class="top__chip" [class.top__chip--proyecto]="fila.tipo === 'PROYECTO'">
+                  {{ fila.tipo === 'PROYECTO' ? 'Proyecto' : 'Publicación' }}
+                </span>
+              </td>
+              <td data-label="Likes" class="top__num">{{ fila.likes | number:'1.0-0' }}</td>
+              <td data-label="Comentarios" class="top__num">{{ fila.comentarios | number:'1.0-0' }}</td>
+              <td data-label="Vistas" class="top__num">{{ fila.vistas | number:'1.0-0' }}</td>
+              <td data-label="Interacción" class="top__num top__interaccion">{{ interaccion(fila) | number:'1.0-0' }}</td>
+              <td data-label="Enlace" class="top__accion-col">
+                <a class="top__enlace" [routerLink]="fila.enlace">
+                  Ver
+                  <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                  <span class="solo-lectores"> {{ fila.titulo }}</span>
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

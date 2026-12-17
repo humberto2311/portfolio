@@ -1,0 +1,66 @@
+<section class="origen" aria-labelledby="titulo-toques-origen">
+  <header class="origen__cabecera">
+    <span class="origen__titulo">
+      <i class="fa-solid fa-id-card" aria-hidden="true"></i>
+      <h2 id="titulo-toques-origen">Toques NFC por origen</h2>
+    </span>
+    <span class="origen__pista">Emisión, etiqueta, navegador o QR</span>
+  </header>
+
+  @if (!total()) {
+    <p class="origen__vacio">
+      Cuando alguien toque tu tarjeta o etiqueta NFC verás aquí por dónde llegó el toque.
+    </p>
+  } @else {
+    <div class="origen__cuerpo">
+      <div class="origen__dona">
+        <svg viewBox="0 0 120 120" role="img" [attr.aria-label]="'Toques NFC por origen. Total: ' + total()">
+          <circle class="origen__pista-circulo" cx="60" cy="60" [attr.r]="52" />
+          @for (segmento of segmentos(); track segmento.etiqueta; let i = $index) {
+            <circle class="origen__segmento"
+                    [class.origen__segmento--activo]="activo() === i"
+                    [class.origen__segmento--apagado]="activo() !== null && activo() !== i"
+                    cx="60" cy="60" r="52"
+                    stroke="currentColor"
+                    [style.color]="segmento.color"
+                    [attr.stroke-dasharray]="segmento.dasharray"
+                    [attr.stroke-dashoffset]="segmento.dashoffset"
+                    (mouseenter)="entrar(i)"
+                    (mouseleave)="salir(i)"
+                    (focus)="entrar(i)"
+                    (blur)="salir(i)"
+                    (click)="entrar(i)">
+              <title>{{ segmento.etiqueta }}: {{ segmento.valor }}</title>
+            </circle>
+          }
+        </svg>
+        <div class="origen__centro" aria-live="polite">
+          <strong>{{ centroValor() | number:'1.0-0' }}</strong>
+          <span>{{ centroEtiqueta() }}</span>
+          <small>{{ centroDetalle() }}</small>
+        </div>
+      </div>
+
+      <ul class="origen__leyenda">
+        @for (fila of leyenda(); track fila.etiqueta) {
+          <li>
+            <button type="button" class="origen__fila"
+                    [class.origen__fila--apagada]="fila.indice < 0"
+                    [class.origen__fila--activa]="fila.indice >= 0 && activo() === fila.indice"
+                    [disabled]="fila.indice < 0"
+                    (mouseenter)="entrar(fila.indice)"
+                    (mouseleave)="salir(fila.indice)"
+                    (focus)="entrar(fila.indice)"
+                    (blur)="salir(fila.indice)"
+                    (click)="entrar(fila.indice)">
+              <span class="origen__punto" [style.background]="fila.color" [style.color]="fila.color" aria-hidden="true"></span>
+              <span class="origen__fila-texto">{{ fila.etiqueta }}</span>
+              <span class="origen__fila-valor">{{ fila.valor | number:'1.0-0' }}</span>
+              <span class="origen__fila-pct">{{ fila.porcentaje.toLocaleString('es-CO') }}%</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</section>

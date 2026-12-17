@@ -1,0 +1,151 @@
+<section class="seguimiento" aria-labelledby="titulo-seguimiento-nfc">
+  <header class="seguimiento__cabecera">
+    <div class="seguimiento__texto">
+      <h2 id="titulo-seguimiento-nfc">
+        <i class="fa-solid fa-address-book" aria-hidden="true"></i>
+        Seguimiento NFC
+      </h2>
+      <p>Tu CRM B2B: personas que conociste por un toque, dónde fue y en qué estado está cada gestión.</p>
+    </div>
+
+    <button type="button" class="boton" [disabled]="exportando()" (click)="exportar()">
+      <i class="fa-solid fa-file-export" aria-hidden="true"></i>
+      {{ exportando() ? 'Preparando…' : 'Exportar contactos' }}
+    </button>
+  </header>
+
+  @if (exportado(); as hoja) {
+    <div class="exportado" role="status">
+      <p>
+        <i class="fa-solid fa-table" aria-hidden="true"></i>
+        {{ hoja.titulo }}: {{ hoja.total }} filas listas.
+      </p>
+      <button type="button" class="boton" (click)="descargarCsv()">
+        <i class="fa-solid fa-download" aria-hidden="true"></i>
+        Descargar CSV
+      </button>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="aviso aviso--error" role="alert">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <span>{{ error() }}</span>
+      @if (!cargando()) {
+        <button type="button" class="boton" (click)="recargar()">
+          <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+          Reintentar
+        </button>
+      }
+    </div>
+  }
+
+  <div class="filtros" role="group" aria-label="Filtrar contactos por estado">
+    <button type="button" class="filtro"
+            [class.filtro--activo]="filtroEstado() === 'todos'"
+            [attr.aria-pressed]="filtroEstado() === 'todos'"
+            (click)="filtrar('todos')">
+      <i class="fa-solid fa-users" aria-hidden="true"></i>
+      Todos
+      <span class="filtro__cuenta">{{ conteos()['todos'] }}</span>
+    </button>
+    @for (estado of estados; track estado.valor) {
+      <button type="button" class="filtro"
+              [class.filtro--activo]="filtroEstado() === estado.valor"
+              [attr.aria-pressed]="filtroEstado() === estado.valor"
+              (click)="filtrar(estado.valor)">
+        <i [class]="estado.icono" aria-hidden="true"></i>
+        {{ estado.etiqueta }}
+        <span class="filtro__cuenta">{{ conteos()[estado.valor] }}</span>
+      </button>
+    }
+  </div>
+
+  @if (cargando()) {
+    <ul class="contactos" aria-hidden="true">
+      @for (n of [1, 2]; track n) {
+        <li class="contacto contacto--esqueleto">
+          <span class="esqueleto esqueleto--avatar"></span>
+          <span class="esqueleto__lineas">
+            <span class="esqueleto esqueleto--titulo"></span>
+            <span class="esqueleto esqueleto--linea"></span>
+          </span>
+        </li>
+      }
+    </ul>
+    <p class="solo-lectores" role="status">Cargando contactos…</p>
+  } @else if (!filas().length) {
+    <p class="seguimiento__vacio">
+      Todavía no tienes contactos por NFC. Cuando alguien toque tu tarjeta o etiqueta aparecerá aquí para que lo sigas.
+    </p>
+  } @else if (!filtradas().length) {
+    <p class="seguimiento__vacio">
+      No tienes contactos en estado «{{ etiquetaEstado(filtroEstado()) }}».
+    </p>
+  } @else {
+    <ul class="contactos">
+      @for (fila of filtradas(); track fila.contactoId) {
+        <li class="contacto" [attr.data-estado]="fila.estado">
+          <div class="contacto__fila">
+            <span class="contacto__avatar" aria-hidden="true">{{ iniciales(fila.nombre) }}</span>
+            <div class="contacto__quien">
+              <strong>{{ fila.nombre || 'Sin nombre' }}</strong>
+              <small>{{ fila.correo || 'Sin correo' }}</small>
+            </div>
+            <span class="contacto__actual">
+              <i [class]="iconoEstado(fila.estado)" aria-hidden="true"></i>
+              {{ etiquetaEstado(fila.estado) }}
+            </span>
+          </div>
+
+          <div class="contacto__origen">
+            <span class="dato" [class.dato--sin]="!fila.origen">
+              <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+              {{ origenTexto(fila.origen) }}
+            </span>
+            @if (fila.enlace) {
+              <span class="dato" [attr.title]="fila.enlace">
+                <i class="fa-solid fa-link" aria-hidden="true"></i>
+                {{ enlaceCorto(fila.enlace) }}
+              </span>
+            }
+            <span class="dato">
+              <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+              {{ fecha(fila.ultimoToqueEn) }}
+            </span>
+          </div>
+
+          <div class="contacto__estados" role="group" aria-label="Estado de seguimiento">
+            @for (estado of estados; track estado.valor) {
+              <button type="button" class="chip"
+                      [class.chip--activo]="fila.estado === estado.valor"
+                      [attr.aria-pressed]="fila.estado === estado.valor"
+                      [disabled]="guardando() === fila.contactoId"
+                      (click)="cambiarEstado(fila, estado.valor)">
+                <i [class]="estado.icono" aria-hidden="true"></i>
+                {{ estado.etiqueta }}
+              </button>
+            }
+          </div>
+
+          <div class="contacto__detalles">
+            <label class="campo">
+              <span>Nota</span>
+              <input type="text" placeholder="Qué hablaron, qué te pidió…"
+                     [value]="fila.nota ?? ''"
+                     [disabled]="guardando() === fila.contactoId"
+                     (change)="guardarNota(fila, $any($event.target).value)" />
+            </label>
+
+            <label class="campo">
+              <span>Recordar</span>
+              <input type="date" [value]="fechaCorta(fila.recordarEn)"
+                     [disabled]="guardando() === fila.contactoId"
+                     (change)="guardarRecordatorio(fila, $any($event.target).value)" />
+            </label>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

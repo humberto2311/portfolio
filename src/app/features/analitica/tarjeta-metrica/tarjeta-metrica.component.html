@@ -1,0 +1,45 @@
+<article class="metrica">
+  <button type="button" class="metrica__boton" (click)="abrir()"
+          [attr.aria-label]="'Ver detalle y descripción de ' + titulo"
+          title="Ver detalle">
+    <span class="metrica__cabecera">
+      <span class="metrica__icono"><i [class]="icono" aria-hidden="true"></i></span>
+      <span class="metrica__titulo">{{ titulo }}</span>
+      <i class="fa-solid fa-arrow-up-right-from-square metrica__mas" aria-hidden="true"></i>
+    </span>
+
+    <span class="metrica__valor">{{ valor | number:'1.0-0' }}</span>
+
+    <span class="metrica__pie">
+      <span class="metrica__variacion" [class.subio]="variacionPositiva" [class.bajo]="variacionNegativa">
+        <i class="fa-solid" [class.fa-arrow-trend-up]="variacionPositiva"
+           [class.fa-arrow-trend-down]="variacionNegativa"
+           [class.fa-minus]="!variacionPositiva && !variacionNegativa" aria-hidden="true"></i>
+        {{ variacionTexto }}
+      </span>
+      <span class="metrica__periodo">vs. periodo anterior ({{ valorAnterior | number:'1.0-0' }})</span>
+    </span>
+
+    @if (puntos.length) {
+      <span class="metrica__sparkline" aria-hidden="true">
+        <svg viewBox="0 0 100 36" preserveAspectRatio="none" focusable="false">
+          <defs>
+            <linearGradient [attr.id]="gradienteId" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.5" />
+              <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path class="metrica__area" [attr.d]="areaTrazo" [attr.fill]="'url(#' + gradienteId + ')'"></path>
+          <path class="metrica__linea" [attr.d]="lineaTrazo" vector-effect="non-scaling-stroke"></path>
+          @if (picoPunto; as pico) {
+            <circle class="metrica__punto" [attr.cx]="pico.x" [attr.cy]="pico.y" r="1.6" vector-effect="non-scaling-stroke"></circle>
+          }
+        </svg>
+      </span>
+      <span class="metrica__pie-accion">
+        <i class="fa-solid fa-chart-column" aria-hidden="true"></i>
+        Ver gráfico y resultados
+      </span>
+    }
+  </button>
+</article>

@@ -26,6 +26,9 @@ export interface AnaliticaPanel {
   comentariosPorProyecto?: SerieAnalitica[];
   vistasPorProyecto?: SerieAnalitica[];
   seguimientoNfc?: SerieAnalitica[];
+  ubicacionesToques?: { latitud: number; longitud: number; total: number }[];
+  toquesConUbicacion?: number;
+  toquesTotales?: number;
 }
 
 /** El estado que la persona pone a un contacto que conoció por un toque NFC. */
@@ -33,6 +36,7 @@ export type EstadoSeguimiento =
   | 'nuevo'
   | 'seguir'
   | 'llamar_despues'
+  | 'escribir_correo'
   | 'reunion'
   | 'en_espera'
   | 'contactado'
@@ -46,6 +50,9 @@ export interface FilaSeguimiento {
   nota: string | null;
   recordarEn: string | null;
   actualizadoEn: string | null;
+  origen?: string | null;
+  enlace?: string | null;
+  ultimoToqueEn?: string | null;
 }
 
 export interface HojaExportacion {

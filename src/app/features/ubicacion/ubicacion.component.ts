@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MapaRealComponent } from '../../shared/components/mapa-real/mapa-real.component';
 import { MapillaryComponent } from '../../shared/components/mapillary/mapillary.component';
@@ -34,6 +35,7 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
   private mapaSvc = inject(MapaService);
   private toasts = inject(ToastService);
   private analitica = inject(AnaliticaService);
+  private ruta = inject(ActivatedRoute);
 
   readonly VISIBILIDADES: { valor: VisibilidadUbicacion; etiqueta: string; detalle: string; icono: string }[] = [
     { valor: 'PRIVATE', etiqueta: 'Privada', detalle: 'Solo tú ves tu mapa', icono: 'fa-lock' },
@@ -304,30 +306,33 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
     // Cada vez que se carga el mapa, el aviso vuelve a estar disponible.
     this.avisoCerrado.set(false);
 
-    this.analitica.panel(null).subscribe({
+    const params = this.ruta.snapshot.queryParamMap;
+    const desde = params.get('desde') ?? undefined;
+    const hasta = params.get('hasta') ?? undefined;
+
+    this.analitica.panel(null, desde, hasta).subscribe({
       next: (panel) => {
-        const origenes = panel.origenes ?? [];
+        const lugares = panel.ubicacionesToques ?? [];
 
         this.toques.set(
-          origenes
-            .filter((origen) => origen.valor > 0)
-            .map((origen, indice): ToqueUbicacion => ({
-              id: String(indice),
-              persona: origen.etiqueta,
-              empresa: '',
-              iniciales: (origen.etiqueta ?? '?').slice(0, 2).toUpperCase(),
-              ciudad: '',
-              lugar: origen.etiqueta,
-              latitud: 0,
-              longitud: 0,
-              fecha: panel.desde ?? '',
-              medio: 'NFC',
-              tipo: 'PERSONAL',
-              toques: origen.valor,
-            }))
+          lugares.map((lugar, indice): ToqueUbicacion => ({
+            id: `toque-${indice}`,
+            persona: 'Toques NFC',
+            empresa: '',
+            iniciales: 'NFC',
+            ciudad: `${lugar.latitud.toFixed(3)}, ${lugar.longitud.toFixed(3)}`,
+            lugar: `${lugar.total} ${lugar.total === 1 ? 'toque' : 'toques'} en esta ubicación`,
+            latitud: lugar.latitud,
+            longitud: lugar.longitud,
+            fecha: panel.hasta ?? '',
+            medio: 'NFC',
+            tipo: 'PERSONAL',
+            toques: lugar.total,
+          }))
         );
 
         this.cargandoToques.set(false);
+        setTimeout(() => this.pintarPines(), 80);
       },
       error: () => {
         this.toques.set([]);

@@ -1,0 +1,84 @@
+<section class="empleo" aria-labelledby="titulo-buscar-empleo">
+  <header class="empleo__cabecera">
+    <div class="empleo__texto">
+      <h2 id="titulo-buscar-empleo">
+        <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+        Buscar empleo
+      </h2>
+      <p>Tus búsquedas y el cruce de vacantes con tu hoja de vida.</p>
+    </div>
+
+    <a class="empleo__cta" routerLink="/app/empleo">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      Buscar empleo
+    </a>
+  </header>
+
+  @if (cargando()) {
+    <div class="resumen" aria-hidden="true">
+      @for (n of [1, 2, 3]; track n) {
+        <div class="dato-tarjeta">
+          <span class="esqueleto esqueleto--valor"></span>
+          <span class="esqueleto esqueleto--linea"></span>
+        </div>
+      }
+    </div>
+    <p class="solo-lectores" role="status">Cargando búsquedas de empleo…</p>
+  } @else if (!busquedas().length) {
+    <div class="empleo__vacio">
+      <p>Todavía no has cruzado tu hoja de vida con vacantes. Busca empleo para ver tus mejores opciones.</p>
+      <a class="empleo__cta" routerLink="/app/empleo">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        Empezar a buscar
+      </a>
+    </div>
+  } @else {
+    <div class="resumen">
+      <div class="dato-tarjeta">
+        <span class="dato-tarjeta__valor">{{ busquedas().length }}</span>
+        <span class="dato-tarjeta__etiqueta">Búsquedas</span>
+      </div>
+      <div class="dato-tarjeta">
+        <span class="dato-tarjeta__valor">{{ totalVacantes() }}</span>
+        <span class="dato-tarjeta__etiqueta">Vacantes cruzadas</span>
+      </div>
+      <div class="dato-tarjeta">
+        <span class="dato-tarjeta__valor">{{ mejorCercania() }}%</span>
+        <span class="dato-tarjeta__etiqueta">Mejor cercanía</span>
+      </div>
+    </div>
+
+    <ul class="busquedas">
+      @for (item of busquedas(); track item.id) {
+        <li class="busqueda">
+          <div class="busqueda__principal">
+            <strong>{{ item.termino || 'Búsqueda sin término' }}</strong>
+            @if (filtros(item).length) {
+              <span class="busqueda__filtros">
+                @for (filtro of filtros(item); track filtro) {
+                  <span class="busqueda__filtro">{{ filtro }}</span>
+                }
+              </span>
+            }
+          </div>
+          <div class="busqueda__numeros">
+            <span class="busqueda__dato">
+              <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+              {{ item.vacantes }} vacantes
+            </span>
+            <span class="busqueda__dato busqueda__dato--puntaje">
+              <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+              {{ item.mejorPuntaje }}%
+            </span>
+          </div>
+          <span class="busqueda__fecha">{{ fecha(item.creadaEn) }}</span>
+        </li>
+      }
+    </ul>
+
+    <a class="empleo__ver-todas" routerLink="/app/empleo">
+      Ver mis búsquedas y vacantes
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+  }
+</section>

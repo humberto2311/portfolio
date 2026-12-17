@@ -1,0 +1,107 @@
+<section class="ubicacion" aria-labelledby="titulo-toques-ubicacion">
+  <header class="ubicacion__cabecera">
+    <span class="ubicacion__titulo-grupo">
+      <span class="ubicacion__icono">
+        <i class="fa-solid fa-map-location-dot" aria-hidden="true"></i>
+      </span>
+      <span class="ubicacion__titulos">
+        <h2 id="titulo-toques-ubicacion">Mapa de toques NFC</h2>
+        <p>Dónde tocaron tu tarjeta en el periodo</p>
+      </span>
+    </span>
+    <a class="ubicacion__cta" routerLink="/app/ubicacion">
+      <i class="fa-solid fa-map" aria-hidden="true"></i>
+      Mapa de conexiones
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+  </header>
+
+  <div class="ubicacion__stats" aria-label="Resumen de toques NFC">
+    <span class="ubicacion__stat">
+      <strong>{{ totales | number:'1.0-0' }}</strong>
+      {{ totales === 1 ? 'toque' : 'toques' }}
+    </span>
+    <span class="ubicacion__stat ubicacion__stat--accent">
+      <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+      <strong>{{ conUbicacion | number:'1.0-0' }}</strong>
+      con ubicación
+    </span>
+    <span class="ubicacion__stat">
+      <i class="fa-solid fa-map-pin" aria-hidden="true"></i>
+      <strong>{{ cantidadPuntos() }}</strong>
+      {{ cantidadPuntos() === 1 ? 'punto' : 'puntos' }}
+    </span>
+  </div>
+
+  <div class="ubicacion__cuerpo" [class.ubicacion__cuerpo--solo]="!cantidadPuntos()">
+    <div class="ubicacion__mapa-wrap">
+      <div class="ubicacion__mapa" #mapa role="img" aria-label="Mapa de los toques NFC"></div>
+
+      @if (cantidadPuntos()) {
+        <span class="ubicacion__pista">
+          <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+          Toca un punto o el mapa para abrir conexiones
+        </span>
+      } @else {
+        <div class="ubicacion__vacio-overlay">
+          <span class="ubicacion__vacio-icono">
+            <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+          </span>
+          @if (totales > 0) {
+            <p>
+              Hubo {{ totales }} {{ totales === 1 ? 'toque' : 'toques' }} en este periodo, pero el navegador de quien tocó no compartió la ubicación.
+            </p>
+          } @else {
+            <p>
+              Todavía no hay toques NFC en este periodo. Cuando alguien toque tu tarjeta verás en el mapa desde dónde lo hizo.
+            </p>
+          }
+          <a class="ubicacion__cta ubicacion__cta--mini" routerLink="/app/ubicacion">
+            <i class="fa-solid fa-map" aria-hidden="true"></i>
+            Ver mapa de conexiones
+          </a>
+        </div>
+      }
+    </div>
+
+    <div class="ubicacion__lado" [hidden]="!cantidadPuntos()">
+      @if (destacadas().length) {
+        <h3 class="ubicacion__lado-titulo">Lugares con más toques</h3>
+        <ul class="ubicacion__lista">
+          @for (lugar of destacadas(); track lugar.indice) {
+            <li>
+              <button type="button" class="ubicacion__fila"
+                      [attr.aria-label]="'Ver ' + lugar.total + ' toques en ' + lugar.coords + ' en el mapa de conexiones'"
+                      (click)="abrirMapaConexiones()">
+                <span class="ubicacion__pin">
+                  <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                </span>
+                <span class="ubicacion__datos">
+                  <span class="ubicacion__coords">{{ lugar.coords }}</span>
+                  <span class="ubicacion__barra" aria-hidden="true">
+                    <span [style.width.%]="lugar.porcentaje"></span>
+                  </span>
+                </span>
+                <span class="ubicacion__total">{{ lugar.total }}</span>
+                <i class="fa-solid fa-arrow-right ubicacion__flecha" aria-hidden="true"></i>
+              </button>
+            </li>
+          }
+        </ul>
+
+        @if (restantes() > 0) {
+          <p class="ubicacion__nota">
+            <i class="fa-solid fa-map-pin" aria-hidden="true"></i>
+            +{{ restantes() }} puntos más en el mapa
+          </p>
+        }
+        @if (sinUbicacion() > 0) {
+          <p class="ubicacion__nota">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            {{ sinUbicacion() }} {{ sinUbicacion() === 1 ? 'toque' : 'toques' }} sin ubicación compartida
+          </p>
+        }
+      }
+    </div>
+  </div>
+</section>

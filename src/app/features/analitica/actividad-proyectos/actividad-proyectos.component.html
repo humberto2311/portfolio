@@ -1,0 +1,69 @@
+<section class="actividad" aria-labelledby="titulo-actividad-proyectos">
+  <header class="actividad__cabecera">
+    <div>
+      <h2 id="titulo-actividad-proyectos">Actividad de proyectos</h2>
+      <p>Avisos recientes de likes, comentarios y vistas en tus proyectos.</p>
+    </div>
+    <a class="actividad__todas" routerLink="/app/notificaciones" [queryParams]="{ categoria: 'PROYECTOS' }">
+      Ver todas
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+  </header>
+
+  @if (cargando() && !items().length) {
+    <ul class="actividad__lista" aria-label="Cargando actividad">
+      @for (n of [1, 2, 3]; track n) {
+        <li class="actividad__esqueleto" aria-hidden="true">
+          <span class="esqueleto__icono"></span>
+          <span class="esqueleto__lineas">
+            <span class="esqueleto__linea esqueleto__linea--corta"></span>
+            <span class="esqueleto__linea"></span>
+          </span>
+        </li>
+      }
+    </ul>
+  } @else if (error()) {
+    <div class="actividad__estado" role="alert">
+      <p>No pudimos cargar la actividad de proyectos.</p>
+      <button type="button" class="actividad__reintentar" (click)="recargar()">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        Reintentar
+      </button>
+    </div>
+  } @else if (!items().length) {
+    <p class="actividad__vacio">
+      Aún no hay actividad en tus proyectos. Cuando alguien los vea, reaccione o comente, lo verás aquí.
+    </p>
+  } @else {
+    <ul class="actividad__lista">
+      @for (item of items(); track item.id) {
+        <li class="actividad__item" [class.actividad__item--nueva]="!item.leida">
+          <span class="actividad__icono" [ngClass]="'actividad__icono--' + claseIcono(item.tipo)">
+            <i [class]="icono(item.tipo)" aria-hidden="true"></i>
+          </span>
+          <span class="actividad__cuerpo">
+            <span class="actividad__titulo">
+              {{ item.titulo }}
+              @if (item.contador > 1) {
+                <span class="actividad__contador" [attr.aria-label]="item.contador + ' eventos agrupados'">+{{ item.contador - 1 }}</span>
+              }
+            </span>
+            <span class="actividad__texto">{{ item.cuerpo }}</span>
+            <span class="actividad__meta">
+              <span>{{ tiempoRelativo(item.creadaEn) }}</span>
+              @if (enlaceInterno(item.enlace)) {
+                <a class="actividad__enlace" [routerLink]="item.enlace">Ver proyecto</a>
+              }
+            </span>
+          </span>
+        </li>
+      }
+    </ul>
+
+    @if (hayMas()) {
+      <button type="button" class="actividad__mas" (click)="cargarMas()" [disabled]="cargando()">
+        {{ cargando() ? 'Cargando…' : 'Ver más actividad' }}
+      </button>
+    }
+  }
+</section>

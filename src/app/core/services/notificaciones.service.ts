@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EnVivoService } from './en-vivo.service';
 import {
@@ -74,6 +74,12 @@ export class NotificacionesService {
         this.cargando.set(false);
       },
     });
+  }
+
+  listarPorCategoria(categoria: string, cursor?: string | null, limit = 20): Observable<NotificacionesPaginaDto> {
+    let params = new HttpParams().set('categoria', categoria).set('limit', String(limit));
+    if (cursor) params = params.set('cursor', cursor);
+    return this.http.get<NotificacionesPaginaDto>(this.API, { params });
   }
 
   cargarContador(): void {

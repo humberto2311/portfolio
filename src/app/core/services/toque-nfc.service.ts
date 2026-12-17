@@ -124,15 +124,6 @@ export class ToqueNfcService {
     return { ...toque, ...punto };
   }
 
-  private async ubicacionYaPermitida(): Promise<boolean> {
-    try {
-      const estado = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
-      return estado?.state === 'granted';
-    } catch {
-      return false;
-    }
-  }
-
   private async posicion(): Promise<Punto | null> {
     if (Capacitor.isNativePlatform()) {
       try {
@@ -150,8 +141,6 @@ export class ToqueNfcService {
     }
 
     if (!navigator.geolocation) return null;
-
-    if (!(await this.ubicacionYaPermitida())) return null;
 
     return new Promise((resolver) => {
       navigator.geolocation.getCurrentPosition(

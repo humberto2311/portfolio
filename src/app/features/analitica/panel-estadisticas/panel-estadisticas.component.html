@@ -1,0 +1,141 @@
+<div class="estadisticas">
+  <header class="cabecera">
+    <div class="cabecera__texto">
+      <h1>Estadísticas</h1>
+      <p>Rendimiento de tu perfil, tus publicaciones y tus proyectos.</p>
+    </div>
+
+    <div class="cabecera__controles">
+      <div class="segmentado" role="group" aria-label="Ámbito de las estadísticas">
+        <button type="button" class="segmentado__boton"
+                [class.activa]="ambito() === 'personal'"
+                [attr.aria-pressed]="ambito() === 'personal'"
+                (click)="cambiarAmbito('personal')">
+          <i class="fa-solid fa-user" aria-hidden="true"></i>
+          Personal
+        </button>
+        <button type="button" class="segmentado__boton"
+                [class.activa]="ambito() === 'empresa'"
+                [attr.aria-pressed]="ambito() === 'empresa'"
+                [disabled]="!puedeEmpresa()"
+                [attr.title]="puedeEmpresa() ? null : 'No perteneces a ninguna empresa'"
+                (click)="cambiarAmbito('empresa')">
+          <i class="fa-solid fa-building" aria-hidden="true"></i>
+          Empresa
+        </button>
+      </div>
+
+      <div class="segmentado" role="group" aria-label="Periodo">
+        @for (opcion of periodos; track opcion.valor) {
+          <button type="button" class="segmentado__boton"
+                  [class.activa]="periodo() === opcion.valor"
+                  [attr.aria-pressed]="periodo() === opcion.valor"
+                  (click)="cambiarPeriodo(opcion.valor)">
+            {{ opcion.etiqueta }}
+          </button>
+        }
+      </div>
+    </div>
+  </header>
+
+  @if (cargando()) {
+    <div class="metricas" aria-hidden="true">
+      @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+        <div class="esqueleto-tarjeta">
+          <span class="esqueleto esqueleto--icono"></span>
+          <span class="esqueleto esqueleto--valor"></span>
+          <span class="esqueleto esqueleto--linea"></span>
+          <span class="esqueleto esqueleto--spark"></span>
+        </div>
+      }
+    </div>
+    <div class="esqueleto-bloque" aria-hidden="true">
+      <span class="esqueleto esqueleto--titulo"></span>
+      <span class="esqueleto esqueleto--fila"></span>
+      <span class="esqueleto esqueleto--fila"></span>
+      <span class="esqueleto esqueleto--fila"></span>
+    </div>
+    <p class="solo-lectores" role="status">Cargando estadísticas…</p>
+  } @else if (error()) {
+    <div class="estado estado--error" role="alert">
+      <i class="fa-solid fa-triangle-exclamation estado__icono" aria-hidden="true"></i>
+      <div class="estado__texto">
+        <h2>No pudimos cargar tus estadísticas</h2>
+        <p>{{ error() }}</p>
+      </div>
+      <button type="button" class="boton-reintentar" (click)="cargar()">
+        <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    @if (panel(); as datos) {
+    <div class="metricas">
+      @for (metrica of datos.metricas; track metrica.clave) {
+        <app-tarjeta-metrica
+          [titulo]="metrica.etiqueta"
+          [valor]="metrica.valor"
+          [variacion]="metrica.variacion"
+          [valorAnterior]="metrica.valorAnterior"
+          [icono]="metrica.icono"
+          [sparkline]="metrica.serieDiaria"
+          (abrirDetalle)="abrirMetrica(metrica)">
+        </app-tarjeta-metrica>
+      }
+    </div>
+
+    <div class="tablero">
+      <app-toques-origen [origenes]="datos.toquesPorOrigen ?? []"></app-toques-origen>
+      <app-toques-ubicacion
+        [ubicaciones]="datos.ubicacionesToques ?? []"
+        [conUbicacion]="datos.toquesConUbicacion ?? 0"
+        [totales]="datos.toquesTotales ?? 0"
+        [desde]="datos.desde"
+        [hasta]="datos.hasta">
+      </app-toques-ubicacion>
+    </div>
+
+    @if (sinActividad()) {
+      <div class="estado estado--vacio">
+        <i class="fa-solid fa-chart-simple estado__icono" aria-hidden="true"></i>
+        <div class="estado__texto">
+          <h2>Aún no hay actividad este período</h2>
+          <p>Publica un proyecto o comparte tu tarjeta para empezar.</p>
+          <div class="estado__acciones">
+            <a class="boton-primario" routerLink="/app/proyectos">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              Publicar proyecto
+            </a>
+            <a class="boton-secundario" routerLink="/app/perfil">
+              <i class="fa-solid fa-id-card" aria-hidden="true"></i>
+              Compartir tarjeta
+            </a>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <app-top-publicaciones [filas]="filasTop()"></app-top-publicaciones>
+    }
+
+    <app-seguimiento-nfc [desde]="datos.desde" [hasta]="datos.hasta"></app-seguimiento-nfc>
+
+    @if (ambito() === 'personal') {
+      <app-buscar-empleo></app-buscar-empleo>
+    }
+
+    <app-actividad-proyectos></app-actividad-proyectos>
+
+    @if (metricaAbierta(); as metrica) {
+      <app-metrica-modal
+        [metrica]="metrica"
+        [desglose]="metrica.desglose ?? []"
+        [detalles]="metrica.detalles ?? []"
+        [desde]="datos.desde"
+        [hasta]="datos.hasta"
+        [contexto]="datos.contexto"
+        (cerrar)="cerrarMetrica()">
+      </app-metrica-modal>
+    }
+    }
+  }
+</div>

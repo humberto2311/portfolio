@@ -132,22 +132,31 @@ export class PostCardComponent implements OnInit, OnChanges {
   @HostListener('window:nfs:deep-link', ['$event'])
   onDeepLink(event: CustomEvent<{ postId?: string; comentarioId?: string | null }>): void {
     if (!event.detail?.postId || String(event.detail.postId) !== String(this.post.id)) return;
-    if (event.detail.comentarioId) this.mostrarComentarios.set(true);
+    if (event.detail.comentarioId) {
+      this.mostrarComentarios.set(true);
+      this.perfilService.cargarComentarios(this.post.id as any);
+    }
     this.irARecurso(event.detail.comentarioId ?? null);
   }
 
   private irARecurso(comentarioId: string | null): void {
     const raiz = this.elRef.nativeElement as HTMLElement;
-    setTimeout(() => {
-      raiz.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      resaltarElemento(raiz);
-      if (!comentarioId) return;
+    raiz.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    resaltarElemento(raiz);
+    if (!comentarioId) return;
+    let intentos = 0;
+    const buscarComentario = (): void => {
       const comentario = raiz.querySelector(`#comentario-${comentarioId}`) as HTMLElement | null;
-      if (!comentario) return;
-      comentario.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      resaltarElemento(comentario);
-      comentario.focus({ preventScroll: true });
-    }, 80);
+      if (comentario) {
+        comentario.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        resaltarElemento(comentario);
+        comentario.focus({ preventScroll: true });
+        return;
+      }
+      intentos++;
+      if (intentos < 20) setTimeout(buscarComentario, 150);
+    };
+    setTimeout(buscarComentario, 80);
   }
 
   // ==========================================

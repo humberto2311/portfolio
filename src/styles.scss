@@ -310,3 +310,58 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .deep-link-highlight { animation: none; outline: 2px solid var(--accent); outline-offset: 2px; }
 }
+
+.toque-marcador {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.toque-marcador__pin {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  background: linear-gradient(145deg, var(--accent), var(--accent-strong));
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 45%, transparent);
+  transform: translateX(-50%) rotate(-45deg);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.toque-marcador__pin i {
+  color: var(--on-accent);
+  font-size: 12px;
+  transform: rotate(45deg);
+}
+
+.toque-marcador__conteo {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  min-width: 24px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1.5px solid var(--accent);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+  transform: translateX(-50%);
+}
+
+.toque-marcador:hover .toque-marcador__pin,
+.toque-marcador:focus-visible .toque-marcador__pin {
+  transform: translateX(-50%) rotate(-45deg) scale(1.12);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 60%, transparent);
+}

@@ -1,0 +1,246 @@
+<div class="fondo" (click)="alClicFondo($event)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-metrica-modal"
+       tabindex="-1" #panel>
+    <header class="modal__cabecera">
+      <span class="modal__icono">
+        <i [class]="metrica.icono" aria-hidden="true"></i>
+      </span>
+      <div class="modal__titulo">
+        <h2 id="titulo-metrica-modal">{{ metrica.etiqueta }}</h2>
+        @if (periodo()) {
+          <p>
+            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+            {{ periodo() }}
+            <span class="modal__ambito">{{ contexto === 'empresa' ? 'Empresa' : 'Personal' }}</span>
+          </p>
+        }
+      </div>
+      <button type="button" class="modal__cerrar" (click)="cerrarModal()" aria-label="Cerrar detalle">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="modal__cuerpo">
+      <section class="hero">
+        <div class="hero__principal">
+          <span class="hero__numero">{{ metrica.valor | number:'1.0-0' }}</span>
+          <span class="hero__variacion" [class.subio]="variacionPositiva" [class.bajo]="variacionNegativa">
+            <i class="fa-solid" [class.fa-arrow-trend-up]="variacionPositiva"
+               [class.fa-arrow-trend-down]="variacionNegativa"
+               [class.fa-minus]="!variacionPositiva && !variacionNegativa" aria-hidden="true"></i>
+            {{ variacionTexto }}
+          </span>
+        </div>
+        <p class="hero__vs">vs. {{ metrica.valorAnterior | number:'1.0-0' }} en el periodo anterior</p>
+        <p class="hero__descripcion">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <span>{{ descripcion() }}</span>
+        </p>
+      </section>
+
+      @if (desglose.length) {
+        <section class="desglose" aria-label="Desglose de la métrica">
+          @for (grupo of desglose; track grupo.clave) {
+            <button type="button" class="desglose__item"
+                    [class.desglose__item--activo]="grupoActivo() === grupo.clave"
+                    [attr.aria-pressed]="grupoActivo() === grupo.clave"
+                    (click)="alternarGrupo(grupo.clave)">
+              <span class="desglose__icono">
+                <i [class]="grupo.icono" aria-hidden="true"></i>
+              </span>
+              <span class="desglose__texto">
+                <span class="desglose__etiqueta">{{ grupo.etiqueta }}</span>
+                <strong class="desglose__valor">{{ grupo.valor | number:'1.0-0' }}</strong>
+              </span>
+              <span class="desglose__barra" aria-hidden="true">
+                <span [style.width.%]="porcentajeGrupo(grupo)"></span>
+              </span>
+            </button>
+          }
+        </section>
+      }
+
+      <section class="grafico" aria-labelledby="titulo-grafico-modal">
+        <header class="grafico__cabecera">
+          <h3 id="titulo-grafico-modal">Tendencia día a día</h3>
+          <span class="grafico__ayuda">
+            <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
+            Toca una barra para ver el valor
+          </span>
+        </header>
+
+        @if (maximo() > 0) {
+          @if (diaActivo(); as lectura) {
+            <div class="grafico__lectura" role="status" aria-live="polite">
+              <span class="grafico__lectura-fecha">
+                <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+                {{ lectura.fecha }}
+              </span>
+              <strong class="grafico__lectura-valor">{{ lectura.valor | number:'1.0-0' }}</strong>
+            </div>
+          }
+
+          <div class="grafico__area" [class.grafico__area--densa]="puntos().length > 45">
+            <div class="grafico__barras">
+              @if (alturaPromedio() > 0) {
+                <span class="grafico__promedio" [style.bottom.%]="alturaPromedio()" aria-hidden="true">
+                  <em>Promedio {{ promedioTexto() }}</em>
+                </span>
+              }
+              @for (barra of barras(); track barra.indice) {
+                <button type="button" class="grafico__columna"
+                        [class.grafico__columna--activa]="(activo() ?? pico()?.indice) === barra.indice"
+                        [class.grafico__columna--pico]="pico()?.indice === barra.indice"
+                        [attr.aria-label]="barra.fecha + ': ' + barra.valor"
+                        (mouseenter)="alEntrar(barra.indice)"
+                        (mouseleave)="alSalir(barra.indice)"
+                        (focus)="alEntrar(barra.indice)"
+                        (blur)="alSalir(barra.indice)"
+                        (click)="alEntrar(barra.indice)">
+                  <span class="grafico__barra" [style.height.%]="barra.altura"
+                        [style.animation-delay.ms]="barra.indice * 10"></span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="grafico__eje" aria-hidden="true">
+            <span>{{ primeraFecha() }}</span>
+            <span class="grafico__eje-pico">
+              @if (pico(); as p) {
+                <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                Pico: {{ p.fecha }} ({{ p.valor | number:'1.0-0' }})
+              }
+            </span>
+            <span>{{ ultimaFecha() }}</span>
+          </div>
+        } @else {
+          <p class="grafico__vacio">Sin actividad registrada en este periodo.</p>
+        }
+      </section>
+
+      <section class="resumen" aria-label="Resumen del periodo">
+        <div class="resumen__dato">
+          <span class="resumen__etiqueta">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            Total del periodo
+          </span>
+          <strong>{{ total() | number:'1.0-0' }}</strong>
+        </div>
+        <div class="resumen__dato">
+          <span class="resumen__etiqueta">
+            <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
+            Promedio diario
+          </span>
+          <strong>{{ promedioTexto() }}</strong>
+        </div>
+        <div class="resumen__dato">
+          <span class="resumen__etiqueta">
+            <i class="fa-solid fa-fire" aria-hidden="true"></i>
+            Días con actividad
+          </span>
+          <strong>{{ diasConActividad() }}</strong>
+        </div>
+      </section>
+
+      <section class="resultados" aria-labelledby="titulo-resultados-modal">
+        <header class="resultados__cabecera">
+          <div>
+            <h3 id="titulo-resultados-modal">{{ etiquetaResultados() }}</h3>
+            <p>{{ ayudaResultados() }}</p>
+          </div>
+        </header>
+
+        @if (detalles.length) {
+          @if (grupoActivo(); as filtro) {
+            <p class="resultados__filtro">
+              <span>
+                <i [class]="iconoFiltro()" aria-hidden="true"></i>
+                Solo {{ etiquetaFiltro() | lowercase }} · {{ detallesFiltrados().length }}
+              </span>
+              <button type="button" class="resultados__quitar" (click)="alternarGrupo(filtro)">
+                Ver todo
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+            </p>
+          }
+          <ul class="resultados__lista resultados__lista--detalles">
+            @for (fila of detallesFiltrados(); track $index) {
+              <li>
+                @if (fila.enlace) {
+                  <a class="detalle detalle--enlace" [routerLink]="fila.enlace" (click)="cerrarModal()">
+                    <ng-container *ngTemplateOutlet="filaDetalle; context: { $implicit: fila }"></ng-container>
+                  </a>
+                } @else {
+                  <div class="detalle">
+                    <ng-container *ngTemplateOutlet="filaDetalle; context: { $implicit: fila }"></ng-container>
+                  </div>
+                }
+              </li>
+            } @empty {
+              <li class="resultados__vacio">No hay registros de este grupo en el periodo.</li>
+            }
+          </ul>
+        } @else if (diasResumen().length) {
+          <ul class="resultados__lista">
+            @for (dia of diasResumen(); track dia.indice) {
+              <li class="resultado resultado--dia" [style.animation-delay.ms]="$index * 40">
+                <span class="resultado__nombre">{{ dia.fecha }}</span>
+                <span class="resultado__barra" aria-hidden="true">
+                  <span [style.width.%]="dia.porcentaje"></span>
+                </span>
+                <span class="resultado__valor">{{ dia.valor | number:'1.0-0' }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="resultados__vacio">
+            Todavía no hay actividad de esta métrica en el periodo seleccionado.
+          </p>
+        }
+      </section>
+    </div>
+  </div>
+</div>
+
+<ng-template #filaDetalle let-fila>
+  <span class="detalle__avatar" [class.detalle__avatar--anon]="fila.etiqueta === 'undefined'" aria-hidden="true">
+    @if (fila.etiqueta === 'undefined') {
+      <i class="fa-solid fa-user-secret"></i>
+    } @else {
+      {{ iniciales(fila.etiqueta) }}
+    }
+  </span>
+  <span class="detalle__cuerpo">
+    <span class="detalle__linea">
+      <span class="detalle__nombre" [class.detalle__nombre--anon]="fila.etiqueta === 'undefined'">{{ fila.etiqueta }}</span>
+      @if (fila.usuario) {
+        <span class="detalle__usuario">{{ fila.usuario }}</span>
+      }
+      @if (fila.grupo) {
+        <span class="detalle__grupo">
+          <i [class]="iconoGrupo(fila.grupo)" aria-hidden="true"></i>
+          {{ etiquetaGrupo(fila.grupo) }}
+        </span>
+      }
+    </span>
+    @if (fila.recurso) {
+      <span class="detalle__recurso">
+        <i [class]="iconoGrupo(fila.grupo)" aria-hidden="true"></i>
+        {{ fila.recurso }}
+      </span>
+    }
+    @if (fila.extra) {
+      <span class="detalle__extra">“{{ fila.extra }}”</span>
+    }
+    @if (fila.fecha) {
+      <span class="detalle__fecha">
+        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+        {{ fechaDetalle(fila.fecha) }}
+      </span>
+    }
+  </span>
+  @if (fila.enlace) {
+    <i class="fa-solid fa-arrow-right detalle__flecha" aria-hidden="true"></i>
+  }
+</ng-template>

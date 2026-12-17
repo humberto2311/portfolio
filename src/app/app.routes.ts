@@ -119,7 +119,8 @@ export const routes: Routes = [
       {
         path: 'panel',
         loadComponent: () =>
-          import('./features/dashboard/panel-analitica.component').then((m) => m.PanelAnaliticaComponent),
+          import('./features/analitica/panel-estadisticas/panel-estadisticas.component')
+            .then((m) => m.PanelEstadisticasComponent),
         data: { anchoCompleto: true },
       },
       // Las rutas viejas llevan al mismo panel, con su ámbito.

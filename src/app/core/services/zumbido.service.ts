@@ -55,6 +55,24 @@ export class ZumbidoService {
     }, 1000);
   }
 
+  /**
+   * Llegó un mensaje de otra persona: la ventana de Mensajes vibra como un zumbido y se
+   * ilumina un momento. Si el panel está cerrado, lo hace la pastilla de Mensajes.
+   * Sin sonido: el sonido queda para el zumbido de verdad.
+   */
+  avisarMensaje(): void {
+    const objetivo =
+      this.documento.querySelector('.side-panel.open') ??
+      this.documento.querySelector('app-mensajes-pastilla .pastilla');
+    if (!objetivo) return;
+
+    objetivo.classList.remove('mensaje-alerta');
+    void (objetivo as HTMLElement).offsetWidth; // reinicia la animación si llegan dos seguidos
+    objetivo.classList.add('mensaje-alerta');
+
+    setTimeout(() => objetivo.classList.remove('mensaje-alerta'), 1400);
+  }
+
   private sacudir(): void {
     const raiz = this.documento.querySelector('.chat-panel, .side-panel');
     if (!raiz) return;

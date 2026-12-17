@@ -87,37 +87,39 @@
       }
 
       @if (svc.activeView() === 'chat') {
-        <button
-          type="button"
-          class="close-btn"
-          [disabled]="!puedeLlamar() || llamada.ocupado()"
-          [attr.title]="puedeLlamar() ? 'Llamada de voz' : 'Solo en chats personales aceptados'"
-          aria-label="Llamada de voz"
-          (click)="llamar('AUDIO')">
-          <i class="fa-solid fa-phone" aria-hidden="true"></i>
-        </button>
+        <!-- Un solo botón: tocar = llamada de voz; mantener presionado = elegir voz o videollamada. -->
+        <div class="llamada-combo">
+          <button
+            type="button"
+            class="close-btn"
+            [disabled]="!puedeLlamar() || llamada.ocupado()"
+            [attr.title]="puedeLlamar() ? 'Llamar (mantén presionado para videollamada)' : 'Solo en chats personales aceptados'"
+            aria-label="Llamada de voz. Mantén presionado para elegir videollamada"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="menuLlamada()"
+            (pointerdown)="pulsarLlamada($event)"
+            (pointerup)="cancelarPulsacion()"
+            (pointerleave)="cancelarPulsacion()"
+            (pointercancel)="cancelarPulsacion()"
+            (contextmenu)="abrirMenuLlamada($event)"
+            (keydown.shift.f10)="abrirMenuLlamada($event)"
+            (click)="tocarLlamada()">
+            <i class="fa-solid fa-phone" aria-hidden="true"></i>
+          </button>
 
-        <button
-          type="button"
-          class="close-btn"
-          [disabled]="!puedeLlamar() || llamada.ocupado()"
-          [attr.title]="puedeLlamar() ? 'Videollamada' : 'Solo en chats personales aceptados'"
-          aria-label="Videollamada"
-          (click)="llamar('VIDEO')">
-          <i class="fa-solid fa-video" aria-hidden="true"></i>
-        </button>
-
-        <button
-          type="button"
-          class="close-btn sala-btn"
-          [class.sala-btn--activa]="sala.unidaA() === svc.activeContact()?.conversationId"
-          [disabled]="!puedeVerJuntos()"
-          [attr.title]="sala.unidaA() === svc.activeContact()?.conversationId ? 'Salir de la sala de YouTube' : 'Ver YouTube juntos'"
-          [attr.aria-label]="sala.unidaA() === svc.activeContact()?.conversationId ? 'Salir de la sala de YouTube' : 'Ver YouTube juntos'"
-          (click)="verJuntos()"
-        >
-          <i class="fa-solid fa-tv" aria-hidden="true"></i>
-        </button>
+          @if (menuLlamada()) {
+            <div class="llamada-combo__menu" role="menu" aria-label="Tipo de llamada">
+              <button type="button" role="menuitem" (click)="elegirLlamada('AUDIO')">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                Llamada de voz
+              </button>
+              <button type="button" role="menuitem" (click)="elegirLlamada('VIDEO')">
+                <i class="fa-solid fa-video" aria-hidden="true"></i>
+                Videollamada
+              </button>
+            </div>
+          }
+        </div>
 
         <button
           type="button"
@@ -131,12 +133,20 @@
           @if (zumbido.enEspera) {
             <span class="zumbido-btn__espera">{{ zumbido.espera() }}</span>
           } @else {
-            <i class="fa-solid fa-bell" aria-hidden="true"></i>
+            <!-- Carita que vibra: la idea del zumbido, sin la campana de notificaciones. -->
+            <span class="zumbido-icono" aria-hidden="true">
+              <span class="zumbido-icono__onda zumbido-icono__onda--izq"></span>
+              <i class="fa-solid fa-face-surprise"></i>
+              <span class="zumbido-icono__onda zumbido-icono__onda--der"></span>
+            </span>
           }
         </button>
       }
 
-      <app-chat-avisos-panel />
+      <!-- Dentro de una conversación solo queda el zumbido; los avisos siguen en la bandeja. -->
+      @if (svc.activeView() !== 'chat') {
+        <app-chat-avisos-panel />
+      }
     </div>
   </header>
 

@@ -366,3 +366,9 @@
   padding: .45rem .55rem;
   color: var(--text-secondary, #a7b0bd);
 }
+
+// Con una llamada abierta (z-index 5000) el reproductor va encima, para ver juntos llamando.
+:host(.sobre-llamada) {
+  .yw, .yw-reabrir { z-index: 5100; }
+  .yw-marco { z-index: 5102; }
+}

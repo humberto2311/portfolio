@@ -2,6 +2,7 @@ import { Component, ElementRef, ViewChild, effect, inject } from '@angular/core'
 import { CommonModule } from '@angular/common';
 import { LlamadaService } from '../../../core/services/llamada.service';
 import { SidePanelService } from '../../../core/services/side-panel.service';
+import { SalaYouTubeService } from '../../../core/services/sala-youtube.service';
 
 @Component({
   selector: 'app-llamada',
@@ -13,6 +14,7 @@ import { SidePanelService } from '../../../core/services/side-panel.service';
 export class LlamadaComponent {
   readonly svc = inject(LlamadaService);
   private readonly panel = inject(SidePanelService);
+  readonly sala = inject(SalaYouTubeService);
   private remotoVideoEl: HTMLVideoElement | null = null;
   private localVideoEl: HTMLVideoElement | null = null;
 
@@ -75,6 +77,22 @@ export class LlamadaComponent {
 
   colgar(): void {
     this.svc.colgar();
+  }
+
+  /** Ver YouTube juntos desde la llamada: abre la sala del mismo chat (el reproductor queda sobre la llamada). */
+  viendoJuntos(): boolean {
+    const chat = this.svc.llamada()?.conversacionId;
+    return !!chat && this.sala.unidaA() === chat;
+  }
+
+  alternarVerJuntos(): void {
+    const chat = this.svc.llamada()?.conversacionId;
+    if (!chat) return;
+    if (this.viendoJuntos()) {
+      this.sala.salir();
+    } else {
+      this.sala.unirse(chat);
+    }
   }
 
   alternarSilencio(): void {

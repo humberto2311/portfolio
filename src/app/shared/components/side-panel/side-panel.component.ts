@@ -1,4 +1,4 @@
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, effect, inject, signal } from '@angular/core';
 import { NotasPersonasService } from '../../../core/services/notas-personas.service';
 import { take } from 'rxjs/operators';
 import { SidePanelService } from '../../../core/services/side-panel.service';
@@ -31,21 +31,73 @@ export class SidePanelComponent {
     }, { allowSignalWrites: true });
   }
 
-  /** Abre el reproductor en modo sala: lo que se ponga ahí lo ve también la otra persona. */
-  verJuntos(): void {
-    const conversacionId = this.svc.activeContact()?.conversationId;
-    if (!conversacionId) return;
+  // ---------- Botón único de llamada ----------
+  // Toque = llamada de voz. Mantener presionado (o clic derecho / tecla de menú) = elegir voz o video.
 
-    if (this.sala.unidaA() === conversacionId) {
-      this.sala.salir();
-      return;
-    }
-    this.sala.unirse(conversacionId);
+  /** Menú "Llamada de voz / Videollamada" abierto. */
+  readonly menuLlamada = signal(false);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private temporizadorPulsacion: ReturnType<typeof setTimeout> | null = null;
+  /** Hubo pulsación larga: el "click" que llega al soltar no debe llamar. */
+  private abrioPorPulsacion = false;
+  private static readonly PULSACION_LARGA_MS = 450;
+
+  pulsarLlamada(evento: PointerEvent): void {
+    if (evento.button !== 0 || !this.puedeLlamar() || this.llamada.ocupado()) return;
+    this.abrioPorPulsacion = false;
+    this.cancelarPulsacion();
+    this.temporizadorPulsacion = setTimeout(() => {
+      this.temporizadorPulsacion = null;
+      this.abrioPorPulsacion = true;
+      this.menuLlamada.set(true);
+      navigator.vibrate?.(15);
+    }, SidePanelComponent.PULSACION_LARGA_MS);
   }
 
-  puedeVerJuntos(): boolean {
-    const contacto = this.svc.activeContact();
-    return !!contacto?.conversationId && contacto.estado === 'ACEPTADA';
+  cancelarPulsacion(): void {
+    if (this.temporizadorPulsacion) {
+      clearTimeout(this.temporizadorPulsacion);
+      this.temporizadorPulsacion = null;
+    }
+  }
+
+  /** Clic o Enter: llamada de voz, salvo que el clic venga de soltar una pulsación larga. */
+  tocarLlamada(): void {
+    this.cancelarPulsacion();
+    if (this.abrioPorPulsacion) {
+      this.abrioPorPulsacion = false;
+      return;
+    }
+    if (this.menuLlamada()) {
+      this.menuLlamada.set(false);
+      return;
+    }
+    this.llamar('AUDIO');
+  }
+
+  /** Clic derecho, tecla de menú o Shift+F10: el mismo menú, para quien no puede mantener presionado. */
+  abrirMenuLlamada(evento?: Event): void {
+    evento?.preventDefault();
+    this.cancelarPulsacion();
+    if (!this.puedeLlamar() || this.llamada.ocupado()) return;
+    this.menuLlamada.set(true);
+  }
+
+  elegirLlamada(tipo: 'AUDIO' | 'VIDEO'): void {
+    this.menuLlamada.set(false);
+    this.llamar(tipo);
+  }
+
+  @HostListener('document:pointerdown', ['$event'])
+  cerrarMenuFuera(evento: PointerEvent): void {
+    if (!this.menuLlamada()) return;
+    const dentro = (evento.target as HTMLElement | null)?.closest('.llamada-combo');
+    if (!dentro || !this.host.nativeElement.contains(dentro)) this.menuLlamada.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  cerrarMenuConEscape(): void {
+    this.menuLlamada.set(false);
   }
 
   puedeLlamar(): boolean {

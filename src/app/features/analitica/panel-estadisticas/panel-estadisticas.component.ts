@@ -18,6 +18,7 @@ import { BuscarEmpleoComponent } from '../buscar-empleo/buscar-empleo.component'
 import { MetricaModalComponent } from '../metrica-modal/metrica-modal.component';
 import { ToquesOrigenComponent } from '../toques-origen/toques-origen.component';
 import { ToquesUbicacionComponent } from '../toques-ubicacion/toques-ubicacion.component';
+import { EmbudoTarjetaComponent } from '../embudo-tarjeta/embudo-tarjeta.component';
 
 @Component({
   selector: 'app-panel-estadisticas',
@@ -32,7 +33,8 @@ import { ToquesUbicacionComponent } from '../toques-ubicacion/toques-ubicacion.c
     BuscarEmpleoComponent,
     MetricaModalComponent,
     ToquesOrigenComponent,
-    ToquesUbicacionComponent
+    ToquesUbicacionComponent,
+    EmbudoTarjetaComponent
   ],
   templateUrl: './panel-estadisticas.component.html',
   styleUrl: './panel-estadisticas.component.scss'

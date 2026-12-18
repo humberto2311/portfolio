@@ -70,6 +70,19 @@ export interface UbicacionToqueEstadistica {
   total: number;
 }
 
+export interface PasoEmbudo {
+  clave: 'toques' | 'contactos' | 'seguimiento' | 'reunion' | string;
+  etiqueta: string;
+  valor: number;
+}
+
+/** Embudo de la tarjeta: cada paso es parte del anterior. El clic va aparte (por visita). */
+export interface EmbudoTarjeta {
+  pasos: PasoEmbudo[];
+  toquesMedibles: number;
+  toquesConClic: number;
+}
+
 export interface PanelEstadisticas {
   contexto: 'personal' | 'empresa';
   titulo: string;
@@ -84,6 +97,7 @@ export interface PanelEstadisticas {
   ubicacionesToques?: UbicacionToqueEstadistica[];
   toquesConUbicacion?: number;
   toquesTotales?: number;
+  embudo?: EmbudoTarjeta | null;
 }
 
 export type AmbitoEstadisticas = 'personal' | 'empresa';

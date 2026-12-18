@@ -1,0 +1,64 @@
+<section class="embudo" aria-labelledby="titulo-embudo-tarjeta">
+  <header class="embudo__cabecera">
+    <span class="embudo__titulo">
+      <i class="fa-solid fa-filter" aria-hidden="true"></i>
+      <h2 id="titulo-embudo-tarjeta">Embudo de tu tarjeta</h2>
+    </span>
+    <span class="embudo__pista">De cuántos toques sale una reunión</span>
+  </header>
+
+  @if (sinToques()) {
+    <p class="embudo__vacio">
+      Cuando alguien toque tu tarjeta o escanee tu QR, aquí verás cuántos quedan como contacto,
+      a cuántos les haces seguimiento y cuántos llegan a una reunión.
+    </p>
+  } @else {
+    <ol class="embudo__pasos">
+      @for (fila of filas(); track fila.clave; let primero = $first) {
+        <li class="embudo__paso" [attr.aria-label]="descripcion(fila)">
+          @if (!primero) {
+            <span class="embudo__caida" aria-hidden="true">
+              <i class="fa-solid fa-arrow-down"></i>
+              {{ fila.pasa }} %
+            </span>
+          }
+          <div class="embudo__fila">
+            <div class="embudo__carril" aria-hidden="true">
+              <span class="embudo__barra"
+                    [class.embudo__barra--final]="fila.clave === 'reunion'"
+                    [style.width.%]="fila.ancho"></span>
+            </div>
+            <div class="embudo__texto">
+              <strong>{{ fila.valor | number:'1.0-0' }}</strong>
+              <span>{{ fila.etiqueta }}</span>
+            </div>
+          </div>
+        </li>
+      }
+    </ol>
+
+    @if (lectura(); as texto) {
+      <p class="embudo__lectura">
+        <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
+        {{ texto }}
+      </p>
+    }
+
+    <p class="embudo__clic">
+      <i class="fa-solid fa-arrow-pointer" aria-hidden="true"></i>
+      @if (medibles() > 0) {
+        <span>
+          <strong>{{ conClic() | number:'1.0-0' }}</strong> de {{ medibles() | number:'1.0-0' }} visitas
+          hicieron clic en un enlace ({{ porcentajeClic() }} %).
+        </span>
+      } @else {
+        <span>Los clics en tus enlaces se empiezan a medir por visita desde esta actualización.</span>
+      }
+    </p>
+
+    <p class="embudo__nota">
+      Cuentan como contacto las personas con cuenta que tocaron tu tarjeta. El seguimiento y la
+      reunión salen del estado que les pones en "Seguimiento NFC".
+    </p>
+  }
+</section>

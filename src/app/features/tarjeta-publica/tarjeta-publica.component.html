@@ -50,13 +50,13 @@
 
         <div class="acciones-rapidas">
           @if (t.telefono) {
-            <a class="accion" [href]="enlaceTel(t.telefono)"><i class="fa-solid fa-phone"></i> Llamar</a>
+            <a class="accion" [href]="enlaceTel(t.telefono)" (click)="registrarClic(enlaceTel(t.telefono))"><i class="fa-solid fa-phone"></i> Llamar</a>
           }
           @if (t.email) {
-            <a class="accion" [href]="enlaceCorreo(t.email)"><i class="fa-solid fa-envelope"></i> Correo</a>
+            <a class="accion" [href]="enlaceCorreo(t.email)" (click)="registrarClic(enlaceCorreo(t.email))"><i class="fa-solid fa-envelope"></i> Correo</a>
           }
           @if (t.web) {
-            <a class="accion" [href]="enlaceWeb(t.web)" target="_blank" rel="noopener"><i class="fa-solid fa-globe"></i> Web</a>
+            <a class="accion" [href]="enlaceWeb(t.web)" target="_blank" rel="noopener" (click)="registrarClic(enlaceWeb(t.web))"><i class="fa-solid fa-globe"></i> Web</a>
           }
           <button type="button" class="accion" (click)="compartir()"><i class="fa-solid fa-share-nodes"></i> Compartir</button>
         </div>
@@ -79,7 +79,7 @@
           }
 
           @if (t.web) {
-            <a class="fila" [href]="enlaceWeb(t.web)" target="_blank" rel="noopener" (click)="registrarClic(t.web)">
+            <a class="fila" [href]="enlaceWeb(t.web)" target="_blank" rel="noopener" (click)="registrarClic(enlaceWeb(t.web))">
               <i class="fa-solid fa-globe"></i>
               <span>{{ t.web }}</span>
               <i class="fa-solid fa-arrow-up-right-from-square copia"></i>
@@ -87,7 +87,7 @@
           }
 
           @if (t.linkedin) {
-            <a class="fila" [href]="enlaceWeb(t.linkedin)" target="_blank" rel="noopener" (click)="registrarClic(t.linkedin)">
+            <a class="fila" [href]="enlaceWeb(t.linkedin)" target="_blank" rel="noopener" (click)="registrarClic(enlaceWeb(t.linkedin))">
               <i class="fa-brands fa-linkedin"></i>
               <span>{{ t.linkedin }}</span>
               <i class="fa-solid fa-arrow-up-right-from-square copia"></i>

@@ -21,6 +21,8 @@ export interface ToqueNfc {
   sistemaOperativo?: string;
   versionSistema?: string;
   tieneApp?: boolean;
+  /** Id de esta apertura de la tarjeta: une el toque con los clics que vengan después. */
+  visita?: string;
 }
 
 interface Punto {
@@ -115,6 +117,18 @@ export class ToqueNfcService {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Clic en un enlace de la tarjeta pública. Va a nombre del dueño de la tarjeta y no necesita
+   * sesión (quien abre una tarjeta casi nunca tiene cuenta). No bloquea el enlace.
+   */
+  registrarClic(usuarioId: string, enlace: string, visita: string): void {
+    if (!isPlatformBrowser(this.plataforma) || !usuarioId || !enlace) return;
+
+    // Los enlaces web abren pestaña nueva y tel:/mailto: no sacan de la página, así que la petición alcanza a salir.
+    this.http.post(`${this.base}/clic`, { usuarioId, enlace, visita }, { responseType: 'text' })
+      .subscribe({ error: () => undefined });
   }
 
   private async conUbicacion(toque: ToqueNfc): Promise<ToqueNfc> {

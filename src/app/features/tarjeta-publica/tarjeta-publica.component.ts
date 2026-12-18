@@ -1,4 +1,3 @@
-import { AnaliticaService } from '../../core/services/analitica.service';
 import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -27,7 +26,6 @@ export class TarjetaPublicaComponent implements OnInit, OnDestroy {
   private vcardService = inject(VcardService);
   private archivos = inject(ArchivoService);
   private diseno = inject(DisenoService);
-  private analitica = inject(AnaliticaService);
   private toques = inject(ToqueNfcService);
   readonly tema = inject(TemaService);
   readonly auth = inject(AuthService);
@@ -35,6 +33,8 @@ export class TarjetaPublicaComponent implements OnInit, OnDestroy {
   private userId = '';
   private slug = '';
   private registroHecho = false;
+  /** Una por cada vez que se abre la tarjeta: une el toque con los clics de esta visita en el embudo. */
+  private readonly visita = TarjetaPublicaComponent.nuevaVisita();
 
   cargando = signal(true);
   noEncontrada = signal(false);
@@ -47,9 +47,20 @@ export class TarjetaPublicaComponent implements OnInit, OnDestroy {
   /** true cuando se abrió desde el QR / NFC (?auto=1): guarda el contacto solo. */
   modoNfc = signal(false);
 
+  /** Cuenta para el dueño de la tarjeta (antes iba a nombre de quien hacía clic y sin sesión no se guardaba). */
   registrarClic(enlace: string | null | undefined): void {
-    if (!enlace) return;
-    this.analitica.registrarClic(enlace, null).subscribe({ error: () => undefined });
+    if (!enlace || !this.userId) return;
+    this.toques.registrarClic(this.userId, enlace, this.visita);
+  }
+
+  private static nuevaVisita(): string {
+    try {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    } catch {
+      // Navegadores viejos o contexto sin HTTPS: se arma uno a mano.
+    }
+    const hex = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+    return `${hex(8)}-${hex(4)}-4${hex(3)}-${(8 + Math.floor(Math.random() * 4)).toString(16)}${hex(3)}-${hex(12)}`;
   }
 
   ngOnInit(): void {
@@ -127,6 +138,7 @@ export class TarjetaPublicaComponent implements OnInit, OnDestroy {
       enlace: typeof window === 'undefined' ? undefined : window.location.href,
       origen: this.archivos.esNativa ? 'ETIQUETA' : 'NAVEGADOR',
       tieneApp: this.archivos.esNativa,
+      visita: this.visita,
     });
   }
 

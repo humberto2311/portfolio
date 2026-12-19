@@ -51,16 +51,33 @@
     </div>
 
     <div class="buscador__pie">
-      <span><i class="fa-solid fa-wand-magic-sparkles"></i> Pulsa Buscar empleo para traer también vacantes de portales externos.</span>
-      <button
-        type="button"
-        class="ia-toggle"
-        [class.ia-toggle--on]="filtroIa()"
-        role="switch"
-        [attr.aria-checked]="filtroIa()"
-        (click)="filtroIa.set(!filtroIa())">
-        <i class="fa-solid fa-robot"></i> IA {{ filtroIa() ? 'ON' : 'OFF' }}
-      </button>
+      <span><i class="fa-solid fa-wand-magic-sparkles"></i> Mostramos las vacantes externas más recientes. Pulsa Buscar empleo para filtrarlas con tu hoja de vida.</span>
+      <div class="buscador__toggles">
+        <button
+          type="button"
+          class="ia-toggle"
+          [class.ia-toggle--on]="filtroIa()"
+          role="switch"
+          [attr.aria-checked]="filtroIa()"
+          (click)="filtroIa.set(!filtroIa())">
+          <i class="fa-solid fa-robot"></i> IA {{ filtroIa() ? 'ON' : 'OFF' }}
+        </button>
+        <button
+          type="button"
+          class="ia-toggle"
+          [class.ia-toggle--on]="jobAlertActivo()"
+          role="switch"
+          [attr.aria-checked]="jobAlertActivo()"
+          [disabled]="cargandoJobAlert() || guardandoJobAlert()"
+          (click)="alternarJobAlert()">
+          @if (guardandoJobAlert()) {
+            <i class="fa-solid fa-circle-notch fa-spin"></i>
+          } @else {
+            <i class="fa-solid fa-bell"></i>
+          }
+          Alertas de empleo {{ jobAlertActivo() ? 'ON' : 'OFF' }}
+        </button>
+      </div>
     </div>
   </section>
 
@@ -125,7 +142,7 @@
     } @else {
       <div class="estado estado--compacto">
         <i class="fa-regular fa-chart-bar"></i>
-        <p>Escribe un cargo arriba y pulsa <b>Buscar empleo</b> para comparar vacantes externas y de la red.</p>
+        <p><b>Aún no hay datos de vacantes para mostrar.</b> Escribe un cargo arriba y pulsa <b>Buscar empleo</b> para comparar vacantes externas y de la red.</p>
       </div>
     }
   </section>
@@ -142,7 +159,15 @@
               @default { Vacantes para ti }
             }
           </h2>
-          <small>Ordenadas por compatibilidad con tu hoja de vida.</small>
+          <small>
+            @if (busqueda()) {
+              Ordenadas por compatibilidad con tu hoja de vida.
+            } @else if (fuente() === 'externas') {
+              Vacantes recientes primero. Busca para ordenarlas por compatibilidad.
+            } @else {
+              Ordenadas por compatibilidad con tu hoja de vida.
+            }
+          </small>
         </div>
         <span class="resultados__contador">{{ totalVisible() }}</span>
       </header>
@@ -156,6 +181,11 @@
         <div class="estado estado--compacto">
           <i class="fa-solid fa-circle-notch fa-spin"></i>
           <p>Cargando la bolsa de empleo…</p>
+        </div>
+      } @else if (cargandoRecientes() && !busqueda() && (fuente() === 'todas' || fuente() === 'externas') && !vacantesListado().length) {
+        <div class="estado estado--compacto">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          <p>Cargando vacantes recientes…</p>
         </div>
       } @else if (vacantesListado().length) {
         <ul class="ofertas">
@@ -192,12 +222,8 @@
                   @if (vacante.ubicacion) {
                     <span><i class="fa-solid fa-location-dot"></i> {{ vacante.ubicacion }}</span>
                   }
-                  @if (vacante.modalidad) {
-                    <span><i class="fa-solid fa-laptop-house"></i> {{ vacante.modalidad }}</span>
-                  }
-                  @if (vacante.salario) {
-                    <span><i class="fa-solid fa-money-bill-wave"></i> {{ vacante.salario }}</span>
-                  }
+                  <span><i class="fa-solid fa-laptop-house"></i> {{ vacante.modalidad || 'Modalidad no especificada' }}</span>
+                  <span><i class="fa-solid fa-money-bill-wave"></i> {{ vacante.salario || 'Salario no especificado' }}</span>
                 </span>
 
                 @if (vacante.descripcion) {
@@ -220,6 +246,24 @@
             </li>
           }
         </ul>
+        @if (!busqueda() && (fuente() === 'externas' || fuente() === 'todas') && totalRecientes() > 0) {
+          <div class="recientes__pie">
+            <span>Mostrando {{ vacantesExternas().length }} de {{ totalRecientes() }} vacantes recientes</span>
+            @if (hayMasRecientes()) {
+              <button
+                type="button"
+                class="btn btn--suave"
+                [disabled]="cargandoMasRecientes()"
+                (click)="cargarMasRecientes()">
+                @if (cargandoMasRecientes()) {
+                  <i class="fa-solid fa-circle-notch fa-spin"></i> Cargando…
+                } @else {
+                  <i class="fa-solid fa-angles-down"></i> Cargar más recientes
+                }
+              </button>
+            }
+          </div>
+        }
       } @else {
         <div class="estado">
           <i class="fa-regular fa-folder-open"></i>
@@ -228,7 +272,7 @@
               <p>Todavía no te has postulado a ninguna vacante de NFSocial. Abre una en <b>NFSocial</b> o <b>Todas</b> y pulsa <b>Postularme</b>.</p>
             }
             @case ('externas') {
-              <p>Sin vacantes externas todavía. Escribe un cargo arriba y pulsa <b>Buscar empleo</b>.</p>
+              <p>Aún no hay vacantes externas recientes. Pulsa <b>Buscar empleo</b> para consultar los portales ahora mismo.</p>
             }
             @case ('red') {
               <p>No hay vacantes de la red que coincidan con tu búsqueda. Prueba con otro cargo, ciudad o modalidad.</p>
@@ -280,7 +324,7 @@
           </div>
           <div>
             <small><i class="fa-solid fa-money-bill-wave"></i> Salario</small>
-            <strong>{{ vacante.salario || 'A convenir' }}</strong>
+            <strong>{{ vacante.salario || 'Salario no especificado' }}</strong>
           </div>
           <div>
             @if (vacante.creadaPostulacion) {

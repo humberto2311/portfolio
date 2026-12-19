@@ -33,10 +33,22 @@
       }
 
       @if (serie.length) {
-        <div class="resumen-serie" aria-hidden="true" [title]="'Actividad de los últimos 30 días'">
-          @for (v of serie; track $index) {
-            <span class="resumen-barra" [style.height.%]="(v / maxSerie) * 100"></span>
-          }
+        <div class="resumen-serie-bloque">
+          <div
+            class="resumen-serie"
+            role="img"
+            [attr.aria-label]="'Actividad de los últimos 30 días. Máximo ' + maxSerie + ' visitas en un día.'"
+            [title]="'Actividad de los últimos 30 días'">
+            @for (v of serie; track $index) {
+              <span
+                class="resumen-barra"
+                [style.height.%]="(v / maxSerie) * 100"
+                [class.resumen-barra--cero]="v === 0"
+                [title]="'Día ' + ($index + 1) + ': ' + v"
+                aria-hidden="true"></span>
+            }
+          </div>
+          <small class="resumen-serie__pie"><i class="fa-solid fa-chart-column" aria-hidden="true"></i> Visitas por día · últimos 30 días</small>
         </div>
       }
 

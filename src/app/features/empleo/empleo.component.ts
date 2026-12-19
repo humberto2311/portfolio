@@ -6,7 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmationModalService } from '../../core/services/confirmation-modal.service';
 import { ToastService } from '../../core/services/toast.service';
-import { BusquedaEmpleo, GraficoCv, Postulacion, Vacante, VacanteRed } from '../../core/models/empleo.model';
+import { BusquedaEmpleo, GraficoCv, Postulacion, Vacante, VacanteExternaReciente, VacanteRed } from '../../core/models/empleo.model';
 import { EmpleoService } from '../../core/services/empleo.service';
 import { SelectorPanelComponent } from '../../shared/components/selector-panel/selector-panel.component';
 import { EmpleoChatComponent } from './empleo-chat.component';
@@ -35,6 +35,8 @@ export class EmpleoComponent implements OnInit {
   readonly buscando = signal(false);
   readonly cargandoGrafico = signal(true);
   readonly cargandoRed = signal(true);
+  readonly cargandoRecientes = signal(true);
+  readonly cargandoMasRecientes = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly grafico = signal<GraficoCv | null>(null);
@@ -45,7 +47,15 @@ export class EmpleoComponent implements OnInit {
   readonly tipoGrafico = signal<TipoGraficoEmpleo>('barras');
   readonly descartadas = signal<string[]>([]);
   readonly vacantesRed = signal<VacanteRed[]>([]);
+  readonly vacantesExternas = signal<Vacante[]>([]);
   readonly postulaciones = signal<Postulacion[]>([]);
+  readonly paginaRecientes = signal(0);
+  readonly hayMasRecientes = signal(false);
+  readonly totalRecientes = signal(0);
+  readonly tamanoRecientes = 20;
+  readonly jobAlertActivo = signal(false);
+  readonly cargandoJobAlert = signal(true);
+  readonly guardandoJobAlert = signal(false);
 
   readonly modalPostular = signal<Vacante | null>(null);
   readonly mensajePostulacion = signal('');
@@ -67,14 +77,19 @@ export class EmpleoComponent implements OnInit {
 
   readonly externas = computed<Vacante[]>(() => {
     const descartes = new Set(this.descartadas());
-    return (this.busqueda()?.resultados ?? [])
-      .map((vacante) => ({
-        ...vacante,
-        origen: 'externa' as const,
-        clave: this.claveBase(vacante),
-      }))
-      .filter((vacante) => !descartes.has(vacante.clave))
-      .sort((a, b) => (b.puntaje ?? 0) - (a.puntaje ?? 0));
+    const busqueda = this.busqueda();
+    const hayBusqueda = busqueda !== null;
+    const lista = hayBusqueda
+      ? (busqueda?.resultados ?? []).map((vacante) => ({
+          ...vacante,
+          origen: 'externa' as const,
+          clave: this.claveBase(vacante),
+        }))
+      : this.vacantesExternas();
+    const filtradas = lista.filter((vacante) => !descartes.has(vacante.clave ?? this.claveBase(vacante)));
+    return hayBusqueda
+      ? filtradas.sort((a, b) => (b.puntaje ?? 0) - (a.puntaje ?? 0))
+      : filtradas;
   });
 
   readonly redMapeadas = computed<Vacante[]>(() =>
@@ -138,6 +153,8 @@ export class EmpleoComponent implements OnInit {
     this.cargarGrafico();
     this.svc.historial().subscribe((lista) => this.historial.set(lista));
     this.cargarBolsa();
+    this.cargarRecientes(0, true);
+    this.cargarEstadoAlertas();
   }
 
   cargarGrafico(): void {
@@ -174,6 +191,79 @@ export class EmpleoComponent implements OnInit {
         this.postulaciones.set(lista);
         this.asegurarSeleccion();
         this.resolverPendiente();
+      },
+    });
+  }
+
+  cargarRecientes(pagina = 0, reemplazar = true): void {
+    if (reemplazar) {
+      this.cargandoRecientes.set(true);
+    } else {
+      this.cargandoMasRecientes.set(true);
+    }
+
+    this.svc.vacantesRecientes(pagina, this.tamanoRecientes).subscribe({
+      next: (resultado) => {
+        const items = (resultado?.items ?? []).map((item) => this.desdeReciente(item));
+        if (reemplazar) {
+          this.vacantesExternas.set(items);
+        } else {
+          const actuales = this.vacantesExternas();
+          const claves = new Set(actuales.map((vacante) => vacante.clave));
+          this.vacantesExternas.set([
+            ...actuales,
+            ...items.filter((item) => !claves.has(item.clave)),
+          ]);
+        }
+        this.paginaRecientes.set(resultado?.pagina ?? pagina);
+        this.hayMasRecientes.set(Boolean(resultado?.hayMas));
+        this.totalRecientes.set(resultado?.total ?? this.vacantesExternas().length);
+        this.cargandoRecientes.set(false);
+        this.cargandoMasRecientes.set(false);
+        this.asegurarSeleccion();
+        this.resolverPendiente();
+      },
+      error: () => {
+        this.cargandoRecientes.set(false);
+        this.cargandoMasRecientes.set(false);
+        if (reemplazar) this.vacantesExternas.set([]);
+      },
+    });
+  }
+
+  cargarMasRecientes(): void {
+    if (this.cargandoRecientes() || this.cargandoMasRecientes() || !this.hayMasRecientes()) return;
+    this.cargarRecientes(this.paginaRecientes() + 1, false);
+  }
+
+  cargarEstadoAlertas(): void {
+    this.svc.jobAlertEstado().subscribe({
+      next: (estado) => {
+        this.jobAlertActivo.set(Boolean(estado?.enabled));
+        this.cargandoJobAlert.set(false);
+      },
+      error: () => {
+        this.cargandoJobAlert.set(false);
+      },
+    });
+  }
+
+  alternarJobAlert(): void {
+    if (this.cargandoJobAlert() || this.guardandoJobAlert()) return;
+    const nuevo = !this.jobAlertActivo();
+    this.guardandoJobAlert.set(true);
+
+    this.svc.actualizarJobAlert(nuevo).subscribe({
+      next: (estado) => {
+        this.jobAlertActivo.set(Boolean(estado?.enabled ?? nuevo));
+        this.guardandoJobAlert.set(false);
+        this.toast.show(this.jobAlertActivo()
+          ? 'Alertas de empleo activadas.'
+          : 'Alertas de empleo desactivadas.');
+      },
+      error: (err) => {
+        this.guardandoJobAlert.set(false);
+        this.toast.show(err?.error?.error ?? 'No se pudo actualizar la alerta de empleo.');
       },
     });
   }
@@ -425,6 +515,29 @@ export class EmpleoComponent implements OnInit {
       faltantes: [],
       sugerencias: [],
       yaPostulado: true,
+    };
+  }
+
+  private desdeReciente(item: VacanteExternaReciente): Vacante {
+    return {
+      id: item.id,
+      clave: `ext:${item.id}`,
+      origen: 'externa',
+      cargo: item.cargo,
+      empresa: item.empresa,
+      ubicacion: item.ubicacion,
+      modalidad: item.modalidad,
+      salario: item.salario,
+      enlace: item.enlace,
+      descripcion: item.descripcion,
+      puntaje: item.puntaje ?? 0,
+      nivel: item.nivel ?? this.nivel(item.puntaje ?? 0),
+      origenPuntaje: item.origenPuntaje,
+      portal: item.portal || item.fuente || 'Externa',
+      coincidencias: item.coincidencias ?? [],
+      faltantes: item.faltantes ?? [],
+      sugerencias: item.sugerencias ?? [],
+      creadaEn: item.creadaEn,
     };
   }
 

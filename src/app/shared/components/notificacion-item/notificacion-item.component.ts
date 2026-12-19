@@ -223,6 +223,8 @@ export class NotificacionItemComponent implements OnInit {
       SOLICITUD_COMPARTIDO: 'fa-solid fa-share-nodes',
       COMPARTIDO_RESUELTO: 'fa-solid fa-share-nodes',
       PROYECTO_ACTUALIZADO: 'fa-solid fa-diagram-project',
+      VACANTE_EXTERNA: 'fa-solid fa-briefcase',
+      RESUMEN_VACANTES: 'fa-solid fa-briefcase',
       TOQUE_NFC: 'fa-solid fa-id-card',
       SEGURIDAD_SESION: 'fa-solid fa-shield-halved',
       RESUMEN_30_DIAS: 'fa-solid fa-chart-line',
@@ -270,12 +272,18 @@ export class NotificacionItemComponent implements OnInit {
       this.cambio.emit();
       return;
     }
-    const enlace = this.notificacion.enlace;
+    const enlace = this.enlaceDestino;
     this.cerrar.emit();
-    if (enlace && enlace.startsWith('/app/')) {
+    if (enlace) {
       this.router.navigateByUrl(enlace);
     }
     this.cambio.emit();
+  }
+
+  get enlaceDestino(): string | null {
+    const dato = this.notificacion.datos?.['enlace'];
+    const enlace = typeof dato === 'string' && dato.startsWith('/app/') ? dato : this.notificacion.enlace;
+    return enlace && enlace.startsWith('/app/') ? enlace : null;
   }
 
   cerrarModal(): void {

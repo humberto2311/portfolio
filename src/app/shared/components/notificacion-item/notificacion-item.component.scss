@@ -488,21 +488,59 @@
   }
 }
 
+.resumen-serie-bloque {
+  display: grid;
+  gap: 5px;
+}
+
 .resumen-serie {
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  height: 42px;
-  padding: 4px 2px 0;
+  height: 46px;
+  padding: 5px 3px 0;
   border-bottom: 1px solid $bg-border;
 }
 
 .resumen-barra {
   flex: 1;
   min-height: 2px;
-  border-radius: 3px 3px 0 0;
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
-  transition: height 0.25s ease;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 55%, transparent));
+  transition: height 0.25s ease, filter 0.15s ease;
+  animation: resumenBarraCrecer 0.45s ease both;
+
+  &:hover {
+    filter: brightness(1.18);
+  }
+
+  &--cero {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+}
+
+.resumen-serie__pie {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.65rem;
+  color: $text-muted;
+
+  i {
+    color: var(--accent);
+    font-size: 0.62rem;
+  }
+}
+
+@keyframes resumenBarraCrecer {
+  from { transform: scaleY(0); transform-origin: bottom; opacity: 0.4; }
+  to { transform: scaleY(1); transform-origin: bottom; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resumen-barra {
+    animation: none;
+  }
 }
 
 .resumen-card__pie {

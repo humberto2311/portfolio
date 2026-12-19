@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BusquedaEmpleo, Postulacion, VacanteEmpresa, VacanteEmpresaForm, VacanteRed } from '../models/empleo.model';
+import { BusquedaEmpleo, JobAlertEstado, PaginaVacantesRecientes, Postulacion, VacanteEmpresa, VacanteEmpresaForm, VacanteRed } from '../models/empleo.model';
 
 @Injectable({ providedIn: 'root' })
 export class EmpleoService {
@@ -60,6 +60,21 @@ export class EmpleoService {
   vacantesRed(): Observable<VacanteRed[]> {
     return this.http.get<VacanteRed[]>(`${this.base}/vacantes/red`)
       .pipe(catchError(() => of([])));
+  }
+
+  vacantesRecientes(page = 0, size = 20): Observable<PaginaVacantesRecientes> {
+    const params = new HttpParams().set('page', String(page)).set('size', String(size));
+    return this.http.get<PaginaVacantesRecientes>(`${this.base}/vacantes/recientes`, { params })
+      .pipe(catchError(() => of({ items: [], pagina: page, tamano: size, total: 0, hayMas: false })));
+  }
+
+  jobAlertEstado(): Observable<JobAlertEstado> {
+    return this.http.get<JobAlertEstado>(`${environment.apiUrl}/api/users/me/job-alerts`)
+      .pipe(catchError(() => of({ enabled: false })));
+  }
+
+  actualizarJobAlert(enabled: boolean): Observable<JobAlertEstado> {
+    return this.http.patch<JobAlertEstado>(`${environment.apiUrl}/api/users/me/job-alerts`, { enabled });
   }
 
   misPostulaciones(): Observable<Postulacion[]> {

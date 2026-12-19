@@ -89,9 +89,12 @@ export class EmpleoGraficoComponent implements AfterViewInit, OnChanges, OnDestr
   private listo = false;
   private pendiente: number | null = null;
   private firma = '';
+  private observador?: ResizeObserver;
+  private marcoObservado?: HTMLElement;
 
   ngAfterViewInit(): void {
     this.listo = true;
+    this.observarTamano();
     this.programar();
   }
 
@@ -106,6 +109,8 @@ export class EmpleoGraficoComponent implements AfterViewInit, OnChanges, OnDestr
       clearTimeout(this.pendiente);
       this.pendiente = null;
     }
+    this.observador?.disconnect();
+    this.observador = undefined;
     this.grafico?.destroy();
     this.grafico = null;
     this.firma = '';
@@ -117,6 +122,11 @@ export class EmpleoGraficoComponent implements AfterViewInit, OnChanges, OnDestr
 
   get totalVacantes(): number {
     return (this.vacantes ?? []).length;
+  }
+
+  get mejorPuntaje(): number {
+    if (this.seleccionada) return Math.min(99, this.seleccionada.puntaje ?? 0);
+    return (this.vacantes ?? []).reduce((maximo, vacante) => Math.max(maximo, vacante.puntaje ?? 0), 0);
   }
 
   get coincidencias(): string[] {
@@ -171,6 +181,28 @@ export class EmpleoGraficoComponent implements AfterViewInit, OnChanges, OnDestr
     return 'Cercanía de tu CV con cada convocatoria';
   }
 
+  get filasAccesibles(): { etiqueta: string; valor: number }[] {
+    const { etiquetas, valores } = this.datos();
+    return etiquetas.map((etiqueta, indice) => ({ etiqueta, valor: valores[indice] ?? 0 }));
+  }
+
+  get resumenAccesible(): string {
+    if (!this.hayDatos) return 'Aún no hay datos de vacantes para mostrar.';
+    const filas = this.filasAccesibles.map((fila) => `${fila.etiqueta}: ${fila.valor}%`).join('; ');
+    return `${this.titulo}. ${filas}`;
+  }
+
+  private observarTamano(): void {
+    const marco = this.lienzo?.nativeElement.parentElement;
+    if (!marco || typeof ResizeObserver === 'undefined') return;
+    this.marcoObservado = marco;
+    this.observador = new ResizeObserver(() => {
+      if (!this.listo) return;
+      this.programar();
+    });
+    this.observador.observe(marco);
+  }
+
   private programar(): void {
     if (!this.listo) return;
 
@@ -184,28 +216,22 @@ export class EmpleoGraficoComponent implements AfterViewInit, OnChanges, OnDestr
     }, 60);
   }
 
-  private firmaActual(): string {
-    const { etiquetas, valores } = this.datos();
-    return `${this.tipo}|${etiquetas.join('|')}|${valores.join('|')}`;
-  }
-
   private dibujar(): void {
     const lienzo = this.lienzo?.nativeElement;
     if (!lienzo || !this.hayDatos) return;
 
-    const firma = this.firmaActual();
-    if (firma === this.firma && this.grafico) {
-      return;
-    }
-    this.firma = firma;
+    const contenedor = lienzo.parentElement;
+    const ancho = Math.max(220, Math.round(contenedor?.clientWidth ?? 320));
+    const alto = Math.max(200, Math.round(contenedor?.clientHeight ?? 280));
 
     const { etiquetas, valores } = this.datos();
     if (!etiquetas.length) return;
 
-    const contenedor = lienzo.parentElement;
-
-    const ancho = Math.max(220, Math.round(contenedor?.clientWidth ?? 320));
-    const alto = Math.max(180, Math.round(contenedor?.clientHeight ?? 300));
+    const firma = `${this.tipo}|${ancho}x${alto}|${etiquetas.join('|')}|${valores.join('|')}`;
+    if (firma === this.firma && this.grafico) {
+      return;
+    }
+    this.firma = firma;
 
     registrarChart();
     this.grafico?.destroy();
@@ -216,50 +242,127 @@ export class EmpleoGraficoComponent implements AfterViewInit, OnChanges, OnDestr
     lienzo.style.height = `${alto}px`;
 
     const circular = this.tipo === 'torta';
+    const esBarras = this.tipo === 'barras';
     const esLinea = this.tipo === 'lineas' || this.tipo === 'area';
+    const movil = ancho < 520;
+    const reduceMovimiento = typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const textoPrincipal = this.cssVar('--text-primary', '#e2e8f0');
+    const textoSecundario = this.cssVar('--text-secondary', '#94a3b8');
+    const bordeSuave = this.cssVar('--border-soft', '#1e293b');
+    const fondoCard = this.cssVar('--bg-card', '#111a2e');
+    const fondoElevado = this.cssVar('--bg-elevated', '#171b21');
+    const acento = this.cssVar('--accent-cyan', '#38bdf8');
+    const grilla = this.transparente(textoSecundario, 0.16);
+
+    const etiquetasEje = etiquetas.map((etiqueta) => this.corto(etiqueta, movil ? 18 : 28));
+    const etiquetasTorta = etiquetas.map((etiqueta) => this.corto(etiqueta, movil ? 12 : 16));
+    const colores = valores.map((valor) => this.color(valor));
+
+    const ejeValor = {
+      beginAtZero: true,
+      max: 100,
+      grid: { color: grilla, drawTicks: false },
+      border: { display: false },
+      ticks: {
+        stepSize: 25,
+        padding: 6,
+        color: textoSecundario,
+        font: { size: movil ? 10 : 11 },
+        callback: (valor: string | number) => `${valor}%`,
+      },
+    };
+
+    const ejeCategoria = {
+      grid: { display: false, drawTicks: false },
+      border: { display: false },
+      ticks: {
+        color: textoSecundario,
+        font: { size: movil ? 10 : 11 },
+        maxRotation: 0,
+        minRotation: 0,
+        autoSkip: true,
+        autoSkipPadding: 10,
+        maxTicksLimit: esBarras ? Math.max(4, Math.floor(alto / 34)) : (movil ? 5 : 10),
+        padding: 6,
+        callback: (valor: string | number) => etiquetasEje[Number(valor)] ?? String(valor),
+      },
+    };
 
     this.grafico = new Chart(lienzo, {
       type: circular ? 'doughnut' : esLinea ? 'line' : 'bar',
       data: {
-        labels: etiquetas,
+        labels: circular ? etiquetasTorta : etiquetasEje,
         datasets: [
-          {
-            data: valores,
-            backgroundColor: circular ? PALETA : valores.map((valor) => this.color(valor)),
-            borderColor: circular ? '#0b1220' : valores.map((valor) => this.color(valor)),
-            borderWidth: circular ? 2 : 2,
-            borderRadius: circular ? 0 : 8,
-            fill: this.tipo === 'area',
-            tension: 0.35,
-            pointRadius: esLinea ? 3 : 0,
-            pointBackgroundColor: '#38bdf8',
-          },
+          circular
+            ? {
+                data: valores,
+                backgroundColor: PALETA,
+                borderColor: fondoCard,
+                borderWidth: 3,
+                hoverOffset: 8,
+              }
+            : {
+                data: valores,
+                backgroundColor: esLinea ? this.transparente(acento, 0.16) : colores,
+                borderColor: esLinea ? acento : colores,
+                borderWidth: 2,
+                borderRadius: esLinea ? 0 : 8,
+                borderSkipped: false,
+                fill: this.tipo === 'area',
+                tension: 0.35,
+                pointRadius: esLinea ? 3 : 0,
+                pointHoverRadius: esLinea ? 5 : 0,
+                pointBackgroundColor: acento,
+                pointBorderColor: fondoCard,
+                pointBorderWidth: 2,
+                maxBarThickness: 30,
+              },
         ],
       },
       options: {
         responsive: false,
         maintainAspectRatio: false,
-        animation: false,
         resizeDelay: 200,
-        indexAxis: this.tipo === 'barras' ? 'y' : 'x',
-        cutout: circular ? '58%' : undefined,
+        indexAxis: esBarras ? 'y' : 'x',
+        cutout: circular ? '62%' : undefined,
+        layout: { padding: { top: 8, right: 8, bottom: 2, left: 4 } },
+        interaction: { mode: esLinea ? 'index' : 'nearest', intersect: false },
+        animation: reduceMovimiento ? false : { duration: 450, easing: 'easeOutQuart' },
         plugins: {
           legend: {
             display: circular,
-            position: 'right',
-            labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true },
+            position: movil ? 'bottom' : 'right',
+            labels: {
+              boxWidth: 10,
+              boxHeight: 10,
+              usePointStyle: true,
+              pointStyle: 'circle',
+              padding: movil ? 6 : 8,
+              color: textoPrincipal,
+              font: { size: movil ? 10 : 11 },
+            },
           },
           tooltip: {
-            displayColors: false,
+            displayColors: true,
+            boxWidth: 8,
+            boxHeight: 8,
+            usePointStyle: true,
+            backgroundColor: this.transparente(fondoElevado, 0.96),
+            titleColor: textoPrincipal,
+            bodyColor: textoSecundario,
+            borderColor: bordeSuave,
+            borderWidth: 1,
+            cornerRadius: 10,
+            padding: 12,
             animation: { duration: 0 },
-            padding: 10,
             titleFont: { size: 12, weight: 'bold' },
             bodyFont: { size: 11 },
             callbacks: {
               title: (items) => {
                 if (!items.length) return '';
-                const indice = items[0].dataIndex;
-                return this.tituloTooltip(indice);
+                return this.tituloTooltip(items[0].dataIndex);
               },
               label: (contexto) => this.lineaTooltip(contexto.dataIndex),
             },
@@ -267,22 +370,37 @@ export class EmpleoGraficoComponent implements AfterViewInit, OnChanges, OnDestr
         },
         scales: circular
           ? {}
-          : {
-              x: {
-                beginAtZero: true,
-                max: 100,
-                grid: { color: 'rgba(148, 163, 184, .12)' },
-                ticks: { maxRotation: 0, autoSkip: false, callback: (valor) => `${valor}%` },
-              },
-              y: {
-                beginAtZero: true,
-                max: 100,
-                grid: { color: 'rgba(148, 163, 184, .12)' },
-                ticks: { callback: (valor) => `${valor}%` },
-              },
-            },
+          : esBarras
+            ? { x: ejeValor, y: ejeCategoria }
+            : { x: ejeCategoria, y: ejeValor },
       },
     });
+  }
+
+  private cssVar(nombre: string, respaldo: string): string {
+    const el = this.lienzo?.nativeElement;
+    if (!el) return respaldo;
+    const valor = getComputedStyle(el).getPropertyValue(nombre).trim();
+    return valor || respaldo;
+  }
+
+  private transparente(color: string, alfa: number): string {
+    const limpio = color.trim();
+    if (/^#[0-9a-f]{6}$/i.test(limpio)) {
+      const r = parseInt(limpio.slice(1, 3), 16);
+      const g = parseInt(limpio.slice(3, 5), 16);
+      const b = parseInt(limpio.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alfa})`;
+    }
+    if (/^#[0-9a-f]{3}$/i.test(limpio)) {
+      const r = parseInt(limpio[1] + limpio[1], 16);
+      const g = parseInt(limpio[2] + limpio[2], 16);
+      const b = parseInt(limpio[3] + limpio[3], 16);
+      return `rgba(${r}, ${g}, ${b}, ${alfa})`;
+    }
+    const rgb = limpio.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+    if (rgb) return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${alfa})`;
+    return `color-mix(in srgb, ${limpio} ${Math.round(alfa * 100)}%, transparent)`;
   }
 
   private datos(): { etiquetas: string[]; valores: number[] } {
@@ -399,12 +517,12 @@ export class EmpleoGraficoComponent implements AfterViewInit, OnChanges, OnDestr
   }
 
   private color(valor: number): string {
-    if (valor >= 70) return 'rgba(34, 197, 94, .85)';
-    if (valor >= 45) return 'rgba(245, 158, 11, .85)';
-    return 'rgba(248, 113, 113, .8)';
+    if (valor >= 70) return 'rgba(34, 197, 94, .88)';
+    if (valor >= 45) return 'rgba(245, 158, 11, .88)';
+    return 'rgba(248, 113, 113, .85)';
   }
 
-  private corto(texto: string): string {
-    return texto.length > 30 ? `${texto.slice(0, 30)}…` : texto;
+  private corto(texto: string, max = 30): string {
+    return texto.length > max ? `${texto.slice(0, max)}…` : texto;
   }
 }

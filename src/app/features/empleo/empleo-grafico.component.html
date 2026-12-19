@@ -1,95 +1,123 @@
 <div class="grafico">
-  <header class="grafico__cabecera">
-    <div class="grafico__titulo">
-      @if (seleccionada) {
-        <span class="grafico__etiqueta">Vacante seleccionada</span>
-        <h3>{{ seleccionada.cargo }}</h3>
-        <small>{{ seleccionada.empresa }}{{ seleccionada.ubicacion ? ' · ' + seleccionada.ubicacion : '' }}</small>
-      } @else {
-        <span class="grafico__etiqueta">Panorama</span>
-        <h3>{{ totalVacantes }} vacantes comparadas con tu CV</h3>
-        <small>Toca una vacante de la derecha para ver por qué conviene</small>
-      }
+  @if (!hayDatos) {
+    <div class="grafico__vacio" role="status">
+      <span class="grafico__vacio-icono"><i class="fa-regular fa-chart-bar" aria-hidden="true"></i></span>
+      <h3>Aún no hay datos de vacantes para mostrar</h3>
+      <p>Escribe un cargo arriba y pulsa <b>Buscar empleo</b> para comparar tu hoja de vida con las vacantes.</p>
     </div>
+  } @else {
+    <header class="grafico__cabecera">
+      <div class="grafico__titulo">
+        @if (seleccionada) {
+          <span class="grafico__etiqueta">Vacante seleccionada</span>
+          <h3>{{ seleccionada.cargo }}</h3>
+          <small>{{ seleccionada.empresa }}{{ seleccionada.ubicacion ? ' · ' + seleccionada.ubicacion : '' }}</small>
+        } @else {
+          <span class="grafico__etiqueta">Panorama</span>
+          <h3>{{ totalVacantes }} vacantes comparadas con tu CV</h3>
+          <small>Toca una vacante de la lista para ver por qué conviene</small>
+        }
+      </div>
+
+      @if (seleccionada) {
+        <div class="veredicto veredicto--{{ nivel }}">
+          <strong>{{ seleccionada.puntaje }}%</strong>
+          <span>{{ veredicto }}</span>
+        </div>
+      } @else {
+        <div class="grafico__metrica">
+          <strong>{{ mejorPuntaje }}%</strong>
+          <span>Mejor compatibilidad</span>
+        </div>
+      }
+    </header>
 
     @if (seleccionada) {
-      <div class="veredicto veredicto--{{ nivel }}">
-        <strong>{{ seleccionada.puntaje }}%</strong>
-        <span>{{ veredicto }}</span>
+      <div class="razones">
+        <article class="razon razon--{{ coincidencias.length ? 'ok' : 'falta' }}">
+          <header>
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            <span>Skills que ya tienes</span>
+            <strong>{{ coincidencias.length }}</strong>
+          </header>
+          @if (coincidencias.length) {
+            <div class="chips">
+              @for (punto of coincidencias.slice(0, 6); track punto) {
+                <span class="chip chip--ok">{{ punto }}</span>
+              }
+            </div>
+          } @else {
+            <p>La vacante no pide tecnologías concretas.</p>
+          }
+        </article>
+
+        <article class="razon razon--{{ brechas.length ? 'falta' : 'ok' }}">
+          <header>
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+            <span>Lo que te frena</span>
+            <strong>{{ brechas.length }}</strong>
+          </header>
+          @if (brechas.length) {
+            <div class="chips">
+              @for (punto of brechas.slice(0, 6); track punto) {
+                <span class="chip chip--falta">{{ punto }}</span>
+              }
+            </div>
+          } @else {
+            <p>Nada crítico: cumples lo que pide.</p>
+          }
+        </article>
+
+        <article class="razon">
+          <header>
+            <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+            <span>Experiencia</span>
+          </header>
+          <p>{{ resumenExperiencia }}</p>
+        </article>
       </div>
     }
-  </header>
 
-  @if (seleccionada) {
-    <div class="razones">
-      <article class="razon razon--{{ coincidencias.length ? 'ok' : 'falta' }}">
-        <header>
-          <i class="fa-solid fa-circle-check"></i>
-          <span>Skills que ya tienes</span>
-          <strong>{{ coincidencias.length }}</strong>
-        </header>
-        @if (coincidencias.length) {
-          <div class="chips">
-            @for (punto of coincidencias.slice(0, 6); track punto) {
-              <span class="chip chip--ok">{{ punto }}</span>
-            }
-          </div>
-        } @else {
-          <p>La vacante no pide tecnologías concretas.</p>
+    <div class="grafico__viz">
+      <div class="grafico__marco">
+        <canvas #lienzo role="img" [attr.aria-label]="resumenAccesible"></canvas>
+      </div>
+
+      <ul class="grafico__datos-ocultos" aria-label="Datos del gráfico">
+        @for (fila of filasAccesibles; track fila.etiqueta) {
+          <li>{{ fila.etiqueta }}: {{ fila.valor }}%</li>
         }
-      </article>
+      </ul>
 
-      <article class="razon razon--{{ brechas.length ? 'falta' : 'ok' }}">
-        <header>
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <span>Lo que te frena</span>
-          <strong>{{ brechas.length }}</strong>
-        </header>
-        @if (brechas.length) {
-          <div class="chips">
-            @for (punto of brechas.slice(0, 6); track punto) {
-              <span class="chip chip--falta">{{ punto }}</span>
-            }
-          </div>
-        } @else {
-          <p>Nada crítico: cumples lo que pide.</p>
-        }
-      </article>
+      <footer class="grafico__leyenda">
+        <div class="grafico__niveles">
+          @if (seleccionada) {
+            <span><i class="leyenda-dot leyenda-dot--ok" aria-hidden="true"></i> 70% o más · buena</span>
+            <span><i class="leyenda-dot leyenda-dot--media" aria-hidden="true"></i> 45–69% · parcial</span>
+            <span><i class="leyenda-dot leyenda-dot--baja" aria-hidden="true"></i> menos de 45% · baja</span>
+          } @else {
+            <span class="grafico__ayuda">Cada elemento es una vacante: más alto o más largo = mayor compatibilidad con tu CV.</span>
+            <span><i class="leyenda-dot leyenda-dot--ok" aria-hidden="true"></i> 70%+</span>
+            <span><i class="leyenda-dot leyenda-dot--media" aria-hidden="true"></i> 45–69%</span>
+            <span><i class="leyenda-dot leyenda-dot--baja" aria-hidden="true"></i> &lt;45%</span>
+          }
+        </div>
 
-      <article class="razon">
-        <header>
-          <i class="fa-solid fa-briefcase"></i>
-          <span>Experiencia</span>
-        </header>
-        <p>{{ resumenExperiencia }}</p>
-      </article>
+        <div class="grafico__tipos" role="group" aria-label="Tipo de gráfico">
+          @for (opcion of tipos; track opcion.valor) {
+            <button
+              type="button"
+              class="tipo"
+              [class.tipo--activo]="tipo === opcion.valor"
+              [attr.aria-label]="'Ver gráfico de ' + opcion.etiqueta.toLowerCase()"
+              [attr.aria-pressed]="tipo === opcion.valor"
+              (click)="cambiarTipo.emit(opcion.valor)"
+              [title]="opcion.etiqueta">
+              <i [class]="opcion.icono" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+      </footer>
     </div>
   }
-
-  <div class="grafico__marco">
-    <canvas #lienzo></canvas>
-  </div>
-
-  <footer class="grafico__leyenda">
-    @if (seleccionada) {
-      <span><i class="leyenda-dot leyenda-dot--ok"></i> cumple 70 %+</span>
-      <span><i class="leyenda-dot leyenda-dot--media"></i> parcial 45-69 %</span>
-      <span><i class="leyenda-dot leyenda-dot--baja"></i> bajo menos de 45 %</span>
-    } @else {
-      <span>Las barras mas largas son donde tienes mas opciones de pasar.</span>
-    }
-
-    <div class="grafico__tipos">
-      @for (opcion of tipos; track opcion.valor) {
-        <button
-          type="button"
-          class="tipo"
-          [class.tipo--activo]="tipo === opcion.valor"
-          (click)="cambiarTipo.emit(opcion.valor)"
-          [title]="opcion.etiqueta">
-          <i [class]="opcion.icono"></i>
-        </button>
-      }
-    </div>
-  </footer>
 </div>

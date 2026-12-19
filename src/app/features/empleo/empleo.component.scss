@@ -150,6 +150,13 @@
       }
     }
   }
+
+  &__toggles {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    flex-wrap: wrap;
+  }
 }
 
 .btn-buscar {
@@ -200,6 +207,11 @@
     border-color: transparent;
     background: linear-gradient(120deg, var(--accent-cyan, #38bdf8), #a78bfa);
     color: #06202e;
+  }
+
+  &:disabled {
+    opacity: .6;
+    cursor: progress;
   }
 }
 
@@ -449,6 +461,23 @@
   @media (max-width: 980px) {
     flex: none;
     max-height: 460px;
+  }
+}
+
+.recientes__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  flex-wrap: wrap;
+  margin-top: .65rem;
+  padding: .1rem .15rem 0;
+  font-size: .72rem;
+  color: var(--text-secondary, #94a3b8);
+
+  .btn {
+    padding: .38rem .7rem;
+    font-size: .74rem;
   }
 }
 

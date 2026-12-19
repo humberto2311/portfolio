@@ -84,6 +84,39 @@ export interface BusquedaEmpleo {
   iaDisponible?: boolean | null;
 }
 
+export interface VacanteExternaReciente {
+  id: string;
+  fuente?: string | null;
+  idExterno?: string | null;
+  cargo: string;
+  empresa?: string | null;
+  ubicacion?: string | null;
+  modalidad?: string | null;
+  salario?: string | null;
+  enlace?: string | null;
+  descripcion?: string | null;
+  portal?: string | null;
+  creadaEn?: string | null;
+  puntaje: number;
+  nivel?: 'alta' | 'media' | 'baja' | null;
+  origenPuntaje?: string | null;
+  coincidencias: string[];
+  faltantes: string[];
+  sugerencias: string[];
+}
+
+export interface PaginaVacantesRecientes {
+  items: VacanteExternaReciente[];
+  pagina: number;
+  tamano: number;
+  total: number;
+  hayMas: boolean;
+}
+
+export interface JobAlertEstado {
+  enabled: boolean;
+}
+
 export interface VacanteEmpresa {
   id: string;
   empresaId: string;

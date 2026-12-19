@@ -10,11 +10,12 @@ import { NavbarComponent } from '../shared/components/navbar/navbar.component';
 import { PrivateNavbarComponent } from './private-layout/navbar/navbar.component';
 import { FooterComponent } from '../shared/components/footer/footer.component';
 import { LoginModalComponent } from '../shared/components/login-modal/login-modal.component';
+import { ToastComponent } from '../features/perfil/components/toast/toast.component';
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [RouterOutlet, CommonModule, NavbarComponent, PrivateNavbarComponent, FooterComponent, LoginModalComponent],
+  imports: [RouterOutlet, CommonModule, NavbarComponent, PrivateNavbarComponent, FooterComponent, LoginModalComponent, ToastComponent],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss'
 })

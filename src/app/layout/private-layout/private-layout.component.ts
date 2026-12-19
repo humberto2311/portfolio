@@ -22,6 +22,7 @@ import { LlamadaService } from '../../core/services/llamada.service';
 import { MensajeEnVivo } from '../../core/models/chat.model';
 import { LlamadaEnVivo } from '../../core/models/llamada.model';
 import { LlamadaComponent } from '../../shared/components/llamada/llamada.component';
+import { ToastComponent } from '../../features/perfil/components/toast/toast.component';
 
 /** Lo que manda el servidor por WebSocket cuando alguien me envía un zumbido. */
 interface ZumbidoEnVivo {
@@ -34,13 +35,14 @@ interface ZumbidoEnVivo {
 @Component({
   selector: 'app-private-layout',
   standalone: true,
-  imports: [RouterOutlet, PrivateNavbarComponent, SideNavComponent, TabBarComponent, SidePanelComponent, FooterComponent, PrimerIngresoComponent, MensajesPastillaComponent, ImportarCvComponent, LlamadaComponent],
+  imports: [RouterOutlet, PrivateNavbarComponent, SideNavComponent, TabBarComponent, SidePanelComponent, FooterComponent, PrimerIngresoComponent, MensajesPastillaComponent, ImportarCvComponent, LlamadaComponent, ToastComponent],
   templateUrl: './private-layout.component.html',
   styleUrls: ['./private-layout.component.scss'],
 })
 export class PrivateLayoutComponent implements OnDestroy {
   readonly rail = inject(RailStateService);
   readonly anchoCompleto = signal(false);
+  readonly vistaMapa = signal(false);
   readonly avisoCuentaOculto = signal(this.leerAvisoCuenta());
   readonly empresa = inject(EmpresaService);
 
@@ -128,5 +130,6 @@ export class PrivateLayoutComponent implements OnDestroy {
       rama = rama.firstChild;
     }
     this.anchoCompleto.set(rama.data['anchoCompleto'] === true);
+    this.vistaMapa.set(rama.data['mapaCompleto'] === true);
   }
 }

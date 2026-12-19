@@ -1,0 +1,404 @@
+<div class="bolsa">
+  @if (!creando()) {
+    <header class="cabecera">
+      <div class="cabecera__texto">
+        <span class="cabecera__eyebrow"><i class="fa-solid fa-building"></i> Modo empresa</span>
+        <h1>Vacantes de la empresa</h1>
+        <p>Publica y gestiona vacantes para la red, revisa postulantes y busca talento por skill o rol.</p>
+      </div>
+
+      <app-selector-panel />
+    </header>
+  }
+
+  @if (cargando()) {
+    <div class="estado">
+      <i class="fa-solid fa-circle-notch fa-spin"></i>
+      <p>Cargando vacantes de la empresa…</p>
+    </div>
+  } @else if (!empresaActiva()) {
+    <div class="estado estado--vacio">
+      <i class="fa-solid fa-building-circle-arrow-right"></i>
+      <h2>Tu empresa aún no está activa</h2>
+      <p>Crea una empresa o entra a una desde tu cuenta para publicar vacantes y buscar talento.</p>
+      <a class="btn btn--prim" routerLink="/app/ajustes/cuenta" [queryParams]="{ tab: 'empresas' }">
+        <i class="fa-solid fa-plus"></i> Crear empresa
+      </a>
+    </div>
+  } @else {
+    @if (empresaActiva(); as empresa) {
+      @if (!creando()) {
+        <section class="empresa-banda">
+          <span class="empresa-banda__logo">
+            @if (empresa.logoUrl) {
+              <img [src]="empresa.logoUrl" [alt]="empresa.nombre" />
+            } @else {
+              {{ iniciales(empresa.nombre) }}
+            }
+          </span>
+          <div class="empresa-banda__datos">
+            <strong>{{ empresa.nombre }}</strong>
+            <small>Modo empresa · {{ rolActual() }} · {{ vacantes().length }} vacantes activas</small>
+          </div>
+          @if (puedeEditar()) {
+            <button type="button" class="btn btn--prim" (click)="abrirCreacion()">
+              <i class="fa-solid fa-plus"></i> Publicar vacante
+            </button>
+          }
+          <a class="btn btn--suave" routerLink="/app/empresa">
+            <i class="fa-solid fa-building"></i> Perfil de la empresa
+          </a>
+        </section>
+      }
+
+      @if (creando() && puedeEditar()) {
+        <section class="crear">
+          <header class="crear__cabecera">
+            <button type="button" class="crear__volver" (click)="cancelarCreacion()">
+              <i class="fa-solid fa-arrow-left"></i> Volver a vacantes
+            </button>
+            <div class="crear__titulo">
+              <span class="crear__eyebrow"><i class="fa-solid fa-bullhorn"></i> Nueva vacante</span>
+              <h2>Publica tu oferta de empleo</h2>
+            </div>
+            <div class="crear__empresa">
+              <span class="crear__empresa-logo">
+                @if (empresa.logoUrl) {
+                  <img [src]="empresa.logoUrl" [alt]="empresa.nombre" />
+                } @else {
+                  {{ iniciales(empresa.nombre) }}
+                }
+              </span>
+              <span class="crear__empresa-datos">
+                <strong>{{ empresa.nombre }}</strong>
+                <small>{{ rolActual() }}</small>
+              </span>
+            </div>
+            <app-selector-panel />
+          </header>
+
+          <div class="crear__grid">
+            <form class="crear__form" (ngSubmit)="publicar()">
+              <div class="form-card">
+                <section class="grupo">
+                  <header class="grupo__cabecera">
+                    <span class="grupo__paso">1</span>
+                    <div>
+                      <h3>Información del puesto</h3>
+                      <p>Lo esencial para que los candidatos entiendan la vacante.</p>
+                    </div>
+                  </header>
+
+                  <div class="formulario">
+                    <label class="campo campo--ancho">
+                      <span>Cargo o título de la vacante *</span>
+                      <input
+                        type="text"
+                        name="cargo"
+                        placeholder="Ej. Desarrollador Backend Java"
+                        [ngModel]="cargo()"
+                        (ngModelChange)="cargo.set($event)" />
+                    </label>
+
+                    <label class="campo">
+                      <span>Ubicación</span>
+                      <input
+                        type="text"
+                        name="ubicacion"
+                        placeholder="Ej. Medellín, Colombia"
+                        [ngModel]="ubicacion()"
+                        (ngModelChange)="ubicacion.set($event)" />
+                    </label>
+
+                    <label class="campo">
+                      <span>Salario</span>
+                      <input
+                        type="text"
+                        name="salario"
+                        placeholder="Ej. $4.500.000 - $6.000.000"
+                        [ngModel]="salario()"
+                        (ngModelChange)="salario.set($event)" />
+                    </label>
+
+                    <div class="campo campo--ancho">
+                      <span>Modalidad de trabajo</span>
+                      <div class="modalidades" role="group" aria-label="Modalidad de trabajo">
+                        @for (opcion of modalidades; track opcion) {
+                          <button
+                            type="button"
+                            class="modalidad"
+                            [class.modalidad--activa]="modalidad() === opcion"
+                            [attr.aria-pressed]="modalidad() === opcion"
+                            (click)="elegirModalidad(opcion)">
+                            <i
+                              class="fa-solid"
+                              [class.fa-building]="opcion === 'Presencial'"
+                              [class.fa-house-chimney]="opcion === 'Híbrido'"
+                              [class.fa-laptop-house]="opcion === 'Remoto'"></i>
+                            {{ opcion }}
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="grupo">
+                  <header class="grupo__cabecera">
+                    <span class="grupo__paso">2</span>
+                    <div>
+                      <h3>Descripción del puesto</h3>
+                      <p>Funciones, requisitos y beneficios.</p>
+                    </div>
+                  </header>
+
+                  <label class="campo campo--ancho">
+                    <span>Descripción</span>
+                    <textarea
+                      name="descripcion"
+                      rows="4"
+                      [attr.maxlength]="descripcionMax"
+                      placeholder="Funciones principales, requisitos, conocimientos técnicos y beneficios."
+                      [ngModel]="descripcion()"
+                      (ngModelChange)="descripcion.set($event)"></textarea>
+                    <small class="contador">{{ descripcion().length }} / {{ descripcionMax }}</small>
+                  </label>
+
+                  <p class="grupo__tip">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    Incluye tecnologías, seniority, años de experiencia y beneficios.
+                  </p>
+                </section>
+
+                <section class="grupo">
+                  <header class="grupo__cabecera">
+                    <span class="grupo__paso">3</span>
+                    <div>
+                      <h3>Publicación</h3>
+                      <p>Opcionalmente agrega un enlace externo.</p>
+                    </div>
+                  </header>
+
+                  <label class="campo campo--ancho">
+                    <span>Enlace externo (opcional)</span>
+                    <input
+                      type="url"
+                      name="enlace"
+                      placeholder="https://ejemplo.co/vacante"
+                      [ngModel]="enlace()"
+                      (ngModelChange)="enlace.set($event)" />
+                  </label>
+
+                  @if (formError()) {
+                    <p class="aviso aviso--error">
+                      <i class="fa-solid fa-triangle-exclamation"></i> {{ formError() }}
+                    </p>
+                  }
+
+                  <div class="crear__acciones">
+                    <button type="button" class="btn btn--suave" [disabled]="publicando()" (click)="cancelarCreacion()">
+                      Cancelar
+                    </button>
+                    <button type="submit" class="btn btn--prim" [disabled]="publicando() || !cargo().trim()">
+                      @if (publicando()) {
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Publicando…
+                      } @else {
+                        <i class="fa-solid fa-bullhorn"></i> Publicar vacante
+                      }
+                    </button>
+                  </div>
+                </section>
+              </div>
+            </form>
+
+            <aside class="crear__lado">
+              <section class="preview">
+                <header class="preview__cabecera">
+                  <span><i class="fa-solid fa-eye"></i> Vista previa</span>
+                  <small>Así la verán los candidatos</small>
+                </header>
+
+                <article class="preview-card">
+                  <div class="preview-card__marca">
+                    <span class="preview-card__logo">
+                      @if (empresa.logoUrl) {
+                        <img [src]="empresa.logoUrl" [alt]="empresa.nombre" />
+                      } @else {
+                        {{ iniciales(empresa.nombre) }}
+                      }
+                    </span>
+                    <div>
+                      <small>{{ empresa.nombre }}</small>
+                      <h4>{{ cargo().trim() || 'Nombre del cargo' }}</h4>
+                    </div>
+                  </div>
+
+                  <div class="preview-card__meta">
+                    <span><i class="fa-solid fa-location-dot"></i> {{ ubicacion().trim() || 'Ubicación' }}</span>
+                    <span><i class="fa-solid fa-laptop-house"></i> {{ modalidad() || 'Modalidad' }}</span>
+                    <span><i class="fa-solid fa-money-bill-wave"></i> {{ salario().trim() || 'Salario a convenir' }}</span>
+                  </div>
+
+                  <p class="preview-card__desc">
+                    {{ descripcion().trim() || 'Aquí se mostrará la descripción de la vacante que escribas.' }}
+                  </p>
+                </article>
+              </section>
+
+              <section class="checklist">
+                <header>
+                  <h3><i class="fa-solid fa-clipboard-check"></i> Antes de publicar</h3>
+                </header>
+                <ul>
+                  <li [class.check--ok]="cargo().trim().length > 0">
+                    <i class="fa-solid" [class.fa-circle-check]="cargo().trim().length > 0" [class.fa-circle]="cargo().trim().length === 0"></i>
+                    Cargo obligatorio
+                  </li>
+                  <li [class.check--ok]="ubicacion().trim().length > 0">
+                    <i class="fa-solid" [class.fa-circle-check]="ubicacion().trim().length > 0" [class.fa-circle]="ubicacion().trim().length === 0"></i>
+                    Ubicación clara
+                  </li>
+                  <li [class.check--ok]="modalidad().length > 0">
+                    <i class="fa-solid" [class.fa-circle-check]="modalidad().length > 0" [class.fa-circle]="modalidad().length === 0"></i>
+                    Modalidad de trabajo
+                  </li>
+                  <li [class.check--ok]="descripcion().trim().length > 0">
+                    <i class="fa-solid" [class.fa-circle-check]="descripcion().trim().length > 0" [class.fa-circle]="descripcion().trim().length === 0"></i>
+                    Descripción del puesto
+                  </li>
+                  <li [class.check--ok]="enlace().trim().length === 0 || urlSegura(enlace()) !== null">
+                    <i class="fa-solid" [class.fa-circle-check]="enlace().trim().length === 0 || urlSegura(enlace()) !== null" [class.fa-circle]="enlace().trim().length > 0 && urlSegura(enlace()) === null"></i>
+                    Enlace válido o vacío
+                  </li>
+                </ul>
+              </section>
+            </aside>
+          </div>
+        </section>
+      } @else {
+        @if (!puedeEditar()) {
+          <p class="aviso aviso--bloqueo">
+            <i class="fa-solid fa-lock"></i>
+            Tu rol ({{ rolActual() }}) permite ver las vacantes y sus postulantes, pero no publicar ni cerrar vacantes.
+          </p>
+        }
+
+        <section class="panel panel--lista">
+          <header class="panel__cabecera">
+            <div>
+              <h2><i class="fa-solid fa-list-check"></i> Vacantes publicadas <em>{{ vacantes().length }}</em></h2>
+              <small>Solo se muestran las vacantes activas.</small>
+            </div>
+            @if (puedeEditar()) {
+              <button type="button" class="btn btn--prim" (click)="abrirCreacion()">
+                <i class="fa-solid fa-plus"></i> Nueva vacante
+              </button>
+            }
+          </header>
+
+          @if (vacantes().length) {
+            <ul class="vacantes">
+              @for (vacante of vacantes(); track vacante.id) {
+                <li class="vacante">
+                  <div class="vacante__cabecera">
+                    <strong>{{ vacante.cargo }}</strong>
+                    <span class="vacante__estado"><i class="fa-solid fa-circle-check"></i> Activa</span>
+                  </div>
+
+                  <p class="vacante__meta">
+                    @if (vacante.ubicacion) {
+                      <span><i class="fa-solid fa-location-dot"></i> {{ vacante.ubicacion }}</span>
+                    }
+                    @if (vacante.modalidad) {
+                      <span><i class="fa-solid fa-building"></i> {{ vacante.modalidad }}</span>
+                    }
+                    @if (vacante.salario) {
+                      <span><i class="fa-solid fa-money-bill-wave"></i> {{ vacante.salario }}</span>
+                    }
+                    <span><i class="fa-solid fa-calendar"></i> {{ fecha(vacante.creadaEn) }}</span>
+                  </p>
+
+                  @if (vacante.descripcion) {
+                    <p class="vacante__descripcion">{{ vacante.descripcion }}</p>
+                  }
+
+                  <div class="vacante__acciones">
+                    @if (urlSegura(vacante.enlace); as url) {
+                      <a class="btn btn--suave" [href]="url" target="_blank" rel="noopener">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Ver enlace
+                      </a>
+                    }
+                    <button type="button" class="btn btn--suave" [disabled]="cargandoPostulaciones() === vacante.id" (click)="verPostulantes(vacante)">
+                      @if (cargandoPostulaciones() === vacante.id) {
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Cargando…
+                      } @else {
+                        <i class="fa-solid fa-users"></i>
+                        {{ postulacionesAbiertas()?.vacanteId === vacante.id ? 'Ocultar postulantes' : 'Ver postulantes' }}
+                      }
+                    </button>
+                    @if (puedeEditar()) {
+                      <button type="button" class="btn btn--peligro" [disabled]="cerrando() === vacante.id" (click)="cerrar(vacante)">
+                        @if (cerrando() === vacante.id) {
+                          <i class="fa-solid fa-circle-notch fa-spin"></i> Cerrando…
+                        } @else {
+                          <i class="fa-solid fa-xmark"></i> Cerrar vacante
+                        }
+                      </button>
+                    }
+                  </div>
+
+                  @if (postulacionesAbiertas()?.vacanteId === vacante.id) {
+                    <div class="postulantes">
+                      @if (postulacionesAbiertas()?.items?.length) {
+                        <ul class="postulantes__lista">
+                          @for (postulacion of postulacionesAbiertas()?.items ?? []; track postulacion.id) {
+                            <li class="postulante">
+                              <span class="postulante__avatar">{{ iniciales(postulacion.candidatoNombre) }}</span>
+                              <div class="postulante__datos">
+                                <strong>{{ postulacion.candidatoNombre || 'Candidato de NFSocial' }}</strong>
+                                <small>{{ postulacion.candidatoEmail }}</small>
+                                @if (postulacion.mensaje) {
+                                  <p>{{ postulacion.mensaje }}</p>
+                                }
+                                <span class="postulante__meta">
+                                  <span><i class="fa-solid fa-calendar"></i> {{ fecha(postulacion.creadaEn) }}</span>
+                                  <span class="postulante__estado"><i class="fa-solid fa-paper-plane"></i> {{ postulacion.estado }}</span>
+                                </span>
+                              </div>
+                              <span class="postulante__puntaje">
+                                <strong>{{ postulacion.puntaje }}%</strong>
+                                <small>afinidad</small>
+                              </span>
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <p class="postulantes__vacio">
+                          <i class="fa-regular fa-folder-open"></i> Todavía no hay postulaciones para esta vacante.
+                        </p>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="vacio-bloque">
+              <i class="fa-regular fa-folder-open"></i>
+              <p>Todavía no hay vacantes publicadas. Crea la primera para que aparezca en la red.</p>
+              @if (puedeEditar()) {
+                <button type="button" class="btn btn--prim" (click)="abrirCreacion()">
+                  <i class="fa-solid fa-plus"></i> Publicar primera vacante
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <section class="talento-bloque">
+        <app-talento [empresaId]="empresa.id" />
+      </section>
+    }
+  }
+</div>

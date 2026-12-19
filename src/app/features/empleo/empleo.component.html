@@ -1,248 +1,546 @@
 <div class="empleo">
   <header class="cabecera">
     <div class="cabecera__texto">
-      <h1><i class="fa-solid fa-briefcase"></i> Buscar trabajo</h1>
-      <p>Comparamos cada vacante con tu hoja de vida y te decimos dónde tienes más opciones.</p>
+      <span class="cabecera__eyebrow"><i class="fa-solid fa-compass"></i> Modo personal</span>
+      <h1>Encuentra tu próximo empleo</h1>
+      <p>Busca en portales externos y en la bolsa de empresas de NFSocial, con tu compatibilidad calculada.</p>
     </div>
-
     <app-selector-panel />
-
-    @if (busqueda(); as resumen) {
-      <div class="cabecera__datos">
-        <span><strong>{{ resultados.length }}</strong> vacantes</span>
-        <span><strong>{{ resumen.mejorPuntaje }}%</strong> mejor cercanía</span>
-        @if (resumen.cacheada) {
-          <span class="cabecera__cache"><i class="fa-solid fa-database"></i> caché {{ resumen.horasRestantes }} h</span>
-        }
-      </div>
-    }
   </header>
 
-  <!-- ============ 1. FILTROS (siempre arriba) ============ -->
   <section class="buscador">
-    <label class="campo campo--ancho">
-      <span>Cargo o tecnología</span>
-      <input type="text" placeholder="Desarrollador Java, analista de datos, diseño gráfico…"
-             [ngModel]="termino()" (ngModelChange)="termino.set($event)" (keyup.enter)="buscar()" />
-    </label>
+    <div class="buscador__fila">
+      <label class="buscador__campo buscador__campo--cargo">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input
+          type="text"
+          placeholder="Cargo, tecnología o palabra clave"
+          aria-label="Cargo, tecnología o palabra clave"
+          [ngModel]="termino()"
+          (ngModelChange)="termino.set($event)"
+          (keyup.enter)="buscar()" />
+      </label>
 
-    <label class="campo">
-      <span>Ciudad</span>
-      <input type="text" placeholder="Medellín" [ngModel]="ciudad()" (ngModelChange)="ciudad.set($event)" />
-    </label>
+      <label class="buscador__campo">
+        <i class="fa-solid fa-location-dot"></i>
+        <input
+          type="text"
+          placeholder="Ciudad"
+          aria-label="Ciudad"
+          [ngModel]="ciudad()"
+          (ngModelChange)="ciudad.set($event)"
+          (keyup.enter)="buscar()" />
+      </label>
 
-    <label class="campo">
-      <span>Modalidad</span>
-      <select [ngModel]="modalidad()" (ngModelChange)="modalidad.set($event)">
-        @for (opcion of modalidades; track opcion) {
-          <option [value]="opcion">{{ opcion || 'Cualquiera' }}</option>
+      <label class="buscador__campo buscador__campo--select">
+        <i class="fa-solid fa-laptop-house"></i>
+        <select aria-label="Modalidad" [ngModel]="modalidad()" (ngModelChange)="modalidad.set($event)">
+          @for (opcion of modalidades; track opcion) {
+            <option [value]="opcion">{{ opcion || 'Modalidad' }}</option>
+          }
+        </select>
+      </label>
+
+      <button type="button" class="btn-buscar" [disabled]="buscando()" (click)="buscar()">
+        @if (buscando()) {
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Buscando…
+        } @else {
+          <i class="fa-solid fa-magnifying-glass"></i> Buscar empleo
         }
-      </select>
-    </label>
-
-    <label class="campo campo--ia" title="Refina el puntaje con IA (opcional)">
-      <span>Opción IA</span>
-      <button type="button" class="interruptor" [class.interruptor--on]="filtroIa()"
-              (click)="filtroIa.set(!filtroIa())" role="switch" [attr.aria-checked]="filtroIa()">
-        <i class="fa-solid fa-robot"></i>
-        <em>{{ filtroIa() ? 'ON' : 'OFF' }}</em>
       </button>
-    </label>
+    </div>
 
-    <button type="button" class="btn-buscar" [disabled]="buscando()" (click)="buscar()">
-      @if (buscando()) {
-        <i class="fa-solid fa-circle-notch fa-spin"></i> Buscando…
-      } @else {
-        <i class="fa-solid fa-magnifying-glass"></i> Buscar trabajo
-      }
-    </button>
+    <div class="buscador__pie">
+      <span><i class="fa-solid fa-wand-magic-sparkles"></i> Pulsa Buscar empleo para traer también vacantes de portales externos.</span>
+      <button
+        type="button"
+        class="ia-toggle"
+        [class.ia-toggle--on]="filtroIa()"
+        role="switch"
+        [attr.aria-checked]="filtroIa()"
+        (click)="filtroIa.set(!filtroIa())">
+        <i class="fa-solid fa-robot"></i> IA {{ filtroIa() ? 'ON' : 'OFF' }}
+      </button>
+    </div>
   </section>
 
   @if (error()) {
     <p class="aviso aviso--error"><i class="fa-solid fa-triangle-exclamation"></i> {{ error() }}</p>
   }
 
-  <!-- ============ 2. GRÁFICO + VACANTES (lado a lado) ============ -->
-  <section class="tablero">
-    <!-- Columna izquierda: gráfico -->
-    <aside class="tablero__grafico">
-      @if (cargandoGrafico()) {
-        <div class="estado">
-          <i class="fa-solid fa-circle-notch fa-spin"></i>
-          <p>Analizando tu hoja de vida…</p>
-        </div>
-      } @else {
-        <app-empleo-grafico
-          [vacantes]="vacantesVisibles"
-          [seleccionada]="detalle()"
-          [aniosExperiencia]="aniosExperiencia"
-          [tipo]="tipoGrafico()"
-          (cambiarTipo)="tipoGrafico.set($event)"></app-empleo-grafico>
+  @if (busqueda()?.aviso) {
+    <p class="aviso"><i class="fa-solid fa-circle-info"></i> {{ busqueda()?.aviso }}</p>
+  }
 
-        @if (aniosExperiencia) {
-          <p class="tablero__nota">
-            <i class="fa-solid fa-user-check"></i> {{ aniosExperiencia }} años de experiencia en tu CV
-          </p>
-        }
+  <nav class="fuentes" aria-label="Origen de las vacantes">
+    <div class="fuentes__tabs">
+      <button type="button" class="fuente" [class.fuente--activa]="fuente() === 'todas'" (click)="cambiarFuente('todas')">
+        <i class="fa-solid fa-layer-group"></i> Todas <em>{{ totalTodas() }}</em>
+      </button>
+      <button type="button" class="fuente" [class.fuente--activa]="fuente() === 'externas'" (click)="cambiarFuente('externas')">
+        <i class="fa-solid fa-earth-americas"></i> Externas <em>{{ totalExternas() }}</em>
+      </button>
+      <button type="button" class="fuente" [class.fuente--activa]="fuente() === 'red'" (click)="cambiarFuente('red')">
+        <i class="fa-solid fa-building"></i> NFSocial <em>{{ totalRed() }}</em>
+      </button>
+      <button type="button" class="fuente" [class.fuente--activa]="fuente() === 'postulaciones'" (click)="cambiarFuente('postulaciones')">
+        <i class="fa-solid fa-paper-plane"></i> Mis postulaciones <em>{{ totalPostulaciones() }}</em>
+      </button>
+    </div>
+
+    <span class="fuentes__resumen">
+      <strong>{{ totalVisible() }}</strong> visibles · mejor <strong>{{ mejorVisible() }}%</strong>
+    </span>
+  </nav>
+
+  <section class="panorama">
+    <header class="panorama__cabecera">
+      <div>
+        <h2><i class="fa-solid fa-chart-column"></i> Gráfico de compatibilidad</h2>
+        <small>Compara tu hoja de vida con las vacantes externas y las publicadas por empresas en NFSocial.</small>
+      </div>
+      <div class="panorama__fuentes">
+        <span class="origen-tag origen-tag--externa"><i class="fa-solid fa-earth-americas"></i> Externas {{ totalExternas() }}</span>
+        <span class="origen-tag origen-tag--red"><i class="fa-solid fa-building"></i> NFSocial {{ totalRed() }}</span>
+      </div>
+    </header>
+
+    @if (cargandoGrafico()) {
+      <div class="estado estado--compacto">
+        <i class="fa-solid fa-circle-notch fa-spin"></i>
+        <p>Analizando tu hoja de vida…</p>
+      </div>
+    } @else if (vacantesParaGrafico().length) {
+      <app-empleo-grafico
+        [vacantes]="vacantesParaGrafico()"
+        [seleccionada]="null"
+        [aniosExperiencia]="aniosExperiencia()"
+        [tipo]="tipoGrafico()"
+        (cambiarTipo)="tipoGrafico.set($event)"></app-empleo-grafico>
+      @if (aniosExperiencia()) {
+        <p class="panorama__nota">
+          <i class="fa-solid fa-user-check"></i> {{ aniosExperiencia() }} años de experiencia en tu CV
+        </p>
+      }
+    } @else {
+      <div class="estado estado--compacto">
+        <i class="fa-regular fa-chart-bar"></i>
+        <p>Escribe un cargo arriba y pulsa <b>Buscar empleo</b> para comparar vacantes externas y de la red.</p>
+      </div>
+    }
+  </section>
+
+  <section class="tablero">
+    <aside class="resultados">
+      <header class="resultados__cabecera">
+        <div>
+          <h2>
+            @switch (fuente()) {
+              @case ('externas') { Vacantes externas }
+              @case ('red') { Bolsa de empleo NFSocial }
+              @case ('postulaciones') { Mis postulaciones }
+              @default { Vacantes para ti }
+            }
+          </h2>
+          <small>Ordenadas por compatibilidad con tu hoja de vida.</small>
+        </div>
+        <span class="resultados__contador">{{ totalVisible() }}</span>
+      </header>
+
+      @if (buscando() && fuente() !== 'externas' && fuente() !== 'todas') {
+        <div class="estado estado--compacto">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          <p>Consultando portales externos…</p>
+        </div>
+      } @else if (cargandoRed() && (fuente() === 'todas' || fuente() === 'red')) {
+        <div class="estado estado--compacto">
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          <p>Cargando la bolsa de empleo…</p>
+        </div>
+      } @else if (vacantesListado().length) {
+        <ul class="ofertas">
+          @for (vacante of vacantesListado(); track clave(vacante)) {
+            <li>
+              <button
+                type="button"
+                class="oferta"
+                [class.oferta--activa]="esSeleccionada(vacante)"
+                (click)="seleccionar(vacante)">
+                <span class="oferta__top">
+                  <span class="oferta__logo">
+                    @if (vacante.empresaLogoUrl) {
+                      <img [src]="vacante.empresaLogoUrl" [alt]="vacante.empresa ?? 'Empresa'" />
+                    } @else {
+                      {{ iniciales(vacante.empresa) }}
+                    }
+                  </span>
+                  <span class="oferta__empresa">
+                    <strong>{{ vacante.empresa || 'Empresa' }}</strong>
+                    <span class="origen-tag origen-tag--{{ vacante.origen }}">
+                      <i class="fa-solid" [class.fa-building]="vacante.origen === 'red'" [class.fa-earth-americas]="vacante.origen === 'externa'"></i>
+                      {{ vacante.origen === 'red' ? 'NFSocial' : (vacante.portal || 'Externa') }}
+                    </span>
+                  </span>
+                  <span class="aro aro--{{ nivel(vacante.puntaje) }}">
+                    <strong>{{ vacante.puntaje }}%</strong>
+                  </span>
+                </span>
+
+                <strong class="oferta__cargo">{{ vacante.cargo }}</strong>
+
+                <span class="oferta__meta">
+                  @if (vacante.ubicacion) {
+                    <span><i class="fa-solid fa-location-dot"></i> {{ vacante.ubicacion }}</span>
+                  }
+                  @if (vacante.modalidad) {
+                    <span><i class="fa-solid fa-laptop-house"></i> {{ vacante.modalidad }}</span>
+                  }
+                  @if (vacante.salario) {
+                    <span><i class="fa-solid fa-money-bill-wave"></i> {{ vacante.salario }}</span>
+                  }
+                </span>
+
+                @if (vacante.descripcion) {
+                  <span class="oferta__texto">{{ vacante.descripcion }}</span>
+                }
+
+                <span class="oferta__pie">
+                  <span class="chips">
+                    @for (punto of vacante.coincidencias.slice(0, 2); track punto) {
+                      <span class="chip chip--ok">{{ punto }}</span>
+                    }
+                  </span>
+                  @if (vacante.yaPostulado) {
+                    <span class="estado-post"><i class="fa-solid fa-paper-plane"></i> {{ estadoEtiqueta(vacante.estadoPostulacion) }}</span>
+                  } @else if (fecha(vacante.creadaEn)) {
+                    <span class="oferta__fecha">{{ fecha(vacante.creadaEn) }}</span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="estado">
+          <i class="fa-regular fa-folder-open"></i>
+          @switch (fuente()) {
+            @case ('postulaciones') {
+              <p>Todavía no te has postulado a ninguna vacante de NFSocial. Abre una en <b>NFSocial</b> o <b>Todas</b> y pulsa <b>Postularme</b>.</p>
+            }
+            @case ('externas') {
+              <p>Sin vacantes externas todavía. Escribe un cargo arriba y pulsa <b>Buscar empleo</b>.</p>
+            }
+            @case ('red') {
+              <p>No hay vacantes de la red que coincidan con tu búsqueda. Prueba con otro cargo, ciudad o modalidad.</p>
+            }
+            @default {
+              <p>No encontramos vacantes con esos filtros. Ajusta el cargo, la ciudad o la modalidad.</p>
+            }
+          }
+        </div>
       }
     </aside>
 
-    <!-- Columna derecha: vacantes, con scroll propio -->
-    <div class="tablero__lista">
-      @if (buscando()) {
-        <div class="estado">
-          <i class="fa-solid fa-circle-notch fa-spin"></i>
-          <p>Consultando los portales y comparando vacantes con tu CV…</p>
-        </div>
-      } @else {
-        @if (busqueda(); as datos) {
-          @if (datos.aviso) {
-            <p class="aviso">
-              <i class="fa-solid fa-circle-info"></i> {{ datos.aviso }}
-            </p>
-          }
-        }
+    <section class="detalle">
+      @if (detalle(); as vacante) {
+        <header class="detalle__cabecera">
+          <span class="detalle__logo">
+            @if (vacante.empresaLogoUrl) {
+              <img [src]="vacante.empresaLogoUrl" [alt]="vacante.empresa ?? 'Empresa'" />
+            } @else {
+              {{ iniciales(vacante.empresa) }}
+            }
+          </span>
+          <div class="detalle__empresa">
+            @if (vacante.empresaSlug) {
+              <a [routerLink]="['/empresa', vacante.empresaSlug]">{{ vacante.empresa || 'Empresa' }}</a>
+            } @else {
+              <strong>{{ vacante.empresa || 'Empresa' }}</strong>
+            }
+            <span class="origen-tag origen-tag--{{ vacante.origen }}">
+              <i class="fa-solid" [class.fa-building]="vacante.origen === 'red'" [class.fa-earth-americas]="vacante.origen === 'externa'"></i>
+              {{ vacante.origen === 'red' ? 'Publicada en NFSocial' : ('Portal externo' + (vacante.portal ? ' · ' + vacante.portal : '')) }}
+            </span>
+          </div>
+          <span class="aro aro--{{ nivel(vacante.puntaje) }} aro--grande">
+            <strong>{{ vacante.puntaje }}%</strong>
+          </span>
+        </header>
 
-        @if (resultados.length) {
-          <header class="tablero__cabecera">
-            <h2>Convocatorias ({{ resultados.length }})</h2>
-            <small>Hunde una para ver su gráfico</small>
+        <h2 class="detalle__cargo">{{ vacante.cargo }}</h2>
+
+        <div class="detalle__meta">
+          <div>
+            <small><i class="fa-solid fa-location-dot"></i> Ubicación</small>
+            <strong>{{ vacante.ubicacion || 'No especificada' }}</strong>
+          </div>
+          <div>
+            <small><i class="fa-solid fa-laptop-house"></i> Modalidad</small>
+            <strong>{{ vacante.modalidad || 'No especificada' }}</strong>
+          </div>
+          <div>
+            <small><i class="fa-solid fa-money-bill-wave"></i> Salario</small>
+            <strong>{{ vacante.salario || 'A convenir' }}</strong>
+          </div>
+          <div>
+            @if (vacante.creadaPostulacion) {
+              <small><i class="fa-solid fa-paper-plane"></i> Postulada el</small>
+              <strong>{{ fecha(vacante.creadaPostulacion) }}</strong>
+            } @else {
+              <small><i class="fa-solid fa-calendar"></i> Publicada</small>
+              <strong>{{ fecha(vacante.creadaEn) || 'Reciente' }}</strong>
+            }
+          </div>
+        </div>
+
+        <div class="detalle__acciones">
+          @if (vacante.origen === 'red') {
+            @if (vacante.yaPostulado) {
+              <span class="post-enviada"><i class="fa-solid fa-circle-check"></i> Postulación {{ estadoEtiqueta(vacante.estadoPostulacion).toLowerCase() }}</span>
+              <button
+                type="button"
+                class="btn btn--suave"
+                [disabled]="!!retirandoId() && retirandoId() === (vacante.postulacionId || '')"
+                (click)="retirarPostulacion(vacante)">
+                @if (retirandoId() && retirandoId() === (vacante.postulacionId || '')) {
+                  <i class="fa-solid fa-circle-notch fa-spin"></i> Retirando…
+                } @else {
+                  <i class="fa-solid fa-rotate-left"></i> Retirar postulación
+                }
+              </button>
+            } @else {
+              <button type="button" class="btn btn--prim btn--grande" (click)="abrirModalPostular(vacante)">
+                <i class="fa-solid fa-paper-plane"></i> Postularme
+              </button>
+            }
+
+            @if (vacante.empresaSlug) {
+              <a class="btn btn--suave" [routerLink]="['/empresa', vacante.empresaSlug]">
+                <i class="fa-solid fa-building"></i> Ver empresa
+              </a>
+            }
+            @if (urlSegura(vacante.enlace); as url) {
+              <a class="btn btn--suave" [href]="url" target="_blank" rel="noopener">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Enlace externo
+              </a>
+            }
+          } @else {
+            @if (urlSegura(vacante.enlace); as url) {
+              <a class="btn btn--prim btn--grande" [href]="url" target="_blank" rel="noopener">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> Ir a la vacante
+              </a>
+            }
+            <button type="button" class="btn btn--suave" (click)="descartar(vacante)">
+              <i class="fa-solid fa-eye-slash"></i> Descartar
+            </button>
+          }
+        </div>
+
+        <section class="match">
+          <header class="match__cabecera">
+            <div>
+              <h3>Compatibilidad con tu hoja de vida</h3>
+              <p>{{ veredicto(vacante.puntaje) }}</p>
+            </div>
+            <span class="match__puntaje match__puntaje--{{ nivel(vacante.puntaje) }}">{{ vacante.puntaje }}%</span>
           </header>
 
-          <ul class="vacantes-scroll">
-            @for (vacante of resultados; track clave(vacante)) {
-              <li class="vacante"
-                  [class.vacante--abierta]="detalle()?.enlace === vacante.enlace"
-                  [class.vacante--activa]="detalle()?.enlace === vacante.enlace">
-                <button type="button" class="vacante__fila" (click)="ver(vacante)">
-                  <span class="medidor medidor--{{ nivel(vacante.puntaje) }}"
-                        [class.medidor--activo]="detalle()?.enlace === vacante.enlace">
-                    <strong>{{ vacante.puntaje }}</strong><small>%</small>
-                  </span>
+          <div class="match__barra">
+            <span class="match__relleno match__relleno--{{ nivel(vacante.puntaje) }}" [style.width.%]="vacante.puntaje"></span>
+          </div>
 
-                  <span class="vacante__datos">
-                    <strong>
-                      {{ vacante.cargo }}
-                      @if (detalle()?.enlace === vacante.enlace) {
-                        <span class="sello-activa"><i class="fa-solid fa-check"></i> Seleccionada</span>
-                      }
-                    </strong>
-                    <small>{{ vacante.empresa }} · {{ vacante.ubicacion }}</small>
-                    <span class="vacante__portal">{{ vacante.portal }}</span>
-                    <span class="chips">
-                      @for (punto of vacante.coincidencias.slice(0, 3); track punto) {
-                        <span class="chip chip--ok">{{ punto }}</span>
-                      }
-                      @for (punto of vacante.faltantes.slice(0, 2); track punto) {
-                        <span class="chip chip--falta">{{ punto }}</span>
-                      }
-                    </span>
-                  </span>
+          <div class="match__grid">
+            <div class="match__bloque match__bloque--ok">
+              <h4><i class="fa-solid fa-circle-check"></i> Coincide con tu CV</h4>
+              @if (vacante.coincidencias.length) {
+                <div class="chips">
+                  @for (punto of vacante.coincidencias; track punto) {
+                    <span class="chip chip--ok">{{ punto }}</span>
+                  }
+                </div>
+              } @else {
+                <small>Sin coincidencias detectadas todavía.</small>
+              }
+            </div>
 
-                  <span class="vacante__flecha">
-                    <i class="fa-solid"
-                       [class.fa-chevron-down]="detalle()?.enlace === vacante.enlace"
-                       [class.fa-chevron-right]="detalle()?.enlace !== vacante.enlace"></i>
-                  </span>
-                </button>
+            <div class="match__bloque match__bloque--falta">
+              <h4><i class="fa-solid fa-circle-exclamation"></i> Te falta reforzar</h4>
+              @if (vacante.faltantes.length) {
+                <div class="chips">
+                  @for (punto of vacante.faltantes; track punto) {
+                    <span class="chip chip--falta">{{ punto }}</span>
+                  }
+                </div>
+              } @else {
+                <small>Nada pendiente: cumples lo que pide.</small>
+              }
+            </div>
+          </div>
 
-                @if (detalle()?.enlace === vacante.enlace) {
-                  <div class="vacante__detalle">
-                    @if (vacante.salario) {
-                      <p><i class="fa-solid fa-money-bill-wave"></i> {{ vacante.salario }}</p>
-                    }
-                    <p class="descripcion">{{ vacante.descripcion || 'Sin descripción disponible.' }}</p>
-
-                    <div class="bloques">
-                      <div>
-                        <h4>Coincide con tu CV</h4>
-                        <div class="chips">
-                          @for (punto of vacante.coincidencias; track punto) {
-                            <span class="chip chip--ok">{{ punto }}</span>
-                          } @empty {
-                            <small>Sin coincidencias detectadas.</small>
-                          }
-                        </div>
-                      </div>
-                      <div>
-                        <h4>Te falta reforzar</h4>
-                        <div class="chips">
-                          @for (punto of vacante.faltantes; track punto) {
-                            <span class="chip chip--falta">{{ punto }}</span>
-                          } @empty {
-                            <small>Nada pendiente.</small>
-                          }
-                        </div>
-                      </div>
-                    </div>
-
-                    @if (vacante.sugerencias?.length) {
-                      <div class="sugerencias">
-                        <h4><i class="fa-solid fa-robot"></i> Sugerencias de IA</h4>
-                        <ul>
-                          @for (sug of vacante.sugerencias; track sug) {
-                            <li>{{ sug }}</li>
-                          }
-                        </ul>
-                      </div>
-                    }
-
-                    <div class="acciones">
-                      <button type="button" class="btn btn--prim" (click)="abrir(vacante)">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Ir a la vacante
-                      </button>
-                      <button type="button" class="btn btn--suave" (click)="descartar(vacante)">Descartar</button>
-                    </div>
-                  </div>
+          @if (vacante.sugerencias?.length) {
+            <div class="match__sugerencias">
+              <h4><i class="fa-solid fa-lightbulb"></i> Sugerencias para postularte mejor</h4>
+              <ul>
+                @for (sugerencia of vacante.sugerencias; track sugerencia) {
+                  <li>{{ sugerencia }}</li>
                 }
+              </ul>
+            </div>
+          }
+        </section>
+
+        <section class="detalle__descripcion">
+          <h3><i class="fa-solid fa-align-left"></i> Descripción del cargo</h3>
+          @if (vacante.descripcion) {
+            <p>{{ vacante.descripcion }}</p>
+          } @else {
+            <p class="detalle__vacio">La empresa no agregó una descripción para esta vacante.</p>
+          }
+        </section>
+
+        @if (vacante.empresaSlug) {
+          <footer class="detalle__pie">
+            <a [routerLink]="['/empresa', vacante.empresaSlug]">
+              <i class="fa-solid fa-building"></i> Conoce el perfil de {{ vacante.empresa }}
+            </a>
+          </footer>
+        }
+      } @else {
+        <div class="estado estado--detalle">
+          <i class="fa-regular fa-hand-pointer"></i>
+          <h3>Elige una vacante</h3>
+          <p>Selecciona una oferta de la lista para ver el detalle, tu compatibilidad y postularte.</p>
+        </div>
+      }
+    </section>
+  </section>
+
+  <div class="empleo__inferior" [class.empleo__inferior--solo]="!recomendaciones().length && !historial().length">
+    <section class="empleo__chat">
+      <header class="seccion__cabecera">
+        <div>
+          <h2><i class="fa-solid fa-robot"></i> Coach de tu hoja de vida</h2>
+          <small>Pregúntale qué mejorar para estas vacantes o cómo subir tu porcentaje.</small>
+        </div>
+      </header>
+      <app-empleo-chat
+        [grafico]="grafico()"
+        [vacantes]="vacantesListado()"
+        [iaDisponible]="iaDisponible()"></app-empleo-chat>
+    </section>
+
+    <div class="empleo__lado">
+      @if (recomendaciones().length) {
+        <section class="sugerencias sugerencias--pie">
+          <h4><i class="fa-solid fa-lightbulb"></i> Cómo subir tu porcentaje de acierto</h4>
+          <ul>
+            @for (recomendacion of recomendaciones(); track recomendacion) {
+              <li>{{ recomendacion }}</li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (historial().length) {
+        <section class="historial">
+          <h2><i class="fa-solid fa-clock-rotate-left"></i> Búsquedas anteriores</h2>
+          <ul>
+            @for (item of historial(); track item.id) {
+              <li>
+                <button type="button" (click)="usarHistorial(item)">
+                  <strong>{{ item.termino }}</strong>
+                  <small>
+                    {{ item.vacantes }} vacantes · mejor {{ item.mejorPuntaje }}% · {{ fecha(item.creadaEn) }}
+                    @if (item.cacheada) { · en caché }
+                  </small>
+                </button>
               </li>
             }
           </ul>
-        } @else {
-          <div class="estado">
-            <i class="fa-regular fa-folder-open"></i>
-            <p>Sin convocatorias todavía. Escribe un cargo arriba y pulsa <b>Buscar trabajo</b>.</p>
-          </div>
-        }
+        </section>
       }
     </div>
-  </section>
-
-  <!-- ============ 3. CHAT CON IA: estadísticas + hoja de vida + vacantes ============ -->
-  <section class="tablero tablero--chat">
-    <app-empleo-chat
-      [grafico]="grafico()"
-      [vacantes]="resultados"
-      [iaDisponible]="iaDisponible()"></app-empleo-chat>
-  </section>
-
-  @if (recomendaciones.length) {
-    <section class="sugerencias sugerencias--pie">
-      <h4><i class="fa-solid fa-lightbulb"></i> Cómo subir tu porcentaje de acierto</h4>
-      <ul>
-        @for (recomendacion of recomendaciones; track recomendacion) {
-          <li>{{ recomendacion }}</li>
-        }
-      </ul>
-    </section>
-  }
-
-  @if (historial().length) {
-    <section class="historial">
-      <h2><i class="fa-solid fa-clock-rotate-left"></i> Búsquedas anteriores</h2>
-      <ul>
-        @for (item of historial(); track item.id) {
-          <li>
-            <button type="button" (click)="usarHistorial(item)">
-              <strong>{{ item.termino }}</strong>
-              <small>
-                {{ item.vacantes }} vacantes · mejor {{ item.mejorPuntaje }}% · {{ fecha(item.creadaEn) }}
-                @if (item.cacheada) { · en caché }
-              </small>
-            </button>
-          </li>
-        }
-      </ul>
-    </section>
-  }
+  </div>
 </div>
+
+@if (modalPostular(); as vacante) {
+  <div class="postular-fondo" (click)="cerrarModalPostular()">
+    <section class="postular" role="dialog" aria-modal="true" aria-label="Postularme a esta vacante" (click)="$event.stopPropagation()">
+      <header class="postular__cabecera">
+        <span class="postular__logo">
+          @if (vacante.empresaLogoUrl) {
+            <img [src]="vacante.empresaLogoUrl" [alt]="vacante.empresa ?? 'Empresa'" />
+          } @else {
+            {{ iniciales(vacante.empresa) }}
+          }
+        </span>
+        <div class="postular__titulo">
+          <small>Postulación en NFSocial</small>
+          <h2>{{ vacante.cargo }}</h2>
+          <p>{{ vacante.empresa }}{{ vacante.ubicacion ? ' · ' + vacante.ubicacion : '' }}{{ vacante.modalidad ? ' · ' + vacante.modalidad : '' }}</p>
+        </div>
+        <button type="button" class="postular__cerrar" aria-label="Cerrar" [disabled]="publicando()" (click)="cerrarModalPostular()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </header>
+
+      <form class="postular__cuerpo" (ngSubmit)="confirmarPostulacion()">
+        @if (usuario(); as u) {
+          <div class="postular__perfil">
+            <span class="postular__avatar">{{ iniciales(u.fullName) }}</span>
+            <div class="postular__datos">
+              <small>Te postulas como</small>
+              <strong>{{ u.fullName || 'Usuario de NFSocial' }}</strong>
+              <span>{{ u.email }}</span>
+            </div>
+            <div class="postular__match postular__match--{{ nivel(vacante.puntaje) }}">
+              <strong>{{ vacante.puntaje }}%</strong>
+              <small>compatibilidad</small>
+            </div>
+          </div>
+        }
+
+        <label class="postular__campo">
+          <span>Mensaje para la empresa <em>opcional</em></span>
+          <textarea
+            name="mensaje"
+            rows="4"
+            maxlength="2000"
+            placeholder="Cuéntales por qué te interesa el cargo y qué puedes aportar."
+            [ngModel]="mensajePostulacion()"
+            (ngModelChange)="mensajePostulacion.set($event)"></textarea>
+          <small class="postular__contador">{{ mensajePostulacion().length }}/2000</small>
+        </label>
+
+        <div class="postular__sugerencias">
+          <small>Sugerencias para empezar</small>
+          <div>
+            @for (texto of mensajesSugeridos; track texto) {
+              <button type="button" (click)="usarMensaje(texto)">{{ texto }}</button>
+            }
+          </div>
+        </div>
+
+        <ul class="postular__notas">
+          <li><i class="fa-solid fa-user-shield"></i> Tu perfil y tu hoja de vida se comparten solo con esta empresa.</li>
+          <li><i class="fa-solid fa-clock-rotate-left"></i> Puedes seguir o retirar tu postulación desde “Mis postulaciones”.</li>
+        </ul>
+
+        @if (errorPostulacion()) {
+          <p class="aviso aviso--error"><i class="fa-solid fa-triangle-exclamation"></i> {{ errorPostulacion() }}</p>
+        }
+
+        <footer class="postular__acciones">
+          <button type="button" class="btn btn--suave" [disabled]="publicando()" (click)="cerrarModalPostular()">Cancelar</button>
+          <button type="submit" class="btn btn--prim btn--grande" [disabled]="publicando()">
+            @if (publicando()) {
+              <i class="fa-solid fa-circle-notch fa-spin"></i> Enviando postulación…
+            } @else {
+              <i class="fa-solid fa-paper-plane"></i> Enviar postulación
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}

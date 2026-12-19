@@ -1,5 +1,5 @@
 export interface Vacante {
-  id?: number;
+  id?: number | string;
   cargo: string;
   empresa?: string | null;
   ubicacion?: string | null;
@@ -14,6 +14,16 @@ export interface Vacante {
   coincidencias: string[];
   faltantes: string[];
   sugerencias?: string[];
+  origen?: 'externa' | 'red';
+  clave?: string;
+  empresaSlug?: string | null;
+  empresaLogoUrl?: string | null;
+  creadaEn?: string | null;
+  vacanteRedId?: string | null;
+  yaPostulado?: boolean;
+  postulacionId?: string | null;
+  estadoPostulacion?: string | null;
+  creadaPostulacion?: string | null;
 }
 
 export interface GraficoItem {
@@ -72,4 +82,69 @@ export interface BusquedaEmpleo {
   aviso?: string | null;
   filtroIa?: boolean | null;
   iaDisponible?: boolean | null;
+}
+
+export interface VacanteEmpresa {
+  id: string;
+  empresaId: string;
+  creadorId: string;
+  cargo: string;
+  descripcion?: string | null;
+  ubicacion?: string | null;
+  modalidad?: string | null;
+  salario?: string | null;
+  enlace?: string | null;
+  activa: boolean;
+  creadaEn: string;
+}
+
+export interface VacanteEmpresaForm {
+  cargo: string;
+  descripcion?: string | null;
+  ubicacion?: string | null;
+  modalidad?: string | null;
+  salario?: string | null;
+  enlace?: string | null;
+}
+
+export interface VacanteRed {
+  id: string;
+  empresaId: string;
+  empresaNombre: string;
+  empresaSlug: string;
+  empresaLogoUrl?: string | null;
+  cargo: string;
+  descripcion?: string | null;
+  ubicacion?: string | null;
+  modalidad?: string | null;
+  salario?: string | null;
+  enlace?: string | null;
+  creadaEn: string;
+  puntaje: number;
+  nivel?: 'alta' | 'media' | 'baja' | null;
+  origenPuntaje?: string | null;
+  coincidencias: string[];
+  faltantes: string[];
+  sugerencias: string[];
+  yaPostulado: boolean;
+}
+
+export interface Postulacion {
+  id: string;
+  vacanteId: string;
+  vacanteCargo: string;
+  empresaId: string;
+  empresaNombre: string;
+  empresaSlug: string;
+  empresaLogoUrl?: string | null;
+  ubicacion?: string | null;
+  modalidad?: string | null;
+  salario?: string | null;
+  candidatoId: string;
+  candidatoNombre?: string | null;
+  candidatoEmail?: string | null;
+  mensaje?: string | null;
+  puntaje: number;
+  estado: string;
+  creadaEn: string;
 }

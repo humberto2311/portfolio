@@ -72,6 +72,25 @@
   --cat-nfc: #ec4899;
   --cat-resumen: #22c55e;
   --cat-sistema: #94a3b8;
+  --map-surface: color-mix(in srgb, var(--bg-card) 88%, transparent);
+  --map-surface-solid: var(--bg-card);
+  --map-surface-elevated: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+  --map-border: 1px solid var(--base-border);
+  --map-shadow: 0 8px 24px -12px rgba(0, 0, 0, .35);
+  --map-radius: 14px;
+  --map-radius-sm: 10px;
+  --map-blur: 12px;
+  --map-gap: 8px;
+  --map-top: 16px;
+  --map-strip: 40px;
+  --map-panel-w: 340px;
+  --map-ease: 160ms ease-out;
+
+  --map-personal: #4a9eff;
+  --map-empresarial: #a855f7;
+  --map-local: #f59e0b;
+  --map-empleo: #f97316;
+  --map-amigo: #10b981;
 }
 
 :root[data-tema='claro'] {
@@ -127,6 +146,12 @@
   --cat-nfc: #c02679;
   --cat-resumen: #1a7f37;
   --cat-sistema: #5a646f;
+  --map-shadow: 0 8px 24px -14px rgba(15, 23, 42, .25);
+  --map-personal: #1f6feb;
+  --map-empresarial: #7c3aed;
+  --map-local: #b45309;
+  --map-empleo: #c2410c;
+  --map-amigo: #0f8f5f;
 }
 
 .diseno-propio {
@@ -364,4 +389,57 @@ select:focus-visible {
 .toque-marcador:focus-visible .toque-marcador__pin {
   transform: translateX(-50%) rotate(-45deg) scale(1.12);
   box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+
+html.mapa-pantalla-completa app-private-navbar,
+html.mapa-pantalla-completa app-side-nav,
+html.mapa-pantalla-completa app-tab-bar,
+html.mapa-pantalla-completa .shell__cuenta,
+html.mapa-pantalla-completa .shell__footer {
+  display: none !important;
+}
+
+html.mapa-pantalla-completa,
+html.mapa-pantalla-completa body {
+  overflow: hidden;
+}
+
+
+.mapa-superficie {
+  background: var(--map-surface-solid);
+  background: var(--map-surface);
+  border: var(--map-border);
+  border-radius: var(--map-radius);
+  box-shadow: var(--map-shadow);
+  -webkit-backdrop-filter: blur(var(--map-blur));
+  backdrop-filter: blur(var(--map-blur));
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mapa-superficie { background: var(--map-surface-solid); }
+}
+
+@media (max-width: 767.98px) {
+  .mapa-superficie { --map-blur: 8px; }
+}
+
+.cluster-mapa-wrap {
+  background: transparent;
+  border: 0;
+}
+
+.cluster-mapa {
+  display: grid;
+  place-items: center;
+  width: var(--d, 36px);
+  height: var(--d, 36px);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 2px solid var(--map-surface-solid, var(--bg-card, #0f172a));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent), 0 6px 18px rgba(0, 0, 0, .35);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }

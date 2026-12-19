@@ -268,7 +268,7 @@
 
 .metricas {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: .65rem;
 }
 
@@ -308,6 +308,14 @@
     color: var(--text-secondary);
     line-height: 1.35;
   }
+}
+
+.metrica--enlace {
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .16s ease;
+
+  &:hover { border-color: var(--accent-cyan); }
 }
 
 .rejilla {

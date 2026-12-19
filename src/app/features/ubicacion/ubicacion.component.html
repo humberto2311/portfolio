@@ -1,291 +1,323 @@
-<div class="ubicacion">
-  <header class="cabecera">
-    <div>
-      <h1><i class="fa-solid fa-location-dot"></i> Mapa de conexiones</h1>
-      <p>Dónde hiciste tus conexiones por NFC o QR y cuántas veces hubo toque.</p>
-    </div>
-    <span class="privacidad"><i class="fa-solid fa-shield-halved"></i> Solo tú ves este mapa</span>
-  </header>
-
-  <div class="aviso" [class.aviso--abierto]="panelPrivacidad()">
-    <i class="fa-solid" [class.fa-lock]="visibilidad() === 'PRIVATE'" [class.fa-user-group]="visibilidad() === 'FRIENDS'" [class.fa-globe]="visibilidad() === 'PUBLIC'"></i>
-    <div>
-      <strong>
-        @switch (visibilidad()) {
-          @case ('PUBLIC') { Tu ubicación es pública. }
-          @case ('FRIENDS') { Tu ubicación se comparte con tus amigos. }
-          @default { Tu ubicación es privada. }
-        }
-      </strong>
-      <small>
-        La ubicación solo se guarda cuando la aceptas al tocar una tarjeta. Puedes desactivarla
-        cuando quieras y el historial se deja de construir desde ese momento.
-      </small>
-    </div>
-    <button type="button" class="btn-mini" (click)="alternarPrivacidad()">
-      {{ panelPrivacidad() ? 'Cerrar' : 'Gestionar permisos' }}
-    </button>
-  </div>
-
-  @if (panelPrivacidad()) {
-    <div class="permisos">
-      @for (opcion of VISIBILIDADES; track opcion.valor) {
-        <button
-          type="button"
-          class="permiso"
-          [class.permiso--activo]="visibilidad() === opcion.valor"
-          [disabled]="guardandoUbicacion()"
-          (click)="cambiarVisibilidad(opcion.valor)">
-          <i class="fa-solid" [class]="opcion.icono"></i>
-          <span>
-            <strong>{{ opcion.etiqueta }}</strong>
-            <small>{{ opcion.detalle }}</small>
-          </span>
-        </button>
-      }
-      @if (guardandoUbicacion()) {
-        <p class="permisos__aviso">Guardando tu ubicación…</p>
-      }
-    </div>
-  }
-
-  <!-- El mapa ocupa todo el bloque y los demás componentes flotan dentro, como parte del mapa. -->
-  <section class="tablero" [class.tablero--completo]="pantallaCompleta()" data-tour="mapa-tablero">
+<div class="mapa-vista" [class.mapa-vista--completo]="pantallaCompleta()">
+  <section class="tablero" data-tour="mapa-tablero">
     <div class="tablero__mapa">
       <app-mapa-real
-        [altura]="'620px'"
+        [altura]="'100%'"
         [lat]="punto().lat"
         [lng]="punto().lng"
         [zoom]="punto().zoom"></app-mapa-real>
     </div>
 
-    <div class="tablero__velo" aria-hidden="true"></div>
+    <div class="tablero__zona-a">
+      <app-mapa-filtros-chips
+        [ambito]="ambito()"
+        [conteos]="conteos()"
+        [modo]="modo()"
+        [mostrarLocales]="localesApiDisponible()"
+        (ambitoCambio)="cambiarAmbito($event)"></app-mapa-filtros-chips>
+    </div>
 
-    <!-- Estado de la vista: si aún no hay datos, se dice aquí y no se inventa nada. -->
-    @if (avisoEnEspera()) {
-      <div class="estado">
-        <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
-        <div>
-          <strong>En espera de datos</strong>
-          <small>Aún no hay toques con ubicación. Cuando alguien toque tu tarjeta NFC o tu QR, aparecerá aquí.</small>
+    <div class="tablero__zona-b">
+      <button type="button" class="mapa-accion mapa-superficie"
+              [class.mapa-accion--activa]="metricasAbiertas()"
+              [attr.aria-expanded]="metricasAbiertas()"
+              (click)="alternarMetricas()">
+        <i class="fa-solid fa-chart-simple" aria-hidden="true"></i>
+        <span>Métricas</span>
+      </button>
+      <button type="button" class="mapa-accion mapa-superficie"
+              [class.mapa-accion--activa]="panelDerecho()"
+              [attr.aria-expanded]="panelDerecho()"
+              (click)="alternarPanelDerecho()">
+        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+        <span>Capas</span>
+      </button>
+      <button type="button" class="mapa-accion mapa-superficie"
+              [class.mapa-accion--activa]="panelPrivacidad()"
+              [attr.aria-expanded]="panelPrivacidad()"
+              aria-label="Privacidad de ubicación"
+              title="Privacidad"
+              (click)="alternarPrivacidad()">
+        <i class="fa-solid" [class.fa-lock]="visibilidad() === 'PRIVATE'" [class.fa-user-group]="visibilidad() === 'FRIENDS'" [class.fa-globe]="visibilidad() === 'PUBLIC'" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="mapa-accion mapa-superficie"
+              (click)="alternarPantallaCompleta()"
+              [attr.aria-label]="pantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'">
+        <i class="fa-solid" [class.fa-expand]="!pantallaCompleta()" [class.fa-compress]="pantallaCompleta()"></i>
+      </button>
+    </div>
+
+    @if (metricasAbiertas() && !sinDatos()) {
+      <section class="mapa-metricas mapa-superficie" data-tour="mapa-metricas">
+        <article><small>Toques</small><strong>{{ totalToques() }}</strong></article>
+        <article><small>Conexiones</small><strong>{{ totalPersonas() }}</strong></article>
+        <article><small>Ciudades</small><strong>{{ ciudadesDistintas() }}</strong></article>
+        <article><small>Personales</small><strong>{{ conexionesPersonales() }}</strong></article>
+        <article><small>Empresariales</small><strong>{{ conexionesEmpresariales() }}</strong></article>
+      </section>
+    }
+
+    @if (panelPrivacidad()) {
+      <aside class="mapa-privacidad mapa-superficie" aria-label="Privacidad de ubicación">
+        <header class="mapa-pop__cabecera">
+          <h2><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Privacidad</h2>
+          <button type="button" class="mapa-pop__cerrar" (click)="alternarPrivacidad()" aria-label="Cerrar privacidad">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </header>
+        <p class="mapa-privacidad__estado">
+          @switch (visibilidad()) {
+            @case ('PUBLIC') { Tu ubicación es pública. }
+            @case ('FRIENDS') { Tu ubicación se comparte con tus amigos. }
+            @default { Tu ubicación es privada. }
+          }
+        </p>
+        <div class="mapa-privacidad__opciones">
+          @for (opcion of VISIBILIDADES; track opcion.valor) {
+            <button type="button" class="permiso"
+                    [class.permiso--activo]="visibilidad() === opcion.valor"
+                    [disabled]="guardandoUbicacion()"
+                    (click)="cambiarVisibilidad(opcion.valor)">
+              <i class="fa-solid" [ngClass]="opcion.icono" aria-hidden="true"></i>
+              <span>
+                <strong>{{ opcion.etiqueta }}</strong>
+                <small>{{ opcion.detalle }}</small>
+              </span>
+            </button>
+          }
         </div>
-        <button type="button" class="estado__cerrar" (click)="cerrarAviso()" title="Quitar aviso"
-                aria-label="Quitar aviso">
-          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        @if (guardandoUbicacion()) {
+          <p class="mapa-privacidad__aviso">Guardando tu ubicación…</p>
+        }
+        <small class="mapa-privacidad__nota">
+          La ubicación solo se guarda cuando la aceptas al tocar una tarjeta. Puedes desactivarla cuando quieras.
+        </small>
+      </aside>
+    }
+
+    @if (panelDerecho()) {
+      <aside class="mapa-derecho mapa-superficie" data-tour="mapa-capas">
+        <header><h2>Capas del mapa</h2></header>
+        <div class="mapa-derecho__capas">
+          @if (modo() === 'personal') {
+            <button type="button" class="capa" [class.capa--off]="!capas().personal" [attr.aria-pressed]="capas().personal" (click)="alternarCapa('personal')"><i class="punto punto--personal"></i>Personal</button>
+            <button type="button" class="capa" [class.capa--off]="!capas().locales" [attr.aria-pressed]="capas().locales" (click)="alternarCapa('locales')"><i class="punto punto--local"></i>Locales</button>
+            <button type="button" class="capa" [class.capa--off]="!capas().amigos" [attr.aria-pressed]="capas().amigos" (click)="alternarCapa('amigos')"><i class="punto punto--amigos"></i>Amigos</button>
+          } @else {
+            <button type="button" class="capa" [class.capa--off]="!capas().empresarial" [attr.aria-pressed]="capas().empresarial" (click)="alternarCapa('empresarial')"><i class="punto punto--empresarial"></i>Empresa</button>
+            <button type="button" class="capa" [class.capa--off]="!capas().locales" [attr.aria-pressed]="capas().locales" (click)="alternarCapa('locales')"><i class="punto punto--local"></i>Locales</button>
+          }
+        </div>
+        @if (ciudades().length) {
+          <section class="mapa-derecho__ciudades" data-tour="mapa-ciudades">
+            <header>
+              <h3>Por ciudad</h3>
+              <button type="button" (click)="alternar('ciudades')" [attr.aria-expanded]="abierto().ciudades" aria-label="Mostrar u ocultar ciudades">
+                <i class="fa-solid fa-chevron-down" [class.ciudades__flecha--girada]="abierto().ciudades"></i>
+              </button>
+            </header>
+            @if (abierto().ciudades) {
+              <ul>
+                @for (ciudad of ciudades(); track ciudad.ciudad) {
+                  <li>
+                    <span>{{ ciudad.ciudad }}</span>
+                    <span class="ciudad__barra"><i [style.width.%]="porcentajeCiudad(ciudad.total)"></i></span>
+                    <strong>{{ ciudad.total }}</strong>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </aside>
+    }
+
+    @if (!esMovil()) {
+      @if (columnaAbierta()) {
+        <div class="tablero__panel">
+          <ng-container [ngTemplateOutlet]="resultadosPanel"></ng-container>
+        </div>
+      } @else {
+        <button type="button" class="mapa-panel-capsula mapa-superficie" (click)="alternarColumna()" aria-label="Abrir resultados" title="Abrir resultados">
+          <i class="fa-solid fa-list" aria-hidden="true"></i>
         </button>
+      }
+    }
+
+    <app-mapa-controles
+      class="tablero__controles"
+      [zoom]="mapa?.zoomActual() ?? punto().zoom"
+      [vista]="vistaMapa()"
+      (acercar)="mapa?.acercar()"
+      (alejar)="mapa?.alejar()"
+      (recentrar)="recentrarMapa()"
+      (vistaCambio)="cambiarVistaMapa($event)"></app-mapa-controles>
+
+    <footer class="tablero__estado mapa-superficie">
+      <span class="tablero__resumen"><i class="fa-solid fa-hand-pointer" aria-hidden="true"></i> {{ totalToques() }} toques · {{ visibles().length }} lugares</span>
+      <button type="button" class="tablero__fotos-btn" [attr.aria-expanded]="fotosAbiertas()" (click)="alternarFotos()">
+        <i class="fa-solid fa-camera-retro" aria-hidden="true"></i> Fotos
+      </button>
+    </footer>
+
+    @if (fotosAbiertas()) {
+      <div class="tablero__fotos-tira mapa-superficie" data-tour="mapa-fotos">
+        <app-mapillary [compacto]="true" [altura]="'80px'" [titulo]="'Fotos reales de ' + punto().nombre"
+          [lat]="punto().lat" [lng]="punto().lng" [radio]="150"></app-mapillary>
       </div>
     }
 
-    <div class="tablero__metricas">
-      <div class="tablero__barra">
-        <button type="button" class="barra__btn" [class.barra__btn--activo]="!metricasAbiertas()"
-                (click)="alternarMetricas()" [title]="metricasAbiertas() ? 'Ocultar métricas' : 'Mostrar métricas'">
-          <i class="fa-solid" [class.fa-chart-simple]="metricasAbiertas()" [class.fa-chart-column]="!metricasAbiertas()"></i>
-          <span>Métricas</span>
-        </button>
-        <button type="button" class="barra__btn" (click)="alternarPantallaCompleta()"
-                [title]="pantallaCompleta() ? 'Salir de pantalla completa' : 'Mapa en pantalla completa'">
-          <i class="fa-solid" [class.fa-expand]="!pantallaCompleta()" [class.fa-compress]="pantallaCompleta()"></i>
-          <span>{{ pantallaCompleta() ? 'Salir' : 'Pantalla completa' }}</span>
-        </button>
-      </div>
+    @if (cargandoToques() && !toques().length) {
+      <div class="mapa-esqueleto" aria-hidden="true"></div>
+    }
 
-      @if (metricasAbiertas() && !sinDatos()) {
-      <section class="metricas" data-tour="mapa-metricas">
-        <article class="metrica">
-          <span class="metrica__icono"><i class="fa-solid fa-hand-pointer"></i></span>
-          <div><small>Toques registrados</small><strong>{{ totalToques() }}</strong></div>
-        </article>
-        <article class="metrica">
-          <span class="metrica__icono"><i class="fa-solid fa-user-group"></i></span>
-          <div><small>Conexiones distintas</small><strong>{{ totalPersonas() }}</strong></div>
-        </article>
-        <article class="metrica">
-          <span class="metrica__icono"><i class="fa-solid fa-city"></i></span>
-          <div><small>Ciudades</small><strong>{{ ciudadesDistintas() }}</strong></div>
-        </article>
-        <article class="metrica metrica--personal">
-          <span class="metrica__icono"><i class="fa-solid fa-user"></i></span>
-          <div><small>Conexiones personales</small><strong>{{ conexionesPersonales() }}</strong></div>
-        </article>
-        <article class="metrica metrica--empresarial">
-          <span class="metrica__icono"><i class="fa-solid fa-building"></i></span>
-          <div><small>Conexiones empresariales</small><strong>{{ conexionesEmpresariales() }}</strong></div>
-        </article>
-      </section>
-      }
+    @if (avisoEnEspera()) {
+      <app-estado-vacio-mapa class="tablero__vacio" icono="fa-map-location-dot"
+        texto="Aún no hay toques con ubicación. Cuando alguien abra tu tarjeta NFC o QR, aparecerá aquí."
+        cta="Compartir mi tarjeta" ruta="/app/perfil" [cerrable]="true"
+        (cerrar)="cerrarAviso()"></app-estado-vacio-mapa>
+    }
 
-      <div class="capas" data-tour="mapa-capas">
-        <button type="button" class="capa capa--personal" [class.capa--off]="!capas().personal" (click)="alternarCapa('personal')">
-          <i class="punto punto--personal"></i> Personal
-        </button>
-        <button type="button" class="capa capa--empresarial" [class.capa--off]="!capas().empresarial" (click)="alternarCapa('empresarial')">
-          <i class="punto punto--empresarial"></i> Empresarial
-        </button>
-        <button type="button" class="capa capa--local" [class.capa--off]="!capas().locales" (click)="alternarCapa('locales')">
-          <i class="punto punto--local"></i> Locales
-        </button>
-        <button type="button" class="capa capa--amigos" [class.capa--off]="!capas().amigos" (click)="alternarCapa('amigos')">
-          <i class="punto punto--amigos"></i> Amigos
-        </button>
-        <span class="capas__pista">Toca para mostrar u ocultar · el tamaño del círculo es el número de toques</span>
-      </div>
-    </div>
-
-    <!-- Cápsula que abre y cierra toda la columna de paneles del mapa. -->
-    <button
-      type="button"
-      class="panel-capsula"
-      [class.panel-capsula--cerrada]="!columnaAbierta()"
-      (click)="alternarColumna()"
-      [attr.aria-expanded]="columnaAbierta()"
-      [title]="columnaAbierta() ? 'Cerrar los paneles' : 'Abrir los paneles'">
-      <i class="fa-solid" [class.fa-chevron-left]="columnaAbierta()" [class.fa-chevron-right]="!columnaAbierta()"
-         aria-hidden="true"></i>
-      @if (!columnaAbierta()) {
-        <i class="fa-solid fa-store" aria-hidden="true"></i>
-        <span>Locales y toques</span>
-      }
-    </button>
-
-    <aside class="tablero__panel" data-tour="mapa-panel" [class.tablero__panel--cerrado]="!columnaAbierta()">
-      <section class="panel-plegable" [class.panel-plegable--abierto]="abierto().locales">
-        <header class="panel-plegable__cabecera" (click)="alternar('locales')">
-          <h2><i class="fa-solid fa-store"></i> Locales registrados</h2>
-          <span class="panel-plegable__cuenta">{{ localesVisibles().length }}</span>
-          <i class="fa-solid fa-chevron-down panel-plegable__flecha"></i>
-        </header>
-
-        @if (abierto().locales) {
-        <div class="panel-plegable__cuerpo">
-        <div class="filtros">
-          <input type="search" placeholder="Empresa, servicio o sector" [ngModel]="busquedaLocal()" (ngModelChange)="busquedaLocal.set($event)" />
-          <select [ngModel]="filtroSector()" (ngModelChange)="filtroSector.set($any($event.target).value)">
-            <option value="">Todos los sectores</option>
-            @for (sector of sectores; track sector) {
-              <option [value]="sector">{{ sector }}</option>
-            }
-          </select>
-        </div>
-
-        <ul class="toques toques--locales">
-          @for (local of localesVisibles(); track local.id) {
-            <li class="toque"
-                [class.toque--activo]="localActivo()?.id === local.id"
-                (click)="seleccionarLocal(local)">
-              <span class="toque__avatar toque__avatar--local"><i class="fa-solid fa-store"></i></span>
-              <span class="toque__datos">
-                <strong>{{ local.nombre }}</strong>
-                <small>{{ local.servicio }}</small>
-              </span>
-              <span class="toque__ciudad">{{ local.ciudad }}</span>
-              <button
-                type="button"
-                class="toque__ir"
-                title="Ver el local en el mapa"
-                (click)="verLocalEnMapa(local, $event)">
-                <i class="fa-solid fa-location-crosshairs"></i>
-              </button>
-            </li>
-          } @empty {
-            <li class="vacio">No hay locales con ese filtro.</li>
-          }
-        </ul>
-        </div>
-        }
-      </section>
-
-      <section class="panel-plegable" data-tour="mapa-historial" [class.panel-plegable--abierto]="abierto().historial">
-        <header class="panel-plegable__cabecera" (click)="alternar('historial')">
-          <h2><i class="fa-solid fa-clock-rotate-left"></i> Historial de toques</h2>
-          <span class="panel-plegable__cuenta">{{ visibles().length }}</span>
-          <i class="fa-solid fa-chevron-down panel-plegable__flecha"></i>
-        </header>
-
-        @if (abierto().historial) {
-        <div class="panel-plegable__cuerpo">
-        <div class="filtros">
-          <input type="search" placeholder="Filtrar por persona o lugar" [ngModel]="filtroNombre()" (ngModelChange)="filtroNombre.set($event)" />
-          <label>Desde <input type="date" [ngModel]="filtroDesde()" (ngModelChange)="filtroDesde.set($event)" /></label>
-          <label>Hasta <input type="date" [ngModel]="filtroHasta()" (ngModelChange)="filtroHasta.set($event)" /></label>
-          <select [ngModel]="filtroMedio()" (ngModelChange)="filtroMedio.set($event)">
-            <option value="TODOS">NFC y QR</option>
-            <option value="NFC">Solo NFC</option>
-            <option value="QR">Solo QR</option>
-          </select>
-          <select [ngModel]="filtroTipo()" (ngModelChange)="filtroTipo.set($event)">
-            <option value="TODOS">Personales y empresariales</option>
-            <option value="PERSONAL">Solo personales</option>
-            <option value="EMPRESARIAL">Solo empresariales</option>
-          </select>
-          <button type="button" class="btn-mini" (click)="limpiar()">Limpiar</button>
-        </div>
-
-        <ul class="toques">
-          @for (toque of visibles(); track toque.id) {
-            <li class="toque" [class.toque--activo]="seleccionado()?.id === toque.id" (click)="seleccionar(toque)">
-              <span class="toque__avatar">{{ toque.iniciales }}</span>
-              <span class="toque__datos">
-                <strong>{{ toque.persona }}</strong>
-                <small>{{ toque.empresa }} · {{ toque.lugar }}</small>
-              </span>
-              <span class="toque__fecha">{{ fecha(toque.fecha) }}</span>
-              <span class="tipo tipo--{{ toque.tipo.toLowerCase() }}">
-                <i class="fa-solid" [class.fa-user]="toque.tipo === 'PERSONAL'" [class.fa-building]="toque.tipo === 'EMPRESARIAL'"></i>
-                {{ toque.tipo === 'PERSONAL' ? 'Personal' : 'Empresarial' }}
-              </span>
-              <span class="medio medio--{{ toque.medio.toLowerCase() }}">
-                <i class="fa-solid" [class.fa-wifi]="toque.medio === 'NFC'" [class.fa-qrcode]="toque.medio === 'QR'"></i>
-                {{ toque.toques }}
-              </span>
-            </li>
-          } @empty {
-            <li class="vacio">No hay toques con esos filtros.</li>
-          }
-        </ul>
-        </div>
-        }
-      </section>
-
-      <app-empleo-mapa
-        data-tour="mapa-empleo"
-        (ubicar)="ubicarVacante($event)"
-        (ubicarTodas)="ubicarVacantes($event)"></app-empleo-mapa>
-    </aside>
-
-    <aside class="tablero__ciudades" data-tour="mapa-ciudades">
-      <button type="button" class="ciudades__cabecera" (click)="alternar('ciudades')">
-        <h2>Por ciudad</h2>
-        <i class="fa-solid fa-chevron-down" [class.ciudades__flecha--girada]="abierto().ciudades"></i>
-      </button>
-      @if (abierto().ciudades) {
-        @if (ciudades().length) {
-          <ul>
-            @for (ciudad of ciudades(); track ciudad.ciudad) {
-              <li>
-                <span class="ciudad__nombre">{{ ciudad.ciudad }}</span>
-                <span class="ciudad__barra"><i [style.width.%]="porcentajeCiudad(ciudad.total)"></i></span>
-                <strong>{{ ciudad.total }}</strong>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="vacio">Aún no hay ciudades con toques.</p>
-        }
-      }
-    </aside>
-
-    <div class="tablero__fotos" data-tour="mapa-fotos">
-      <app-mapillary
-        [titulo]="'Fotos reales de ' + punto().nombre"
-        [lat]="punto().lat"
-        [lng]="punto().lng"
-        [radio]="150"></app-mapillary>
-    </div>
+    @if (errorToques()) {
+      <app-estado-vacio-mapa class="tablero__vacio" icono="fa-triangle-exclamation"
+        texto="No pudimos cargar los toques del mapa." cta="Reintentar"
+        (accion)="cargarToques()"></app-estado-vacio-mapa>
+    }
   </section>
 
-  <p class="nota">
-    <i class="fa-solid fa-map-location-dot"></i>
-    Los toques aparecen aquí cuando quien abre tu tarjeta NFC o QR comparte su ubicación.
-  </p>
+  @if (esMovil() && !pantallaCompleta()) {
+    <app-mapa-bottom-sheet [estado]="hojaEstado()" (estadoCambio)="hojaEstado.set($event)">
+      <ng-container [ngTemplateOutlet]="resultadosPanel"></ng-container>
+    </app-mapa-bottom-sheet>
+  }
+
+  <ng-template #resultadosPanel>
+    <app-mapa-panel-resultados
+      [pestana]="pestanaResultados()"
+      [busqueda]="busquedaPanel()"
+      [conteos]="conteosPestanas()"
+      [filtrosActivos]="filtrosActivos()"
+      (pestanaCambio)="cambiarPestana($event)"
+      (busquedaCambio)="buscarEnPanel($event)"
+      (limpiar)="limpiar()"
+      (cerrar)="cerrarPanel()">
+      @switch (pestanaResultados()) {
+        @case ('locales') {
+          <div class="mapa-filtros">
+            <select aria-label="Sector" [value]="filtroSector()" (change)="filtroSector.set($any($event.target).value)">
+              <option value="">Todos los sectores</option>
+              @for (sector of sectores; track sector) {
+                <option [value]="sector">{{ sector }}</option>
+              }
+            </select>
+          </div>
+          @if (mostrarFormLocal()) {
+            <form class="mapa-local-form" (ngSubmit)="guardarLocal()">
+              <input name="nombre" placeholder="Nombre del local" [(ngModel)]="nuevoLocal.nombre" required />
+              <input name="servicio" placeholder="Servicio" [(ngModel)]="nuevoLocal.servicio" />
+              <select name="sector" [(ngModel)]="nuevoLocal.sector">
+                <option value="">Sector</option>
+                @for (sector of sectores; track sector) {
+                  <option [value]="sector">{{ sector }}</option>
+                }
+              </select>
+              <input name="ciudad" placeholder="Ciudad" [(ngModel)]="nuevoLocal.ciudad" />
+              <input name="lugar" placeholder="Lugar" [(ngModel)]="nuevoLocal.lugar" />
+              <div class="mapa-local-form__fila">
+                <input name="latitud" type="number" step="any" placeholder="Latitud" [(ngModel)]="nuevoLocal.latitud" />
+                <input name="longitud" type="number" step="any" placeholder="Longitud" [(ngModel)]="nuevoLocal.longitud" />
+              </div>
+              <div class="mapa-local-form__acciones">
+                <button type="button" class="mapa-local-form__cancelar" (click)="cancelarFormLocal()">Cancelar</button>
+                <button type="submit" class="mapa-local-form__guardar" [disabled]="guardandoLocal()">
+                  {{ guardandoLocal() ? 'Guardando…' : 'Guardar local' }}
+                </button>
+              </div>
+            </form>
+          }
+          @if (!localesApiDisponible()) {
+            <app-estado-vacio-mapa icono="fa-store" [compacto]="true"
+              texto="Los locales registrados no están disponibles."></app-estado-vacio-mapa>
+          } @else if (cargandoLocales() && !locales().length) {
+            <app-estado-vacio-mapa icono="fa-store" [compacto]="true"
+              texto="Cargando locales…"></app-estado-vacio-mapa>
+          } @else if (localesVisibles().length) {
+            @if (puedeCrearLocal() && !mostrarFormLocal()) {
+              <button type="button" class="mapa-locales-cta" (click)="abrirFormLocal()">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                {{ modo() === 'empresa' ? 'Registrar local de empresa' : 'Registrar mi local' }}
+              </button>
+            }
+            <ul class="mapa-lista">
+              @for (local of localesVisibles(); track local.id) {
+                <li>
+                  <button type="button" class="mapa-lista__item" [class.mapa-lista__item--activo]="localActivo()?.id === local.id" (click)="seleccionarLocal(local)">
+                    <span class="mapa-lista__avatar mapa-lista__avatar--local"><i class="fa-solid fa-store" aria-hidden="true"></i></span>
+                    <span class="mapa-lista__datos"><strong>{{ local.nombre }}</strong><small>{{ local.servicio }} · {{ local.ciudad }}</small></span>
+                    <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (busquedaLocal() || filtroSector() || errorLocales()) {
+            <app-estado-vacio-mapa icono="fa-store" [compacto]="true"
+              [texto]="errorLocales() ? 'Sin permiso o no se pudieron cargar los locales.' : 'No hay locales con ese filtro.'"
+              cta="Limpiar filtros" (accion)="limpiar()"></app-estado-vacio-mapa>
+          } @else if (puedeCrearLocal()) {
+            <app-estado-vacio-mapa icono="fa-store" [compacto]="true"
+              [texto]="modo() === 'empresa' ? 'La empresa aún no tiene locales registrados.' : 'Aún no has registrado locales.'"
+              [cta]="modo() === 'empresa' ? 'Registrar local de empresa' : 'Registrar mi local'"
+              (accion)="abrirFormLocal()"></app-estado-vacio-mapa>
+          } @else {
+            <app-estado-vacio-mapa icono="fa-store" [compacto]="true"
+              texto="Sin permiso para registrar locales en esta empresa."></app-estado-vacio-mapa>
+          }
+        }
+        @case ('historial') {
+          <div class="mapa-filtros">
+            <select aria-label="Medio" [value]="filtroMedio()" (change)="filtroMedio.set($any($event.target).value)">
+              <option value="TODOS">NFC y QR</option>
+              <option value="NFC">Solo NFC</option>
+              <option value="QR">Solo QR</option>
+            </select>
+            <select aria-label="Tipo" [value]="filtroTipo()" (change)="filtroTipo.set($any($event.target).value)">
+              @if (modo() === 'personal') {
+                <option value="TODOS">Personal</option>
+                <option value="PERSONAL">Solo personales</option>
+              } @else {
+                <option value="TODOS">Empresa</option>
+                <option value="EMPRESA">Solo empresa</option>
+              }
+            </select>
+            <label class="mapa-filtros__fecha">Desde
+              <input type="date" [value]="filtroDesde()" (change)="filtroDesde.set($any($event.target).value)" />
+            </label>
+            <label class="mapa-filtros__fecha">Hasta
+              <input type="date" [value]="filtroHasta()" (change)="filtroHasta.set($any($event.target).value)" />
+            </label>
+          </div>
+          @if (visibles().length) {
+            <ul class="mapa-lista">
+              @for (toque of visibles(); track toque.id) {
+                <li>
+                  <button type="button" class="mapa-lista__item" [class.mapa-lista__item--activo]="seleccionado()?.id === toque.id" (click)="seleccionar(toque)">
+                    <span class="mapa-lista__avatar">{{ toque.iniciales }}</span>
+                    <span class="mapa-lista__datos"><strong>{{ toque.persona }}</strong><small>{{ toque.ciudad }} · {{ toque.lugar }}</small></span>
+                    <span class="mapa-lista__meta">{{ toque.toques }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <app-estado-vacio-mapa icono="fa-clock-rotate-left" [compacto]="true"
+              texto="No hay toques con esos filtros." cta="Limpiar filtros"
+              (accion)="limpiar()"></app-estado-vacio-mapa>
+          }
+        }
+        @case ('empleo') {
+          <app-empleo-mapa [embebido]="true" [ambito]="modo()" [empresaId]="contextoEmpresaId()" (ubicar)="ubicarVacante($event)" (ubicarTodas)="ubicarVacantes($event)"></app-empleo-mapa>
+        }
+      }
+    </app-mapa-panel-resultados>
+  </ng-template>
 </div>

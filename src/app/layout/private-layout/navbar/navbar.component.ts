@@ -33,7 +33,7 @@ interface MenuItem {
 const MENU_PERSONAL: MenuItem[] = [
   { label: 'Mi panel', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel', nota: 'Tus números' },
   { label: 'Mi perfil', icon: 'fa-solid fa-id-badge', ruta: '/app/perfil', nota: 'Lo que ven los demás' },
-  { label: 'Talento', icon: 'fa-solid fa-magnifying-glass', ruta: '/app/talento', nota: 'Buscar empleo' },
+  { label: 'Buscar empleo', icon: 'fa-solid fa-briefcase', ruta: '/app/empleo', nota: 'Bolsa de empleo' },
   { label: 'Proyectos', icon: 'fa-solid fa-diagram-project', ruta: '/app/proyectos', nota: 'En los que trabajas' },
 ];
 
@@ -49,6 +49,7 @@ const MENU_EMPRESA: MenuItem[] = [
   { label: 'Diseño', icon: 'fa-solid fa-pen-ruler', ruta: '/app/empresa/lienzo', nota: 'Armar secciones' },
   { label: 'Mis diseños', icon: 'fa-solid fa-folder-open', ruta: '/app/empresa/disenos', nota: 'Componentes' },
   { label: 'Panel de la empresa', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel', nota: 'Tus números' },
+  { label: 'Vacantes de la empresa', icon: 'fa-solid fa-briefcase', ruta: '/app/empresa/empleo', nota: 'Publicar y gestionar' },
   { label: 'Equipo', icon: 'fa-solid fa-users', ruta: '/app/empresa/ajustes?tab=equipo', nota: 'Personas y permisos' },
 ];
 

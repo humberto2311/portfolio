@@ -14,7 +14,6 @@ import { TabFotosComponent } from './components/tab-fotos/tab-fotos.component';
 import { TabContactosComponent } from './components/tab-contactos/tab-contactos.component';
 import { TabEmpresaComponent } from './components/tab-empresa/tab-empresa.component';
 import { TabEnlacesComponent } from './components/tab-enlaces/tab-enlaces.component';
-import { ToastComponent } from './components/toast/toast.component';
 import { NotasUsuarioComponent } from '../../shared/components/notas-usuario/notas-usuario.component';
 import { ToastService } from '../../core/services/toast.service';
 import { irAElemento, resaltarElemento } from '../../core/utils/deep-link.util';
@@ -32,7 +31,6 @@ import { irAElemento, resaltarElemento } from '../../core/utils/deep-link.util';
     TabContactosComponent,
     TabEmpresaComponent,
     TabEnlacesComponent,
-    ToastComponent,
     TabContactosComponent,
     NotasUsuarioComponent
   ],

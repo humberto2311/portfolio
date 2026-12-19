@@ -339,3 +339,33 @@
     border-radius: 16px;
   }
 }
+
+.empleo-empresa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-card);
+
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+
+    i { color: var(--accent-cyan); }
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    max-width: 62ch;
+    line-height: 1.45;
+  }
+}

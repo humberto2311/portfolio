@@ -52,7 +52,11 @@ export class AnaliticaService {
 
   private params(empresaId: string | null, desde?: string, hasta?: string): HttpParams {
     let params = new HttpParams();
-    if (empresaId) params = params.set('empresaId', empresaId);
+    if (empresaId) {
+      params = params.set('empresaId', empresaId).set('ambito', 'empresa');
+    } else {
+      params = params.set('ambito', 'personal');
+    }
     if (desde) params = params.set('desde', desde);
     if (hasta) params = params.set('hasta', hasta);
     return params;

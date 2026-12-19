@@ -1,0 +1,27 @@
+<section
+  #hoja
+  class="hoja"
+  [style.height.%]="porcentaje"
+  [class.hoja--arrastrando]="arrastrando"
+  [attr.data-estado]="estado">
+  <header
+    #asa
+    class="hoja__asa"
+    (pointerdown)="iniciar($event)"
+    (pointermove)="mover($event)"
+    (pointerup)="soltar($event)"
+    (pointercancel)="cancelar($event)">
+    <span class="hoja__barra" aria-hidden="true"></span>
+    <ng-content select="[hoja-cabecera]"></ng-content>
+    <button
+      type="button"
+      class="hoja__toggle"
+      (click)="ciclar()"
+      [attr.aria-label]="estado === 'completa' ? 'Reducir panel' : 'Ampliar panel'">
+      <i class="fa-solid" [class.fa-chevron-up]="estado !== 'completa'" [class.fa-chevron-down]="estado === 'completa'"></i>
+    </button>
+  </header>
+  <div class="hoja__cuerpo">
+    <ng-content></ng-content>
+  </div>
+</section>

@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, OnInit, Output, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { catchError, of, switchMap } from 'rxjs';
 
 import { Vacante } from '../../../core/models/empleo.model';
 import { EmpleoService } from '../../../core/services/empleo.service';
+import { EmpresaService } from '../../../core/services/empresa.service';
 import { MapaService, UbicacionEmpresa } from '../../../core/services/mapa.service';
 
 export interface VacanteUbicada {
@@ -24,10 +25,15 @@ export interface VacanteUbicada {
   templateUrl: './empleo-mapa.component.html',
   styleUrls: ['./empleo-mapa.component.scss'],
 })
-export class EmpleoMapaComponent implements OnInit {
+export class EmpleoMapaComponent implements OnInit, OnChanges {
   private empleo = inject(EmpleoService);
+  private empresas = inject(EmpresaService);
   private mapa = inject(MapaService);
   private router = inject(Router);
+
+  @Input() embebido = false;
+  @Input() ambito: 'personal' | 'empresa' = 'personal';
+  @Input() empresaId: string | null = null;
 
   @Output() ubicar = new EventEmitter<VacanteUbicada>();
   @Output() ubicarTodas = new EventEmitter<VacanteUbicada[]>();
@@ -60,9 +66,56 @@ export class EmpleoMapaComponent implements OnInit {
     this.cargar();
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['ambito'] || changes['empresaId']) this.cargar();
+  }
+
   cargar(): void {
-    this.cargando.set(true);
     this.error.set(null);
+    this.vacantes.set([]);
+    this.seleccionada.set(null);
+    this.ubicacion.set(null);
+
+    if (this.ambito === 'empresa') {
+      if (!this.empresaId) {
+        this.cargando.set(false);
+        this.error.set('Selecciona una empresa para ver sus vacantes.');
+        return;
+      }
+
+      this.cargando.set(true);
+      const nombreEmpresa = this.empresas.empresaActual()?.nombre ?? '';
+
+      this.empleo.vacantesEmpresa(this.empresaId).subscribe((lista) => {
+        this.cargando.set(false);
+
+        if (!lista.length) {
+          this.error.set('La empresa aún no ha publicado vacantes.');
+          return;
+        }
+
+        this.vacantes.set(
+          lista.map((vacante) => ({
+            id: vacante.id,
+            cargo: vacante.cargo,
+            empresa: nombreEmpresa,
+            ubicacion: vacante.ubicacion ?? '',
+            modalidad: vacante.modalidad ?? undefined,
+            salario: vacante.salario ?? undefined,
+            enlace: vacante.enlace ?? undefined,
+            descripcion: vacante.descripcion ?? undefined,
+            portal: 'NFSocial',
+            puntaje: 0,
+            coincidencias: [],
+            faltantes: [],
+            sugerencias: [],
+          })),
+        );
+      });
+      return;
+    }
+
+    this.cargando.set(true);
 
     this.empleo
       .ultima()
@@ -79,8 +132,14 @@ export class EmpleoMapaComponent implements OnInit {
       });
   }
 
+  enlaceSeguro(valor: string | null | undefined): string | null {
+    const url = (valor ?? '').trim();
+    return /^https?:\/\//i.test(url) ? url : null;
+  }
+
   verDiagrama(vacante: Vacante, evento: Event): void {
     evento.stopPropagation();
+    if (this.ambito === 'empresa') return;
     this.router.navigate(['/app/empleo'], {
       queryParams: { vacante: vacante.enlace ?? vacante.cargo },
     });

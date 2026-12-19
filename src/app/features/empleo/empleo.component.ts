@@ -1,30 +1,40 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink, RouterLinkActive } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
-import { BusquedaEmpleo, GraficoCv, Vacante } from '../../core/models/empleo.model';
+import { AuthService } from '../../core/services/auth.service';
+import { ConfirmationModalService } from '../../core/services/confirmation-modal.service';
+import { ToastService } from '../../core/services/toast.service';
+import { BusquedaEmpleo, GraficoCv, Postulacion, Vacante, VacanteRed } from '../../core/models/empleo.model';
 import { EmpleoService } from '../../core/services/empleo.service';
 import { SelectorPanelComponent } from '../../shared/components/selector-panel/selector-panel.component';
 import { EmpleoChatComponent } from './empleo-chat.component';
 import { EmpleoGraficoComponent, TipoGraficoEmpleo } from './empleo-grafico.component';
 
+export type FuenteEmpleo = 'todas' | 'externas' | 'red' | 'postulaciones';
+
 @Component({
   selector: 'app-empleo',
   standalone: true,
-  imports: [SelectorPanelComponent, CommonModule, FormsModule, EmpleoGraficoComponent, EmpleoChatComponent, RouterLink, RouterLinkActive],
+  imports: [SelectorPanelComponent, CommonModule, FormsModule, EmpleoGraficoComponent, EmpleoChatComponent, RouterLink],
   templateUrl: './empleo.component.html',
   styleUrls: ['./empleo.component.scss'],
 })
 export class EmpleoComponent implements OnInit {
   private svc = inject(EmpleoService);
   private ruta = inject(ActivatedRoute);
+  private confirmacion = inject(ConfirmationModalService);
+  private toast = inject(ToastService);
+  readonly auth = inject(AuthService);
 
   readonly termino = signal('');
   readonly ciudad = signal('');
   readonly modalidad = signal('');
+  readonly fuente = signal<FuenteEmpleo>('todas');
   readonly buscando = signal(false);
   readonly cargandoGrafico = signal(true);
+  readonly cargandoRed = signal(true);
   readonly error = signal<string | null>(null);
 
   readonly grafico = signal<GraficoCv | null>(null);
@@ -34,42 +44,136 @@ export class EmpleoComponent implements OnInit {
   readonly filtroIa = signal(false);
   readonly tipoGrafico = signal<TipoGraficoEmpleo>('barras');
   readonly descartadas = signal<string[]>([]);
+  readonly vacantesRed = signal<VacanteRed[]>([]);
+  readonly postulaciones = signal<Postulacion[]>([]);
+
+  readonly modalPostular = signal<Vacante | null>(null);
+  readonly mensajePostulacion = signal('');
+  readonly publicando = signal(false);
+  readonly errorPostulacion = signal<string | null>(null);
+  readonly retirandoId = signal<string | null>(null);
 
   readonly modalidades = ['', 'Remoto', 'Híbrido', 'Presencial'];
+  readonly mensajesSugeridos = [
+    'Me interesa el cargo y mi experiencia encaja con lo que buscan.',
+    'Quiero aportar mi experiencia en el equipo y seguir creciendo aquí.',
+    'Estoy disponible para ampliar detalles de mi hoja de vida.',
+  ];
+
+  private pendienteClave: string | null = null;
 
   readonly iaDisponible = computed(() => this.grafico() !== null);
+  readonly usuario = computed(() => this.auth.currentUser());
+
+  readonly externas = computed<Vacante[]>(() => {
+    const descartes = new Set(this.descartadas());
+    return (this.busqueda()?.resultados ?? [])
+      .map((vacante) => ({
+        ...vacante,
+        origen: 'externa' as const,
+        clave: this.claveBase(vacante),
+      }))
+      .filter((vacante) => !descartes.has(vacante.clave))
+      .sort((a, b) => (b.puntaje ?? 0) - (a.puntaje ?? 0));
+  });
+
+  readonly redMapeadas = computed<Vacante[]>(() =>
+    this.vacantesRed().map((vacante) =>
+      this.desdeRed(vacante, this.postulaciones().find((postulacion) => postulacion.vacanteId === vacante.id))
+    )
+  );
+
+  readonly redFiltradas = computed<Vacante[]>(() => {
+    const descartes = new Set(this.descartadas());
+    return this.redMapeadas()
+      .filter((vacante) => !descartes.has(vacante.clave ?? ''))
+      .filter((vacante) => this.coincide(vacante))
+      .sort((a, b) => (b.puntaje ?? 0) - (a.puntaje ?? 0));
+  });
+
+  readonly postulacionesMapeadas = computed<Vacante[]>(() =>
+    this.postulaciones()
+      .map((postulacion) => {
+        const base = this.vacantesRed().find((vacante) => vacante.id === postulacion.vacanteId);
+        return {
+          ...(base ? this.desdeRed(base, postulacion) : this.desdePostulacion(postulacion)),
+          clave: `post:${postulacion.id}`,
+          postulacionId: postulacion.id,
+          estadoPostulacion: postulacion.estado,
+          creadaPostulacion: postulacion.creadaEn,
+          yaPostulado: true,
+        } as Vacante;
+      })
+      .sort((a, b) => (this.timestamp(b.creadaPostulacion) - this.timestamp(a.creadaPostulacion)))
+  );
+
+  readonly vacantesListado = computed<Vacante[]>(() => {
+    const fuente = this.fuente();
+    if (fuente === 'externas') return this.externas();
+    if (fuente === 'red') return this.redFiltradas();
+    if (fuente === 'postulaciones') return this.postulacionesMapeadas();
+    return [...this.redFiltradas(), ...this.externas()]
+      .sort((a, b) => (b.puntaje ?? 0) - (a.puntaje ?? 0));
+  });
+
+  readonly vacantesParaGrafico = computed<Vacante[]>(() => this.vacantesListado());
+
+  readonly totalTodas = computed(() => this.redFiltradas().length + this.externas().length);
+  readonly totalExternas = computed(() => this.externas().length);
+  readonly totalRed = computed(() => this.redFiltradas().length);
+  readonly totalPostulaciones = computed(() => this.postulacionesMapeadas().length);
+  readonly totalVisible = computed(() => this.vacantesListado().length);
+  readonly mejorVisible = computed(() =>
+    this.vacantesListado().reduce((maximo, vacante) => Math.max(maximo, vacante.puntaje ?? 0), 0)
+  );
+  readonly recomendaciones = computed(() => this.grafico()?.recomendaciones ?? []);
+  readonly aniosExperiencia = computed(() => this.grafico()?.aniosExperiencia ?? 0);
 
   ngOnInit(): void {
     this.ruta.queryParamMap.subscribe((params) => {
       const clave = params.get('vacante');
-      if (clave) {
-        this.abrirPorEnlace(clave);
-      }
+      if (clave) this.abrirPorClave(clave);
     });
 
-    // 1. El gráfico del CV va primero, sin filtros y sin scraping.
     this.cargarGrafico();
-
-    // 2. Historial de búsquedas guardadas.
     this.svc.historial().subscribe((lista) => this.historial.set(lista));
+    this.cargarBolsa();
   }
 
   cargarGrafico(): void {
     this.cargandoGrafico.set(true);
-
     this.svc.grafico().subscribe({
       next: (resultado) => {
         this.cargandoGrafico.set(false);
         this.grafico.set(resultado?.grafico ?? null);
-        // El gráfico ya trae el aviso del CV; la lista de vacantes llega con la búsqueda.
-        if (resultado?.grafico?.titular && !this.termino()) {
-          this.termino.set(resultado.grafico.titular);
-        }
       },
       error: (err) => {
         this.cargandoGrafico.set(false);
         this.grafico.set(null);
         this.error.set(err?.error?.error ?? null);
+      },
+    });
+  }
+
+  cargarBolsa(): void {
+    this.cargandoRed.set(true);
+    this.svc.vacantesRed().subscribe({
+      next: (lista) => {
+        this.cargandoRed.set(false);
+        this.vacantesRed.set(lista);
+        this.asegurarSeleccion();
+        this.resolverPendiente();
+      },
+      error: () => {
+        this.cargandoRed.set(false);
+        this.vacantesRed.set([]);
+      },
+    });
+    this.svc.misPostulaciones().subscribe({
+      next: (lista) => {
+        this.postulaciones.set(lista);
+        this.asegurarSeleccion();
+        this.resolverPendiente();
       },
     });
   }
@@ -89,87 +193,128 @@ export class EmpleoComponent implements OnInit {
         this.buscando.set(false);
         this.busqueda.set(resultado);
         this.descartadas.set([]);
-        this.detalle.set(null);
-
-        // El gráfico se refresca con el cruce contra el mercado
-        if (resultado?.grafico) {
-          this.grafico.set(resultado.grafico);
-        }
-
+        if (resultado?.grafico) this.grafico.set(resultado.grafico);
         this.svc.historial().subscribe((lista) => this.historial.set(lista));
+        this.asegurarSeleccion();
+        this.resolverPendiente();
       },
       error: (err) => {
         this.buscando.set(false);
-        this.error.set(err?.error?.error ?? 'No se pudo completar la búsqueda.');
+        this.error.set(err?.error?.error ?? err?.error?.message ?? 'No se pudo completar la búsqueda.');
       },
     });
   }
 
-  get resultados(): Vacante[] {
-    const lista = this.busqueda()?.resultados ?? [];
-    const descartes = new Set(this.descartadas());
-
-    return lista
-      .filter((vacante) => !descartes.has(this.clave(vacante)))
-      .sort((a, b) => (b.puntaje ?? 0) - (a.puntaje ?? 0));
+  cambiarFuente(fuente: FuenteEmpleo): void {
+    this.fuente.set(fuente);
+    this.pendienteClave = null;
+    this.detalle.set(this.vacantesListado()[0] ?? null);
   }
 
-  get mejor(): Vacante | null {
-    return this.resultados[0] ?? null;
-  }
-
-  get recomendaciones(): string[] {
-    return this.grafico()?.recomendaciones ?? [];
-  }
-
-  /** Vacantes que alimentan el gráfico general. */
-  get vacantesVisibles(): Vacante[] {
-    return this.resultados;
-  }
-
-  get indiceGeneral(): number {
-    return this.grafico()?.indiceGeneral ?? 0;
-  }
-
-  get aniosExperiencia(): number {
-    return this.grafico()?.aniosExperiencia ?? 0;
-  }
-
-  clave(vacante: Vacante): string {
-    return vacante.enlace ?? `${vacante.cargo}|${vacante.empresa}`;
+  seleccionar(vacante: Vacante): void {
+    this.pendienteClave = null;
+    this.detalle.set(vacante);
   }
 
   descartar(vacante: Vacante): void {
-    this.descartadas.update((lista) => [...lista, this.clave(vacante)]);
-    if (this.detalle() && this.clave(this.detalle() as Vacante) === this.clave(vacante)) {
-      this.detalle.set(null);
+    const clave = vacante.clave ?? this.claveBase(vacante);
+    this.descartadas.update((lista) => [...new Set([...lista, clave])]);
+    if (this.detalle() && this.clave(this.detalle() as Vacante) === clave) {
+      this.detalle.set(this.vacantesListado()[0] ?? null);
     }
   }
 
-  abrirPorEnlace(enlace: string): void {
-    const lista = this.busqueda()?.resultados ?? [];
-    const encontrada = lista.find((vacante) => vacante.enlace === enlace);
-
-    if (encontrada) {
-      this.detalle.set(encontrada);
-      return;
-    }
-
-    if (this.buscando() || this.cargandoGrafico()) {
-      setTimeout(() => this.abrirPorEnlace(enlace), 300);
-    }
+  abrirExterno(vacante: Vacante): void {
+    const url = this.urlSegura(vacante.enlace);
+    if (url) window.open(url, '_blank', 'noopener');
   }
 
-  ver(vacante: Vacante): void {
-    this.detalle.set(this.detalle()?.enlace === vacante.enlace ? null : vacante);
+  abrirModalPostular(vacante: Vacante): void {
+    if (!vacante.vacanteRedId || vacante.yaPostulado) return;
+    this.mensajePostulacion.set('');
+    this.errorPostulacion.set(null);
+    this.modalPostular.set(vacante);
   }
 
-  abrir(vacante: Vacante): void {
-    this.abrirEnlace(vacante.enlace);
+  cerrarModalPostular(): void {
+    if (this.publicando()) return;
+    this.modalPostular.set(null);
+    this.errorPostulacion.set(null);
   }
 
-  abrirEnlace(enlace: string | null | undefined): void {
-    if (enlace) window.open(enlace, '_blank', 'noopener');
+  usarMensaje(texto: string): void {
+    this.mensajePostulacion.set(texto);
+  }
+
+  confirmarPostulacion(): void {
+    const vacante = this.modalPostular();
+    if (!vacante?.vacanteRedId || this.publicando()) return;
+
+    this.publicando.set(true);
+    this.errorPostulacion.set(null);
+
+    this.svc.postular(vacante.vacanteRedId, this.mensajePostulacion().trim() || undefined).subscribe({
+      next: (postulacion) => {
+        this.publicando.set(false);
+        this.postulaciones.update((lista) => [postulacion, ...lista.filter((item) => item.id !== postulacion.id)]);
+        this.vacantesRed.update((lista) =>
+          lista.map((item) => (item.id === postulacion.vacanteId ? { ...item, yaPostulado: true } : item))
+        );
+        this.modalPostular.set(null);
+        this.mensajePostulacion.set('');
+        this.toast.show(`Postulación enviada a ${postulacion.empresaNombre}`);
+
+        if (this.fuente() === 'postulaciones') {
+          this.detalle.set(
+            this.postulacionesMapeadas().find((item) => item.postulacionId === postulacion.id) ??
+            this.redMapeadas().find((item) => item.vacanteRedId === postulacion.vacanteId) ??
+            null
+          );
+        } else {
+          this.detalle.set(this.redMapeadas().find((item) => item.vacanteRedId === postulacion.vacanteId) ?? vacante);
+        }
+      },
+      error: (err) => {
+        this.publicando.set(false);
+        this.errorPostulacion.set(err?.error?.error ?? err?.error?.message ?? 'No se pudo enviar la postulación.');
+      },
+    });
+  }
+
+  async retirarPostulacion(vacante: Vacante): Promise<void> {
+    const postulacionId =
+      vacante.postulacionId ??
+      this.postulaciones().find((item) => item.vacanteId === (vacante.vacanteRedId ?? vacante.id))?.id;
+    if (!postulacionId || this.retirandoId()) return;
+
+    const confirmado = await this.confirmacion.confirm({
+      title: 'Retirar postulación',
+      message: `¿Retirar tu postulación a "${vacante.cargo}" de ${vacante.empresa ?? 'la empresa'}?`,
+      confirmText: 'Retirar',
+      cancelText: 'Cancelar',
+      type: 'warning',
+      icon: 'fa-solid fa-rotate-left',
+    });
+    if (!confirmado) return;
+
+    const vacanteId = vacante.vacanteRedId ?? String(vacante.id ?? '');
+    this.retirandoId.set(postulacionId);
+
+    this.svc.retirarPostulacion(postulacionId).subscribe({
+      next: () => {
+        this.retirandoId.set(null);
+        this.postulaciones.update((lista) => lista.filter((item) => item.id !== postulacionId));
+        this.vacantesRed.update((lista) =>
+          lista.map((item) => (item.id === vacanteId ? { ...item, yaPostulado: false } : item))
+        );
+        this.toast.show('Postulación retirada');
+        this.detalle.set(this.vacantesListado()[0] ?? null);
+      },
+      error: (err) => {
+        this.retirandoId.set(null);
+        this.toast.show(err?.error?.error ?? 'No se pudo retirar la postulación.');
+      },
+    });
   }
 
   usarHistorial(item: BusquedaEmpleo): void {
@@ -178,7 +323,17 @@ export class EmpleoComponent implements OnInit {
     this.modalidad.set(item.modalidad ?? '');
     this.busqueda.set(item);
     this.descartadas.set([]);
-    this.detalle.set(null);
+    this.fuente.set('todas');
+    this.asegurarSeleccion();
+  }
+
+  clave(vacante: Vacante): string {
+    return vacante.clave ?? this.claveBase(vacante);
+  }
+
+  esSeleccionada(vacante: Vacante): boolean {
+    const actual = this.detalle();
+    return !!actual && this.clave(actual) === this.clave(vacante);
   }
 
   nivel(puntaje: number): 'alta' | 'media' | 'baja' {
@@ -187,10 +342,163 @@ export class EmpleoComponent implements OnInit {
     return 'baja';
   }
 
+  veredicto(puntaje: number): string {
+    if (puntaje >= 85) return 'Postúlate: encajas muy bien';
+    if (puntaje >= 70) return 'Vale la pena postularse';
+    if (puntaje >= 45) return 'Cerca: refuerza lo que falta';
+    if (puntaje > 0) return 'Aún lejos: suma experiencia';
+    return 'Sin datos para comparar';
+  }
+
+  estadoEtiqueta(estado: string | null | undefined): string {
+    if (!estado) return 'Enviada';
+    if (estado === 'ENVIADA') return 'Enviada';
+    return estado.charAt(0).toUpperCase() + estado.slice(1).toLowerCase();
+  }
+
+  iniciales(nombre: string | null | undefined): string {
+    const partes = (nombre ?? '').trim().split(/\s+/).filter(Boolean);
+    if (!partes.length) return 'NF';
+    return partes.slice(0, 2).map((parte) => parte.charAt(0).toUpperCase()).join('');
+  }
+
+  urlSegura(valor: string | null | undefined): string | null {
+    const url = (valor ?? '').trim();
+    return /^https?:\/\//i.test(url) ? url : null;
+  }
+
   fecha(valor: string | null | undefined): string {
     if (!valor) return '';
     const fecha = new Date(valor);
     if (Number.isNaN(fecha.getTime())) return '';
     return fecha.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  private desdeRed(vacante: VacanteRed, postulacion?: Postulacion): Vacante {
+    const estado = postulacion?.estado ?? (vacante.yaPostulado ? 'ENVIADA' : null);
+    return {
+      id: vacante.id,
+      clave: `red:${vacante.id}`,
+      vacanteRedId: vacante.id,
+      origen: 'red',
+      cargo: vacante.cargo,
+      empresa: vacante.empresaNombre,
+      empresaSlug: vacante.empresaSlug,
+      empresaLogoUrl: vacante.empresaLogoUrl,
+      ubicacion: vacante.ubicacion,
+      modalidad: vacante.modalidad,
+      salario: vacante.salario,
+      enlace: vacante.enlace,
+      descripcion: vacante.descripcion,
+      puntaje: vacante.puntaje ?? 0,
+      nivel: vacante.nivel ?? this.nivel(vacante.puntaje ?? 0),
+      origenPuntaje: vacante.origenPuntaje,
+      portal: 'NFSocial',
+      coincidencias: vacante.coincidencias ?? [],
+      faltantes: vacante.faltantes ?? [],
+      sugerencias: vacante.sugerencias ?? [],
+      creadaEn: vacante.creadaEn,
+      yaPostulado: Boolean(vacante.yaPostulado || postulacion),
+      postulacionId: postulacion?.id ?? null,
+      estadoPostulacion: estado,
+      creadaPostulacion: postulacion?.creadaEn ?? null,
+    };
+  }
+
+  private desdePostulacion(postulacion: Postulacion): Vacante {
+    return {
+      id: postulacion.vacanteId,
+      vacanteRedId: postulacion.vacanteId,
+      origen: 'red',
+      cargo: postulacion.vacanteCargo,
+      empresa: postulacion.empresaNombre,
+      empresaSlug: postulacion.empresaSlug,
+      empresaLogoUrl: postulacion.empresaLogoUrl,
+      ubicacion: postulacion.ubicacion,
+      modalidad: postulacion.modalidad,
+      salario: postulacion.salario,
+      descripcion: null,
+      puntaje: postulacion.puntaje ?? 0,
+      nivel: this.nivel(postulacion.puntaje ?? 0),
+      portal: 'NFSocial',
+      coincidencias: [],
+      faltantes: [],
+      sugerencias: [],
+      yaPostulado: true,
+    };
+  }
+
+  private claveBase(vacante: Vacante): string {
+    if (vacante.vacanteRedId) return `red:${vacante.vacanteRedId}`;
+    return vacante.enlace ?? `${vacante.cargo}|${vacante.empresa}`;
+  }
+
+  private coincide(vacante: Vacante): boolean {
+    const texto = this.termino().trim().toLowerCase();
+    if (texto) {
+      const contenido = [
+        vacante.cargo,
+        vacante.empresa ?? '',
+        vacante.ubicacion ?? '',
+        vacante.descripcion ?? '',
+        (vacante.coincidencias ?? []).join(' '),
+      ].join(' ').toLowerCase();
+      if (!texto.split(/\s+/).every((parte) => contenido.includes(parte))) return false;
+    }
+
+    const ciudad = this.ciudad().trim().toLowerCase();
+    if (ciudad) {
+      const ubicacion = (vacante.ubicacion ?? '').toLowerCase();
+      if (!ubicacion || !ubicacion.includes(ciudad)) return false;
+    }
+
+    const modalidad = this.modalidad().trim().toLowerCase();
+    if (modalidad) {
+      const valor = (vacante.modalidad ?? '').toLowerCase();
+      if (!valor || (!valor.includes(modalidad) && !modalidad.includes(valor))) return false;
+    }
+
+    return true;
+  }
+
+  private asegurarSeleccion(): void {
+    const actual = this.detalle();
+    const lista = this.vacantesListado();
+    if (actual) {
+      const actualizada = lista.find((vacante) => this.clave(vacante) === this.clave(actual));
+      if (actualizada) {
+        if (actualizada !== actual) this.detalle.set(actualizada);
+        return;
+      }
+    }
+    if (actual && this.fuente() !== 'postulaciones' && actual.origen === 'externa') return;
+    this.detalle.set(lista[0] ?? null);
+  }
+
+  private abrirPorClave(clave: string): void {
+    this.pendienteClave = clave;
+    this.resolverPendiente();
+  }
+
+  private resolverPendiente(): void {
+    if (!this.pendienteClave) return;
+    const clave = this.pendienteClave;
+    const encontrada = this.vacantesListado().find(
+      (vacante) =>
+        this.clave(vacante) === clave ||
+        vacante.enlace === clave ||
+        String(vacante.id ?? '') === clave ||
+        vacante.vacanteRedId === clave
+    );
+    if (encontrada) {
+      this.detalle.set(encontrada);
+      this.pendienteClave = null;
+    }
+  }
+
+  private timestamp(valor: string | null | undefined): number {
+    if (!valor) return 0;
+    const fecha = new Date(valor).getTime();
+    return Number.isNaN(fecha) ? 0 : fecha;
   }
 }

@@ -1,6 +1,7 @@
-<section class="empleo-mapa">
+<section class="empleo-mapa" [class.empleo-mapa--embebido]="embebido">
+  @if (!embebido) {
   <header class="empleo-mapa__cabecera">
-    <h2><i class="fa-solid fa-briefcase"></i> Empresas que buscan talento</h2>
+    <h2><i class="fa-solid fa-briefcase"></i> {{ ambito === 'empresa' ? 'Vacantes de la empresa' : 'Empresas que buscan talento' }}</h2>
     <small>{{ visibles().length }} de {{ total() }}</small>
   </header>
 
@@ -13,6 +14,7 @@
 
     <button type="button" class="empleo-mapa__btn" (click)="limpiar()">Limpiar</button>
   </div>
+  }
 
   @if (cargando()) {
     <p class="empleo-mapa__estado"><i class="fa-solid fa-circle-notch fa-spin"></i> Buscando empresas…</p>
@@ -35,13 +37,19 @@
           class="empleo-item"
           [class.empleo-item--activa]="seleccionada() === (vacante.enlace ?? vacante.cargo)">
 
-          <button
-            type="button"
-            class="empleo-item__medidor empleo-item__medidor--{{ nivel(vacante.puntaje) }}"
-            title="Ver el diagrama de esta vacante"
-            (click)="verDiagrama(vacante, $event)">
-            {{ vacante.puntaje }}<small>%</small>
-          </button>
+          @if (ambito === 'empresa') {
+            <span class="empleo-item__medidor empleo-item__medidor--empresa" title="Vacante de la empresa">
+              <i class="fa-solid fa-briefcase"></i>
+            </span>
+          } @else {
+            <button
+              type="button"
+              class="empleo-item__medidor empleo-item__medidor--{{ nivel(vacante.puntaje) }}"
+              title="Ver el diagrama de esta vacante"
+              (click)="verDiagrama(vacante, $event)">
+              {{ vacante.puntaje }}<small>%</small>
+            </button>
+          }
 
           <span class="empleo-item__datos">
             <strong>{{ vacante.cargo }}</strong>
@@ -84,10 +92,12 @@
                   <i class="fa-solid fa-circle-check" [class.aprox]="lugar.fuente !== 'nominatim'"></i>
                   {{ lugar.fuente === 'nominatim' ? 'Dirección exacta' : 'Aproximada al centro de la ciudad' }}
                 </li>
-                <li>
-                  <i class="fa-solid fa-percent"></i>
-                  {{ vacante.puntaje }}% de cercanía con tu CV
-                </li>
+                @if (ambito !== 'empresa') {
+                  <li>
+                    <i class="fa-solid fa-percent"></i>
+                    {{ vacante.puntaje }}% de cercanía con tu CV
+                  </li>
+                }
                 @if (vacante.modalidad) {
                   <li><i class="fa-solid fa-building"></i> {{ vacante.modalidad }}</li>
                 }
@@ -109,14 +119,16 @@
               </ul>
 
               <div class="empleo-ficha__acciones">
-                @if (vacante.enlace) {
-                  <a [href]="vacante.enlace" target="_blank" rel="noopener" class="empleo-ficha__btn">
+                @if (enlaceSeguro(vacante.enlace); as url) {
+                  <a [href]="url" target="_blank" rel="noopener" class="empleo-ficha__btn">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Ir a la vacante
                   </a>
                 }
-                <button type="button" class="empleo-ficha__btn" (click)="verDiagrama(vacante, $event)">
-                  <i class="fa-solid fa-chart-simple"></i> Ver diagrama
-                </button>
+                @if (ambito !== 'empresa') {
+                  <button type="button" class="empleo-ficha__btn" (click)="verDiagrama(vacante, $event)">
+                    <i class="fa-solid fa-chart-simple"></i> Ver diagrama
+                  </button>
+                }
               </div>
             </li>
           }

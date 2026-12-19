@@ -1,4 +1,4 @@
-export type TipoConexion = 'PERSONAL' | 'EMPRESARIAL';
+export type TipoConexion = 'PERSONAL' | 'EMPRESARIAL' | 'EMPRESA';
 
 export type SectorEmpresa =
   | 'Tecnología'
@@ -12,13 +12,18 @@ export type SectorEmpresa =
 export interface LocalRegistrado {
   id: string;
   nombre: string;
-  sector: SectorEmpresa;
+  sector: string;
   servicio: string;
   ciudad: string;
   lugar: string;
   latitud: number;
   longitud: number;
   calificacion: number;
+  empresaId?: string | null;
+  propietarioId?: string | null;
+  activo?: boolean;
+  ambito?: 'PERSONAL' | 'EMPRESA';
+  creadoEn?: string;
 }
 
 export interface ToqueUbicacion {

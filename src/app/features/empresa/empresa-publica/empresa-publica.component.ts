@@ -398,6 +398,10 @@ export class EmpresaPublicaComponent implements OnInit, OnDestroy {
   publicar(): void {
     const empresa = this.empresa;
     const texto = this.borrador().trim();
+    if (!this.puedeEditar) {
+      this.toast.show('Sin permiso para publicar en esta empresa.');
+      return;
+    }
     if (!empresa || !texto || this.publicando()) return;
 
     if (!this.haySesion) {

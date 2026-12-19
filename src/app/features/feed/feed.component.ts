@@ -9,7 +9,6 @@ import { ToastService } from '../../core/services/toast.service';
 import { irAElemento } from '../../core/utils/deep-link.util';
 import { CrearPostComponent } from '../perfil/components/crear-post/crear-post.component';
 import { PostCardComponent } from '../perfil/components/post-card/post-card.component';
-import { ToastComponent } from '../perfil/components/toast/toast.component';
 import { EstadosComponent } from '../estados/estados.component';
 
 @Component({
@@ -19,7 +18,6 @@ import { EstadosComponent } from '../estados/estados.component';
     CommonModule,
     CrearPostComponent,
     PostCardComponent,
-    ToastComponent,
     EstadosComponent
   ],
   templateUrl: './feed.component.html',

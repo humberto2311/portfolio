@@ -11,6 +11,8 @@ import {
   signal,
 } from '@angular/core';
 
+import type { MarkerClusterGroup } from 'leaflet.markercluster';
+
 type Leaflet = typeof import('leaflet');
 
 export interface MapaLatLng {
@@ -45,6 +47,8 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
   private capa: import('leaflet').TileLayer | null = null;
   private marcador: import('leaflet').Marker | null = null;
   private marcadores: import('leaflet').Marker[] = [];
+  private cluster: MarkerClusterGroup | null = null;
+  private ClusterGroupCtor: typeof MarkerClusterGroup | null = null;
 
   constructor(@Inject(PLATFORM_ID) private plataforma: object) {}
 
@@ -52,15 +56,19 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
     if (!isPlatformBrowser(this.plataforma)) return;
     if (!this.contenedor?.nativeElement) return;
 
-    this.L = await import('leaflet');
-    const L = this.L;
+    const [L, { MarkerClusterGroup: ClusterGroup }] = await Promise.all([
+      import('leaflet'),
+      import('leaflet.markercluster'),
+    ]);
+    this.L = L;
+    this.ClusterGroupCtor = ClusterGroup;
 
     this.mapa = L.map(this.contenedor.nativeElement, {
       center: [this.lat, this.lng],
       zoom: this.zoom,
       minZoom: this.minZoom,
       maxZoom: this.maxZoom,
-      zoomControl: !this.compacto,
+      zoomControl: false,
       attributionControl: true,
       scrollWheelZoom: !this.compacto,
       doubleClickZoom: !this.compacto,
@@ -93,6 +101,8 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
     this.mapa = null;
     this.capa = null;
     this.marcador = null;
+    this.cluster = null;
+    this.ClusterGroupCtor = null;
   }
 
   get mapaActivo(): import('leaflet').Map | null {
@@ -130,7 +140,11 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
     const icono = this.icono(tono);
 
     if (!this.marcador) {
-      this.marcador = this.L!.marker([lat, lng], icono ? { icon: icono } : {});
+      this.marcador = this.L!.marker([lat, lng], {
+        icon: icono ?? undefined,
+        keyboard: true,
+        title: this.textoPlano(texto ?? tono),
+      });
       this.marcador.addTo(this.mapa);
     } else {
       this.marcador.setLatLng([lat, lng]);
@@ -138,6 +152,9 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
         this.marcador.setIcon(icono);
       }
     }
+
+    const elemento = this.marcador.getElement();
+    if (elemento) elemento.setAttribute('title', this.textoPlano(texto ?? tono));
 
     if (texto) {
       this.marcador.bindTooltip(texto, {
@@ -158,12 +175,16 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
     if (!this.mapa || !this.L) return;
 
     this.limpiarMarcadores();
+    this.prepararCluster();
 
     for (const punto of puntos) {
       const icono = this.icono(punto.tono ?? 'empleo');
 
-      const marcador = this.L.marker([punto.lat, punto.lng], icono ? { icon: icono } : {})
-        .addTo(this.mapa);
+      const marcador = this.L.marker([punto.lat, punto.lng], {
+        icon: icono ?? undefined,
+        keyboard: true,
+        title: this.textoPlano(punto.texto),
+      });
 
       marcador.bindTooltip(punto.texto, {
         direction: 'top',
@@ -172,6 +193,12 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
         className: 'tooltip-mapa',
       });
 
+      if (this.cluster) {
+        this.cluster.addLayer(marcador);
+      } else {
+        marcador.addTo(this.mapa);
+      }
+
       this.marcadores.push(marcador);
     }
   }
@@ -179,6 +206,7 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
   limpiarMarcadores(): void {
     if (!this.mapa) return;
 
+    this.cluster?.clearLayers();
     this.marcadores.forEach((marcador) => this.mapa?.removeLayer(marcador));
     this.marcadores = [];
 
@@ -202,6 +230,35 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
 
     const limites = this.L.latLngBounds(puntos.map((punto) => [punto.lat, punto.lng] as [number, number]));
     this.mapa.fitBounds(limites, { padding: [40, 40], maxZoom: 14 });
+  }
+
+  private prepararCluster(): void {
+    if (!this.mapa || !this.L || this.cluster || !this.ClusterGroupCtor) return;
+
+    const ClusterGroup = this.ClusterGroupCtor;
+
+    this.cluster = new ClusterGroup({
+      showCoverageOnHover: false,
+      maxClusterRadius: 48,
+      spiderfyOnMaxZoom: true,
+      disableClusteringAtZoom: 15,
+      iconCreateFunction: (grupo) => {
+        const n = grupo.getChildCount();
+        const d = Math.min(56, 28 + Math.round(Math.sqrt(n) * 6));
+        return this.L!.divIcon({
+          className: 'cluster-mapa-wrap',
+          html: `<span class="cluster-mapa" style="--d:${d}px">${n}</span>`,
+          iconSize: [d, d],
+          iconAnchor: [d / 2, d / 2],
+        });
+      },
+    });
+
+    this.mapa.addLayer(this.cluster as unknown as import('leaflet').Layer);
+  }
+
+  private textoPlano(html: string): string {
+    return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
   private icono(tono: 'personal' | 'empresarial' | 'local' | 'empleo' | 'amigo' = 'empleo'): import('leaflet').DivIcon | null {

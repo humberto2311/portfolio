@@ -51,6 +51,7 @@ export class TabBarComponent implements OnInit {
         { label: 'Diseño (armar secciones)', icon: 'fa-solid fa-pen-ruler', ruta: '/app/empresa/lienzo' },
         { label: 'Mis diseños (componentes)', icon: 'fa-solid fa-folder-open', ruta: '/app/empresa/disenos' },
         { label: 'Panel de la empresa', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel' },
+        { label: 'Vacantes', icon: 'fa-solid fa-briefcase', ruta: '/app/empresa/empleo' },
         { label: 'Equipo de la empresa', icon: 'fa-solid fa-users', ruta: '/app/empresa/ajustes?tab=equipo' },
         { label: 'Ajustes de la empresa', icon: 'fa-solid fa-gear', ruta: '/app/empresa/ajustes' },
         ...(actual

@@ -1,16 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MapaRealComponent } from '../../shared/components/mapa-real/mapa-real.component';
 import { MapillaryComponent } from '../../shared/components/mapillary/mapillary.component';
 import { EmpleoMapaComponent, VacanteUbicada } from './empleo-mapa/empleo-mapa.component';
+import { MapaBottomSheetComponent, EstadoHoja } from './mapa-bottom-sheet/mapa-bottom-sheet.component';
+import { MapaFiltrosChipsComponent, AmbitoMapa } from './mapa-filtros-chips/mapa-filtros-chips.component';
+import { MapaControlesComponent } from './mapa-controles/mapa-controles.component';
+import { EstadoVacioMapaComponent } from './estado-vacio-mapa/estado-vacio-mapa.component';
+import { MapaPanelResultadosComponent, PestanaMapa } from './mapa-panel-resultados/mapa-panel-resultados.component';
 
 import { AuthService } from '../../core/services/auth.service';
 import { EmpresaService } from '../../core/services/empresa.service';
 import { MapaService, UbicacionMapa, VisibilidadUbicacion } from '../../core/services/mapa.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AnaliticaService } from '../../core/services/analitica.service';
+import { EmpleoService } from '../../core/services/empleo.service';
+import { LocalesService } from '../../core/services/locales.service';
 import {
   LocalRegistrado,
   SECTORES,
@@ -23,11 +30,22 @@ type Medio = 'TODOS' | 'NFC' | 'QR';
 @Component({
   selector: 'app-ubicacion',
   standalone: true,
-  imports: [CommonModule, FormsModule, MapaRealComponent, MapillaryComponent, EmpleoMapaComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MapaRealComponent,
+    MapillaryComponent,
+    EmpleoMapaComponent,
+    MapaBottomSheetComponent,
+    MapaFiltrosChipsComponent,
+    MapaControlesComponent,
+    EstadoVacioMapaComponent,
+    MapaPanelResultadosComponent,
+  ],
   templateUrl: './ubicacion.component.html',
   styleUrls: ['./ubicacion.component.scss'],
 })
-export class UbicacionComponent implements OnInit, AfterViewInit {
+export class UbicacionComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild(MapaRealComponent) mapa?: MapaRealComponent;
 
   private auth = inject(AuthService);
@@ -35,7 +53,36 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
   private mapaSvc = inject(MapaService);
   private toasts = inject(ToastService);
   private analitica = inject(AnaliticaService);
+  private empleoSvc = inject(EmpleoService);
+  private localesSvc = inject(LocalesService);
   private ruta = inject(ActivatedRoute);
+
+  private readonly mq = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(max-width: 767px)')
+    : null;
+  readonly esMovil = signal(this.mq?.matches ?? false);
+  private readonly mqListener = (evento: MediaQueryListEvent): void => {
+    this.esMovil.set(evento.matches);
+  };
+
+  constructor() {
+    this.mq?.addEventListener('change', this.mqListener);
+    effect(() => {
+      const ctx = this.contextoEmpresaId();
+      if (!this.iniciado || ctx === this.ultimoContexto) return;
+      this.ultimoContexto = ctx;
+      this.ambito.set(null);
+      this.seleccionado.set(null);
+      this.localActivo.set(null);
+      this.toques.set([]);
+      this.locales.set([]);
+      this.contadorEmpleo.set(0);
+      this.cargarToques();
+      this.cargarLocales();
+      this.cargarContadorEmpleo();
+      this.prepararAccesoEmpresa();
+    }, { allowSignalWrites: true });
+  }
 
   readonly VISIBILIDADES: { valor: VisibilidadUbicacion; etiqueta: string; detalle: string; icono: string }[] = [
     { valor: 'PRIVATE', etiqueta: 'Privada', detalle: 'Solo tú ves tu mapa', icono: 'fa-lock' },
@@ -49,10 +96,38 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
   readonly ubicaciones = this.mapaSvc.ubicaciones;
   readonly miUbicacion = this.mapaSvc.miUbicacion;
   readonly pantallaCompleta = signal(false);
+  readonly ambito = signal<AmbitoMapa | null>(null);
+  readonly pestanaResultados = signal<PestanaMapa>('historial');
+  readonly panelDerecho = signal(false);
+  readonly fotosAbiertas = signal(false);
+  readonly errorToques = signal(false);
+  readonly busquedaPanel = signal('');
+  readonly vistaMapa = signal<'mundo' | 'colombia'>('colombia');
+  readonly hojaEstado = signal<EstadoHoja>('mini');
   readonly metricasAbiertas = signal(typeof window !== 'undefined' ? window.innerWidth > 900 : true);
 
   readonly nombrePersona = signal(this.auth.currentUser()?.fullName ?? 'Tu perfil');
   readonly empresaActiva = this.empresas.empresaActual;
+  readonly modo = computed<'personal' | 'empresa'>(() =>
+    this.empresas.enModoEmpresa() && this.empresaActiva() ? 'empresa' : 'personal',
+  );
+  readonly contextoEmpresaId = computed<string | null>(() =>
+    this.modo() === 'empresa' ? this.empresaActiva()?.id ?? null : null,
+  );
+  readonly contadorEmpleo = signal(0);
+  readonly localesApiDisponible = signal(true);
+  readonly cargandoLocales = signal(false);
+  readonly errorLocales = signal(false);
+  readonly mostrarFormLocal = signal(false);
+  readonly guardandoLocal = signal(false);
+  readonly nuevoLocal = { nombre: '', sector: '', servicio: '', ciudad: '', lugar: '', latitud: null as number | null, longitud: null as number | null };
+  readonly puedeCrearLocal = computed(() => {
+    if (this.modo() === 'personal') return true;
+    const acceso = this.empresas.acceso();
+    return Boolean(acceso?.editaPerfil || acceso?.publica || acceso?.creaComponentes);
+  });
+  private ultimoContexto: string | null = null;
+  private iniciado = false;
 
   /**
    * Los toques salen de tu analítica real. Mientras llegan (o si no hay),
@@ -64,7 +139,7 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
 
   /** El aviso se ve si no hay datos y no lo cerraste en esta visita al mapa. */
   readonly avisoCerrado = signal(false);
-  readonly avisoEnEspera = computed(() => this.sinDatos() && !this.avisoCerrado());
+  readonly avisoEnEspera = computed(() => this.sinDatos() && !this.avisoCerrado() && !this.errorToques());
   readonly filtroNombre = signal('');
   readonly filtroDesde = signal('');
   readonly filtroHasta = signal('');
@@ -81,7 +156,7 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
   readonly locales = signal<LocalRegistrado[]>([]);
   readonly sectores = SECTORES;
   readonly busquedaLocal = signal('');
-  readonly filtroSector = signal<'' | import('./ubicacion.model').SectorEmpresa>('');
+  readonly filtroSector = signal('');
 
   readonly ciudades = computed<{ ciudad: string; total: number }[]>(() =>
     [...this.visibles().reduce((mapa, toque) => {
@@ -122,11 +197,16 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
       const desde = this.filtroDesde() ? toque.fecha >= this.filtroDesde() : true;
       const hasta = this.filtroHasta() ? toque.fecha <= this.filtroHasta() : true;
       const medio = this.filtroMedio() === 'TODOS' ? true : toque.medio === this.filtroMedio();
-      const tipo = this.filtroTipo() === 'TODOS' ? true : toque.tipo === this.filtroTipo();
-      const capa =
-        toque.tipo === 'PERSONAL' ? this.capas().personal : this.capas().empresarial;
+      const esPersonal = this.modo() === 'personal';
+      const deModo = esPersonal ? toque.tipo === 'PERSONAL' : toque.tipo !== 'PERSONAL';
+      const tipo = this.filtroTipo() === 'TODOS'
+        ? true
+        : esPersonal
+          ? toque.tipo === 'PERSONAL'
+          : toque.tipo !== 'PERSONAL' && (this.filtroTipo() === 'EMPRESA' || this.filtroTipo() === 'EMPRESARIAL');
+      const capa = toque.tipo === 'PERSONAL' ? this.capas().personal : this.capas().empresarial;
 
-      return nombre && desde && hasta && medio && tipo && capa;
+      return nombre && desde && hasta && medio && tipo && deModo && capa;
     }),
   );
 
@@ -138,7 +218,32 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
 
   readonly conexionesPersonales = computed(() => this.toques().filter((toque) => toque.tipo === 'PERSONAL').length);
   readonly conexionesEmpresariales = computed(
-    () => this.toques().filter((toque) => toque.tipo === 'EMPRESARIAL').length,
+    () => this.toques().filter((toque) => toque.tipo === 'EMPRESARIAL' || toque.tipo === 'EMPRESA').length,
+  );
+
+  readonly conteosPorTipo = computed(() => ({
+    PERSONAL: this.toques().filter((t) => t.tipo === 'PERSONAL').length,
+    EMPRESARIAL: this.toques().filter((t) => t.tipo === 'EMPRESARIAL').length,
+    EMPRESA: this.toques().filter((t) => t.tipo === 'EMPRESA').length,
+  }));
+
+  readonly conteos = computed<Record<AmbitoMapa, number>>(() => ({
+    personal: this.conteosPorTipo().PERSONAL,
+    empresarial: this.conteosPorTipo().EMPRESA + this.conteosPorTipo().EMPRESARIAL,
+    locales: this.localesVisibles().length,
+    amigos: this.modo() === 'personal' ? this.ubicaciones().filter((u) => !u.propio && u.lat != null).length : 0,
+  }));
+
+  readonly conteosPestanas = computed<Record<PestanaMapa, number>>(() => ({
+    locales: this.localesVisibles().length,
+    historial: this.visibles().length,
+    empleo: this.contadorEmpleo(),
+  }));
+
+  readonly filtrosActivos = computed(() =>
+    !!this.filtroNombre() || !!this.filtroDesde() || !!this.filtroHasta() ||
+    this.filtroMedio() !== 'TODOS' || this.filtroTipo() !== 'TODOS' ||
+    !!this.busquedaLocal() || !!this.filtroSector()
   );
 
   cerrarAviso(): void {
@@ -153,6 +258,7 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
 
   limpiar(): void {
     this.avisoCerrado.set(false);
+    this.busquedaPanel.set('');
     this.filtroNombre.set('');
     this.filtroDesde.set('');
     this.filtroHasta.set('');
@@ -167,11 +273,81 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
     this.columnaAbierta.update((abierta) => !abierta);
   }
 
+  cerrarPanel(): void {
+    if (this.esMovil()) this.hojaEstado.set('mini');
+    else this.alternarColumna();
+  }
+
+  cambiarAmbito(valor: AmbitoMapa | null): void {
+    this.ambito.set(valor);
+    if (this.modo() === 'empresa') {
+      this.capas.set({
+        personal: false,
+        empresarial: valor === null || valor === 'empresarial',
+        locales: valor === null || valor === 'locales',
+        amigos: false,
+      });
+    } else {
+      this.capas.set({
+        personal: valor === null || valor === 'personal',
+        empresarial: false,
+        locales: valor === null || valor === 'locales',
+        amigos: valor === null || valor === 'amigos',
+      });
+    }
+    this.cambiarPestana(
+      valor === 'locales' ? 'locales' : valor === 'empresarial' ? 'empleo' : 'historial',
+    );
+    this.pintarPines();
+  }
+
+  cambiarPestana(pestana: PestanaMapa): void {
+    this.pestanaResultados.set(pestana);
+    this.busquedaPanel.set(
+      pestana === 'locales' ? this.busquedaLocal() : pestana === 'historial' ? this.filtroNombre() : '',
+    );
+  }
+
+  buscarEnPanel(texto: string): void {
+    this.busquedaPanel.set(texto);
+    this.aplicarBusqueda(texto);
+  }
+
+  aplicarBusqueda(texto: string): void {
+    const pestana = this.pestanaResultados();
+    if (pestana === 'locales') this.busquedaLocal.set(texto);
+    else if (pestana === 'historial') this.filtroNombre.set(texto);
+  }
+
+  alternarPanelDerecho(): void {
+    this.panelDerecho.update((valor) => !valor);
+  }
+
+  alternarFotos(): void {
+    this.fotosAbiertas.update((valor) => !valor);
+  }
+
+  cambiarVistaMapa(vista: 'mundo' | 'colombia'): void {
+    this.vistaMapa.set(vista);
+    if (vista === 'mundo') this.mapa?.verTodoElMundo();
+    else this.mapa?.centrarPais();
+  }
+
+  recentrarMapa(): void {
+    this.vistaMapa.set('colombia');
+    this.mapa?.centrarPais();
+  }
+
   alternar(panel: 'locales' | 'historial' | 'ciudades'): void {
     this.abierto.update((actual) => ({ ...actual, [panel]: !actual[panel] }));
   }
 
   alternarCapa(capa: 'personal' | 'empresarial' | 'locales' | 'amigos'): void {
+    const permitida = this.modo() === 'empresa'
+      ? capa === 'empresarial' || capa === 'locales'
+      : capa !== 'empresarial';
+    if (!permitida) return;
+    this.ambito.set(null);
     this.capas.update((actual) => ({ ...actual, [capa]: !actual[capa] }));
     this.pintarPines();
   }
@@ -250,7 +426,7 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
     const texto = [
       `<b>${vacante.cargo ?? 'Vacante'}</b>`,
       `${empresa}`,
-      `<span style="color:#fcd34d;font-weight:800">${puntaje}% de cercanía</span>`,
+      this.modo() === 'empresa' ? '' : `<span style="color:#fcd34d;font-weight:800">${puntaje}% de cercanía</span>`,
       `<i style="opacity:.8">${donde}</i>`,
       vacante.modalidad ? `${vacante.modalidad}` : '',
       coincidencias ? `Ya cumples: ${coincidencias}` : '',
@@ -276,7 +452,7 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
         texto: [
           `<b>${item.vacante.cargo ?? 'Vacante'}</b>`,
           item.vacante.empresa ?? '',
-          `<span style="color:#fcd34d;font-weight:800">${item.vacante.puntaje}%</span> · ${item.ciudad}`,
+          this.modo() === 'empresa' ? `Vacante de la empresa · ${item.ciudad}` : `<span style="color:#fcd34d;font-weight:800">${item.vacante.puntaje}%</span> · ${item.ciudad}`,
         ]
           .filter(Boolean)
           .join('<br>'),
@@ -288,13 +464,18 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
       lat: items[0].lat,
       lng: items[0].lng,
       zoom: 12,
-      nombre: `${items.length} empresas`,
+      nombre: `${items.length} ${this.modo() === 'empresa' ? 'vacantes' : 'empresas'}`,
     });
   }
 
   ngOnInit(): void {
+    this.iniciado = true;
+    this.ultimoContexto = this.contextoEmpresaId();
     this.cargarUbicacion();
     this.cargarToques();
+    this.cargarLocales();
+    this.cargarContadorEmpleo();
+    this.prepararAccesoEmpresa();
   }
 
   /**
@@ -303,6 +484,7 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
    */
   cargarToques(): void {
     this.cargandoToques.set(true);
+    this.errorToques.set(false);
     // Cada vez que se carga el mapa, el aviso vuelve a estar disponible.
     this.avisoCerrado.set(false);
 
@@ -310,8 +492,10 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
     const desde = params.get('desde') ?? undefined;
     const hasta = params.get('hasta') ?? undefined;
 
-    this.analitica.panel(null, desde, hasta).subscribe({
+    const empresaId = this.contextoEmpresaId();
+    this.analitica.panel(empresaId, desde, hasta).subscribe({
       next: (panel) => {
+        this.errorToques.set(false);
         const lugares = panel.ubicacionesToques ?? [];
 
         this.toques.set(
@@ -326,7 +510,7 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
             longitud: lugar.longitud,
             fecha: panel.hasta ?? '',
             medio: 'NFC',
-            tipo: 'PERSONAL',
+            tipo: lugar.tipo === 'PERSONAL' ? 'PERSONAL' : lugar.tipo === 'EMPRESARIAL' ? 'EMPRESARIAL' : 'EMPRESA',
             toques: lugar.total,
           }))
         );
@@ -335,9 +519,101 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
         setTimeout(() => this.pintarPines(), 80);
       },
       error: () => {
+        this.errorToques.set(true);
         this.toques.set([]);
         this.cargandoToques.set(false);
       }
+    });
+  }
+
+  cargarLocales(): void {
+    this.cargandoLocales.set(true);
+    this.errorLocales.set(false);
+    this.localesSvc.listar(this.modo(), this.contextoEmpresaId(), { limit: 50 }).subscribe({
+      next: (pagina) => {
+        this.localesApiDisponible.set(true);
+        this.locales.set((pagina.locales ?? []).map((dto) => this.localesSvc.comoLocal(dto)));
+        this.cargandoLocales.set(false);
+        setTimeout(() => this.pintarPines(), 60);
+      },
+      error: (err) => {
+        this.errorLocales.set(true);
+        this.cargandoLocales.set(false);
+        this.locales.set([]);
+        this.localesApiDisponible.set(err?.status !== 404);
+        this.pintarPines();
+      },
+    });
+  }
+
+  cargarContadorEmpleo(): void {
+    this.empleoSvc.contador(this.modo(), this.contextoEmpresaId()).subscribe((r) => {
+      this.contadorEmpleo.set(Number(r?.total) || 0);
+    });
+  }
+
+  private prepararAccesoEmpresa(): void {
+    const empresaId = this.contextoEmpresaId();
+    if (!empresaId) return;
+    if (this.empresas.panel()?.empresa?.id === empresaId) return;
+    this.empresas.cargarPanel(empresaId).subscribe();
+  }
+
+  abrirFormLocal(): void {
+    if (!this.puedeCrearLocal()) {
+      this.toasts.show('Sin permiso para registrar locales en esta empresa.');
+      return;
+    }
+    const actual = this.punto();
+    this.nuevoLocal.nombre = '';
+    this.nuevoLocal.sector = '';
+    this.nuevoLocal.servicio = '';
+    this.nuevoLocal.ciudad = this.miUbicacion()?.ciudad ?? '';
+    this.nuevoLocal.lugar = '';
+    this.nuevoLocal.latitud = actual.lat;
+    this.nuevoLocal.longitud = actual.lng;
+    this.mostrarFormLocal.set(true);
+  }
+
+  cancelarFormLocal(): void {
+    this.mostrarFormLocal.set(false);
+  }
+
+  guardarLocal(): void {
+    if (this.guardandoLocal()) return;
+    const form = this.nuevoLocal;
+    if (!form.nombre.trim()) {
+      this.toasts.show('Escribe el nombre del local.');
+      return;
+    }
+    const lat = Number(form.latitud);
+    const lng = Number(form.longitud);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      this.toasts.show('Indica las coordenadas del local.');
+      return;
+    }
+    const modo = this.modo() as 'personal' | 'empresa';
+    this.guardandoLocal.set(true);
+    this.localesSvc.crear(modo, this.contextoEmpresaId(), {
+      nombre: form.nombre.trim(),
+      sector: form.sector || null,
+      servicio: form.servicio || null,
+      ciudad: form.ciudad || null,
+      lugar: form.lugar || null,
+      latitud: lat,
+      longitud: lng,
+    }).subscribe({
+      next: (dto) => {
+        this.guardandoLocal.set(false);
+        this.mostrarFormLocal.set(false);
+        this.locales.update((lista) => [this.localesSvc.comoLocal(dto), ...lista]);
+        this.pintarPines();
+        this.toasts.show('Local registrado.');
+      },
+      error: (err) => {
+        this.guardandoLocal.set(false);
+        this.toasts.show(err?.status === 403 ? 'Sin permiso para registrar este local.' : 'No se pudo registrar el local.');
+      },
     });
   }
 
@@ -431,9 +707,16 @@ export class UbicacionComponent implements OnInit, AfterViewInit {
   }
 
   alternarPantallaCompleta(): void {
-    this.pantallaCompleta.update((completa) => !completa);
+    const completa = !this.pantallaCompleta();
+    this.pantallaCompleta.set(completa);
+    document.documentElement.classList.toggle('mapa-pantalla-completa', completa);
 
     setTimeout(() => this.mapa?.ajustarVista(), 260);
+  }
+
+  ngOnDestroy(): void {
+    document.documentElement.classList.remove('mapa-pantalla-completa');
+    this.mq?.removeEventListener('change', this.mqListener);
   }
 
   private obtenerCoordenadas(): Promise<{ lat: number; lng: number; ciudad: string | null }> {

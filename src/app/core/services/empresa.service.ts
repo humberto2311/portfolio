@@ -45,6 +45,7 @@ export class EmpresaService {
   readonly catalogo = signal<CatalogoEmpresa | null>(null);
   readonly activaId = signal<string | null>(null);
   readonly cargandoMis = signal(false);
+  readonly misListas = signal(false);
 
   readonly enModoEmpresa = computed(() => this.activaId() !== null);
   readonly empresaActual = computed(() => this.listado().find((e) => e.id === this.activaId()) ?? null);
@@ -86,6 +87,7 @@ export class EmpresaService {
       tap((listado) => {
         this.listado.set(listado ?? []);
         this.activaId.set(this.empresaGuardada(this.listado()));
+        this.misListas.set(true);
       }),
       finalize(() => {
         this.peticionMis = null;
@@ -450,6 +452,7 @@ export class EmpresaService {
     this.panel.set(null);
     this.publica.set(null);
     this.activaId.set(null);
+    this.misListas.set(false);
     if (hayAlmacenamiento()) localStorage.removeItem(CLAVE);
   }
 

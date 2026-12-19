@@ -33,7 +33,7 @@ export class NotificacionesComponent implements OnInit, OnDestroy {
 
   readonly total = this.svc.noLeidas;
   readonly lista = computed(() =>
-    this.svc.generales().filter((n) => n.tipo !== 'RESUMEN_30_DIAS')
+    this.svc.generales().filter((n) => n.tipo !== 'RESUMEN_30_DIAS' && this.svc.esVisibleEnContexto(n))
   );
 
   private intervalo?: ReturnType<typeof setInterval>;

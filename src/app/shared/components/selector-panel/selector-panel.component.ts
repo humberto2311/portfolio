@@ -29,6 +29,7 @@ export class SelectorPanelComponent {
   }
 
   get titulo(): string {
+    if (this.ruta.startsWith('/app/empresa/empleo')) return 'Vacantes de la empresa';
     if (this.ruta.startsWith('/app/empleo')) return 'Buscar empleo';
     if (this.ruta.startsWith('/app/panel')) {
       return this.ruta.includes('mi-actividad') ? 'Mi actividad' : 'Mi panel';

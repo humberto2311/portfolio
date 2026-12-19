@@ -13,6 +13,7 @@ import { Router, RouterLink } from '@angular/router';
 import { EmpresaService } from '../../../core/services/empresa.service';
 import { DisenoService } from '../../../core/services/diseno.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { EmpleoService } from '../../../core/services/empleo.service';
 import {
   Empresa,
   MiembroEmpresa,
@@ -41,6 +42,7 @@ export class EmpresaDashboardComponent implements OnInit, OnDestroy {
   readonly empresa = inject(EmpresaService);
   private auth = inject(AuthService);
   private diseno = inject(DisenoService);
+  private empleo = inject(EmpleoService);
   private router = inject(Router);
   private toast = inject(ToastService);
   private host = inject(ElementRef);
@@ -50,6 +52,7 @@ export class EmpresaDashboardComponent implements OnInit, OnDestroy {
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly escala = signal(0.35);
+  readonly vacantesActivas = signal(0);
 
   readonly ancho = LIENZO_ANCHO;
   readonly alto = LIENZO_ALTO;
@@ -253,6 +256,10 @@ export class EmpresaDashboardComponent implements OnInit, OnDestroy {
   private cargar(id: string): void {
     this.cargando.set(true);
     this.error.set(null);
+    this.vacantesActivas.set(0);
+    this.empleo.contador('empresa', id).subscribe((r) => {
+      this.vacantesActivas.set(Number(r?.total) || 0);
+    });
 
     this.empresa.cargarPanel(id).subscribe((panel) => {
       this.cargando.set(false);

@@ -38,6 +38,14 @@
               <small>Los números de todo el equipo</small>
             </span>
           </a>
+          <a class="selector-panel__item selector-panel__item--hijo" routerLink="/app/empresa/empleo"
+             (click)="cerrar()" [class.activo]="ruta.startsWith('/app/empresa/empleo')">
+            <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+            <span>
+              <strong>Vacantes de la empresa</strong>
+              <small>Publica vacantes y revisa postulantes</small>
+            </span>
+          </a>
           <a class="selector-panel__item selector-panel__item--hijo" routerLink="/app/panel"
              [queryParams]="{ ambito: 'mi-actividad' }" (click)="cerrar()">
             <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
@@ -58,14 +66,25 @@
         <p class="selector-panel__vacio">Todavía no administras ninguna empresa.</p>
       }
 
-      <a class="selector-panel__item selector-panel__item--empleo" routerLink="/app/empleo"
-         (click)="cerrar()" [class.activo]="ruta.startsWith('/app/empleo')">
-        <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
-        <span>
-          <strong>Buscar empleo</strong>
-          <small>Cruza vacantes con tu hoja de vida</small>
-        </span>
-      </a>
+      @if (enEmpresa()) {
+        <a class="selector-panel__item selector-panel__item--empleo" routerLink="/app/empresa/empleo"
+           (click)="cerrar()" [class.activo]="ruta.startsWith('/app/empresa/empleo')">
+          <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+          <span>
+            <strong>Vacantes de la empresa</strong>
+            <small>Publica vacantes y revisa postulantes</small>
+          </span>
+        </a>
+      } @else {
+        <a class="selector-panel__item selector-panel__item--empleo" routerLink="/app/empleo"
+           (click)="cerrar()" [class.activo]="ruta.startsWith('/app/empleo')">
+          <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+          <span>
+            <strong>Buscar empleo</strong>
+            <small>Cruza vacantes con tu hoja de vida</small>
+          </span>
+        </a>
+      }
     </div>
   }
 </div>

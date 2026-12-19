@@ -54,6 +54,10 @@ export class EmpresaRedNavbarComponent implements OnInit {
     return '/app/empresa/tarjetas';
   }
 
+  get urlEmpleo(): string {
+    return '/app/empresa/empleo';
+  }
+
   ngOnInit(): void {
     if (this.haySesion) {
       this.directorio.cargarRed().subscribe({ error: () => {} });

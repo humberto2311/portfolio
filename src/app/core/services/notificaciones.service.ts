@@ -1,8 +1,9 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EnVivoService } from './en-vivo.service';
+import { EmpresaService } from './empresa.service';
 import {
   DispositivoPushDto,
   NotificacionDto,
@@ -15,6 +16,7 @@ import {
 export class NotificacionesService {
   private http = inject(HttpClient);
   private enVivo = inject(EnVivoService);
+  private empresas = inject(EmpresaService);
   private readonly API = `${environment.apiUrl}/api/notificaciones`;
 
   readonly generales = signal<NotificacionDto[]>([]);
@@ -32,6 +34,52 @@ export class NotificacionesService {
   readonly dispositivos = signal<DispositivoPushDto[]>([]);
 
   private enVivoSub?: Subscription;
+  private iniciado = false;
+  private ultimoContexto = '';
+
+  readonly modo = computed<'personal' | 'empresa'>(() =>
+    this.empresas.enModoEmpresa() && this.empresas.empresaActual() ? 'empresa' : 'personal',
+  );
+  readonly contextoEmpresaId = computed<string | null>(() =>
+    this.modo() === 'empresa' ? this.empresas.empresaActual()?.id ?? null : null,
+  );
+  private readonly contexto = computed(() =>
+    this.modo() === 'empresa' ? `empresa:${this.contextoEmpresaId() ?? ''}` : 'personal',
+  );
+
+  constructor() {
+    effect(() => {
+      const ctx = this.contexto();
+      if (ctx === this.ultimoContexto) return;
+      this.ultimoContexto = ctx;
+      if (!this.iniciado) return;
+      this.generales.set([]);
+      this.cursor.set(null);
+      this.hayMas.set(false);
+      this.resumen30.set(null);
+      this.noLeidas.set(0);
+      this.cargarGenerales(true, false);
+      this.cargarContador();
+    }, { allowSignalWrites: true });
+  }
+
+  esVisibleEnContexto(n: NotificacionDto): boolean {
+    const ambito = n.ambito ?? 'PERSONAL';
+    const invitacion = n.tipo?.startsWith('INVITACION') || n.tipo?.startsWith('PERMISO');
+    if (this.modo() === 'empresa') {
+      if (ambito !== 'EMPRESA' && !invitacion) return false;
+      const empresaId = this.contextoEmpresaId();
+      return !n.empresaId || !empresaId || n.empresaId === empresaId;
+    }
+    return ambito !== 'EMPRESA' || Boolean(invitacion);
+  }
+
+  private paramsContexto(params: HttpParams): HttpParams {
+    let salida = params.set('ambito', this.modo());
+    const empresaId = this.contextoEmpresaId();
+    if (this.modo() === 'empresa' && empresaId) salida = salida.set('empresaId', empresaId);
+    return salida;
+  }
 
   iniciarEnVivo(): void {
     if (this.enVivoSub) return;
@@ -49,12 +97,21 @@ export class NotificacionesService {
   }
 
   cargarGenerales(reset = true, soloNoLeidas = false): void {
+    this.iniciado = true;
+    const ctx = this.contexto();
+    if (ctx !== this.ultimoContexto) {
+      this.ultimoContexto = ctx;
+      reset = true;
+      this.generales.set([]);
+      this.cursor.set(null);
+      this.hayMas.set(false);
+    }
     if (!reset && (!this.hayMas() || this.cargando())) return;
     if (reset) {
       this.cargando.set(true);
       this.error.set(false);
     }
-    let params = new HttpParams().set('limit', '20');
+    let params = this.paramsContexto(new HttpParams().set('limit', '20'));
     if (soloNoLeidas) params = params.set('soloNoLeidas', 'true');
     const c = reset ? null : this.cursor();
     if (c) params = params.set('cursor', c);
@@ -77,13 +134,13 @@ export class NotificacionesService {
   }
 
   listarPorCategoria(categoria: string, cursor?: string | null, limit = 20): Observable<NotificacionesPaginaDto> {
-    let params = new HttpParams().set('categoria', categoria).set('limit', String(limit));
+    let params = this.paramsContexto(new HttpParams().set('categoria', categoria).set('limit', String(limit)));
     if (cursor) params = params.set('cursor', cursor);
     return this.http.get<NotificacionesPaginaDto>(this.API, { params });
   }
 
   cargarContador(): void {
-    this.http.get<{ noLeidas: number }>(`${this.API}/contador`).subscribe({
+    this.http.get<{ noLeidas: number }>(`${this.API}/contador`, { params: this.paramsContexto(new HttpParams()) }).subscribe({
       next: (r) => this.noLeidas.set(r.noLeidas ?? 0),
       error: () => {},
     });

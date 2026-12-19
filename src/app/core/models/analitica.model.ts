@@ -26,7 +26,7 @@ export interface AnaliticaPanel {
   comentariosPorProyecto?: SerieAnalitica[];
   vistasPorProyecto?: SerieAnalitica[];
   seguimientoNfc?: SerieAnalitica[];
-  ubicacionesToques?: { latitud: number; longitud: number; total: number }[];
+  ubicacionesToques?: { latitud: number; longitud: number; total: number; tipo?: 'PERSONAL' | 'EMPRESARIAL' | 'EMPRESA' }[];
   toquesConUbicacion?: number;
   toquesTotales?: number;
 }

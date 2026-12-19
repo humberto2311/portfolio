@@ -35,7 +35,6 @@ interface RailItem {
 const NAVEGACION_PERSONAL: RailItem[] = [
   { label: 'Inicio', icon: 'fa-solid fa-house', ruta: '/app', exacto: true },
   { label: 'Mapa de conexiones', icon: 'fa-solid fa-map-location-dot', ruta: '/app/ubicacion' },
-  { label: 'Talento', icon: 'fa-solid fa-magnifying-glass', ruta: '/app/talento' },
   { label: 'Portafolio', icon: 'fa-solid fa-briefcase', accion: 'grupo', grupo: 'cv', nota: 'Tus trabajos y enlaces' },
   { label: 'Proyectos', icon: 'fa-solid fa-diagram-project', ruta: '/app/proyectos' },
 ];
@@ -46,6 +45,10 @@ const MENU_MAS: RailItem[] = [
   { label: 'Hoja de vida', icon: 'fa-solid fa-file-lines', ruta: '/app/informacion-personal' },
   { label: 'Buscar empleo', icon: 'fa-solid fa-briefcase', ruta: '/app/empleo' },
   { label: 'Emitir por NFC', icon: 'fa-solid fa-tower-broadcast', ruta: '/app/emisora' },
+  { label: '¿Cómo funciona la app?', icon: 'fa-solid fa-circle-question', accion: 'guia' },
+];
+
+const MENU_MAS_EMPRESA: RailItem[] = [
   { label: '¿Cómo funciona la app?', icon: 'fa-solid fa-circle-question', accion: 'guia' },
 ];
 
@@ -60,6 +63,7 @@ const NAVEGACION_EMPRESA: RailItem[] = [
     ruta: '/app/panel',
     hijos: [],
   },
+  { label: 'Vacantes de la empresa', icon: 'fa-solid fa-briefcase', ruta: '/app/empresa/empleo', nota: 'Publicar y gestionar' },
   { label: 'Punto de venta', icon: 'fa-solid fa-cash-register', ruta: '/app/empresa/pos', nota: 'Ventas y catálogo' },
   { label: 'Equipo', icon: 'fa-solid fa-users', ruta: '/app/empresa/ajustes?tab=equipo' },
   { label: 'Enlaces', icon: 'fa-solid fa-link', accion: 'grupo', grupo: 'equipo', nota: 'Enlaces y tarjetas del equipo' },
@@ -439,7 +443,7 @@ export class SideNavComponent {
 
   /** Opciones de "Más" (las que no caben en el riel sin hacerlo interminable). */
   get mas(): RailItem[] {
-    return MENU_MAS;
+    return this.empresa.enModoEmpresa() ? MENU_MAS_EMPRESA : MENU_MAS;
   }
 
   abrirGuia(): void {

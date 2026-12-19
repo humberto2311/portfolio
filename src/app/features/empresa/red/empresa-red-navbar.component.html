@@ -108,6 +108,13 @@
       <span>Tarjetas</span>
     </a>
 
+    @if (haySesion && soyMiembro) {
+      <a class="red-nav__boton" [routerLink]="urlEmpleo" (click)="cerraPanel()" title="Bolsa de empleo de la empresa">
+        <i class="fa-solid fa-briefcase"></i>
+        <span>Bolsa de empleo</span>
+      </a>
+    }
+
     @if (puedeEditar) {
       <a class="red-nav__boton red-nav__boton--editar" routerLink="/app/empresa/ajustes" (click)="cerraPanel()">
         <i class="fa-solid fa-pen-to-square"></i>
@@ -243,6 +250,10 @@
             <i class="fa-solid fa-building"></i>
             <span>Panel de mi empresa</span>
           </button>
+          <a class="cuenta__fila" [routerLink]="urlEmpleo" (click)="cerraPanel()">
+            <i class="fa-solid fa-briefcase"></i>
+            <span>Bolsa de empleo</span>
+          </a>
         }
       </div>
 

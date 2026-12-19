@@ -18,7 +18,10 @@ export interface NotificacionDto {
   leida: boolean;
   creadaEn: string;
   actualizadaEn: string | null;
+  ambito?: 'PERSONAL' | 'EMPRESA';
+  empresaId?: string | null;
 }
+
 
 export interface NotificacionesPaginaDto {
   items: NotificacionDto[];

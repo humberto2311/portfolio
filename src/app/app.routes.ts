@@ -11,8 +11,6 @@ import { PerfilComponent } from './features/perfil/perfil.component';
 import { BotsComponent } from './features/bots/bots.component';
 import { FeedComponent } from './features/feed/feed.component';
 import { ProyectosComponent } from './features/proyectos/proyectos.component';
-import { TalentoComponent } from './features/talento/talento.component';
-
 import { InformacionPersonalComponent } from './features/informacion-personal/informacion-personal.component';
 import { TarjetaPublicaComponent } from './features/tarjeta-publica/tarjeta-publica.component';
 import { PoliticasComponent } from './features/politicas/politicas.component';
@@ -24,6 +22,7 @@ import { EmpresaLienzoComponent } from './features/empresa/empresa-lienzo/empres
 import { EmpresaPublicaComponent } from './features/empresa/empresa-publica/empresa-publica.component';
 import { EmpresaComponenteComponent } from './features/empresa/empresa-componente/empresa-componente.component';
 import { EmpresaComponentesComponent } from './features/empresa/empresa-componentes/empresa-componentes.component';
+import { EmpresaEmpleoComponent } from './features/empresa/empresa-empleo/empresa-empleo.component';
 import { DisenoPublicoComponent } from './features/empresa/diseno-publico/diseno-publico.component';
 import { EspacioPublicoComponent } from './features/empresa/espacio/espacio-publico.component';
 import { EmpresaEspacioEditorComponent } from './features/empresa/espacio/empresa-espacio-editor.component';
@@ -31,6 +30,7 @@ import { UbicacionComponent } from './features/ubicacion/ubicacion.component';
 import { EmpleoComponent } from './features/empleo/empleo.component';
 import { AccesoNativoComponent } from './features/auth/acceso-nativo/acceso-nativo.component';
 import { accesoNativoGuard } from './core/guards/acceso-nativo.guard';
+import { modoEmpresaGuard, modoPersonalGuard } from './core/guards/modo-empleo.guard';
 
 export const routes: Routes = [
   // Tarjeta de contacto pública (destino del QR / NFC)
@@ -93,7 +93,7 @@ export const routes: Routes = [
             (m) => m.NotificacionesPageComponent
           ),
       },
-      { path: 'talento', component: TalentoComponent },
+      { path: 'talento', redirectTo: '/app/empresa/empleo', pathMatch: 'full' },
       // Mensajes a página completa (el ⤢ del chat minimizado trae aquí).
       {
         path: 'mensajes',
@@ -127,9 +127,10 @@ export const routes: Routes = [
       { path: 'dashboard', redirectTo: 'panel', pathMatch: 'full' },
       { path: 'dashboard/empresa', redirectTo: 'panel', pathMatch: 'full' },
       { path: 'dashboard/empresa/mi-actividad', redirectTo: 'panel', pathMatch: 'full' },
-      { path: 'ubicacion', component: UbicacionComponent, data: { anchoCompleto: true } },
-      { path: 'empleo', component: EmpleoComponent, data: { anchoCompleto: true } },
+      { path: 'ubicacion', component: UbicacionComponent, data: { anchoCompleto: true, mapaCompleto: true } },
+      { path: 'empleo', component: EmpleoComponent, canActivate: [modoPersonalGuard], data: { anchoCompleto: true } },
       { path: 'empresa', component: EmpresaDashboardComponent, data: { anchoCompleto: true } },
+      { path: 'empresa/empleo', component: EmpresaEmpleoComponent, canActivate: [modoEmpresaGuard], data: { anchoCompleto: true } },
       { path: 'empresa/ajustes', component: EmpresaAjustesComponent },
       {
         path: 'empresa/pos',

@@ -1,8 +1,8 @@
-import { Component, OnDestroy, inject, signal } from '@angular/core';
+import { Component, Input, OnChanges, OnDestroy, SimpleChanges, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Subject, debounceTime, of, switchMap } from 'rxjs';
+import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { TalentoService } from '../../core/services/talento.service';
 import { TalentoBuscado } from '../../core/models/talento.model';
 
@@ -18,8 +18,10 @@ interface Criterios {
   templateUrl: './talento.component.html',
   styleUrls: ['./talento.component.scss'],
 })
-export class TalentoComponent implements OnDestroy {
+export class TalentoComponent implements OnDestroy, OnChanges {
   private svc = inject(TalentoService);
+
+  @Input() empresaId: string | null = null;
 
   skill = signal('');
   rol = signal('');
@@ -34,23 +36,31 @@ export class TalentoComponent implements OnDestroy {
       .pipe(
         debounceTime(300),
         switchMap((criterios) => {
+          if (!this.empresaId) {
+            return of([] as TalentoBuscado[]);
+          }
           if (!criterios.skill.trim() && !criterios.rol.trim()) {
             return of([] as TalentoBuscado[]);
           }
-          return this.svc.buscar(criterios.skill, criterios.rol);
+          return this.svc.buscar(criterios.skill, criterios.rol, this.empresaId).pipe(
+            catchError((err) => {
+              this.aviso.set(err?.error?.error ?? 'No se pudo buscar talento.');
+              return of([] as TalentoBuscado[]);
+            })
+          );
         })
       )
-      .subscribe({
-        next: (lista) => {
-          this.resultados.set(lista ?? []);
-          this.buscando.set(false);
-        },
-        error: () => {
-          this.resultados.set([]);
-          this.buscando.set(false);
-          this.aviso.set('No se pudo buscar talento.');
-        },
+      .subscribe((lista) => {
+        this.resultados.set(lista ?? []);
+        this.buscando.set(false);
       });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['empresaId']) return;
+    this.resultados.set([]);
+    this.aviso.set(null);
+    if (this.tieneCriterios) this.consultar();
   }
 
   ngOnDestroy(): void {
@@ -85,6 +95,12 @@ export class TalentoComponent implements OnDestroy {
 
   private consultar(): void {
     this.aviso.set(null);
+    if (!this.empresaId) {
+      this.resultados.set([]);
+      this.buscando.set(false);
+      this.aviso.set('Selecciona una empresa para buscar talento.');
+      return;
+    }
     this.buscando.set(true);
     this.tecleo.next({ skill: this.skill(), rol: this.rol() });
   }

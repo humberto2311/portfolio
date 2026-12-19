@@ -26,11 +26,11 @@
     </div>
     }
 
-    <main class="shell__main" [class.shell__main--full]="anchoCompleto()">
+    <main class="shell__main" [class.shell__main--full]="anchoCompleto()" [class.shell__main--mapa]="vistaMapa()">
       <router-outlet />
     </main>
 
-    <app-footer class="shell__footer" [class.oculto]="diseno.enVistaPerfil()" />
+    <app-footer class="shell__footer" [class.oculto]="diseno.enVistaPerfil() || vistaMapa()" />
   </div>
 
   <app-tab-bar />
@@ -41,4 +41,5 @@
   <!-- Importar hoja de vida: modal centrado, fuera del panel de Mensajes. -->
   <app-importar-cv />
   <app-primer-ingreso />
+  <app-toast />
 </div>

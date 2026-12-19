@@ -62,7 +62,7 @@ export class NotificacionesPageComponent implements OnInit, OnDestroy {
   readonly lista = computed(() => {
     const filtro = this.categoriaFiltro();
     return this.svc.generales().filter(
-      (n) => n.tipo !== 'RESUMEN_30_DIAS' && (filtro === 'TODAS' || n.categoria === filtro)
+      (n) => n.tipo !== 'RESUMEN_30_DIAS' && this.svc.esVisibleEnContexto(n) && (filtro === 'TODAS' || n.categoria === filtro)
     );
   });
 

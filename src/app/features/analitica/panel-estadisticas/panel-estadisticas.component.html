@@ -123,6 +123,17 @@
 
     @if (ambito() === 'personal') {
       <app-buscar-empleo></app-buscar-empleo>
+    } @else {
+      <section class="empleo-empresa">
+        <div>
+          <h3><i class="fa-solid fa-briefcase"></i> Bolsa de empleo de la empresa</h3>
+          <p>Publica vacantes y busca talento por skill o rol. Las vacantes activas se reflejan en la métrica de arriba.</p>
+        </div>
+        <a class="boton-primario" routerLink="/app/empresa/empleo">
+          <i class="fa-solid fa-briefcase"></i>
+          Ir a la bolsa de empleo
+        </a>
+      </section>
     }
 
     <app-actividad-proyectos></app-actividad-proyectos>

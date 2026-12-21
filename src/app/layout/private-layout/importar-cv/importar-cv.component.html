@@ -14,7 +14,24 @@
     </header>
 
     <div class="cv-modal__cuerpo">
-      <app-pdf-upload />
+      <div class="cv-modal__modo" role="group" aria-label="Tipo de importación">
+        <button type="button" class="cv-modo-btn" [class.activo]="modoNuevo()" (click)="modoNuevo.set(true)">
+          <i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i>
+          <span>
+            <strong>Crear nueva hoja de vida</strong>
+            <small>Se guarda como un CV adicional</small>
+          </span>
+        </button>
+        <button type="button" class="cv-modo-btn" [class.activo]="!modoNuevo()" (click)="modoNuevo.set(false)">
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          <span>
+            <strong>Actualizar la hoja de mi perfil</strong>
+            <small>Reemplaza los datos importados del CV mostrado</small>
+          </span>
+        </button>
+      </div>
+
+      <app-pdf-upload [crearNuevo]="modoNuevo()" (importado)="alImportar($event)" />
     </div>
   </div>
 }

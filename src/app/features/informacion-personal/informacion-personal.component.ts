@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -15,6 +15,7 @@ import { FotoPerfil, UserPhotoService } from '../../core/services/user-photo.ser
 import { imagenDePerfilComoDataUrl } from '../../core/utils/imagen.util';
 import { ResumeProfile, ResumeSection } from '../../core/models/resume.model';
 import { ConfirmationModalService } from '../../core/services/confirmation-modal.service';
+import { SidePanelService } from '../../core/services/side-panel.service';
 
 /** Una fila clave/valor del JSON que guarda cada item. */
 interface ParContenido {
@@ -61,6 +62,7 @@ export class InformacionPersonalComponent implements OnInit {
   private userProfile = inject(UserProfileService);
   public router = inject(Router);
   private confirmationModal = inject(ConfirmationModalService);
+  private sidePanel = inject(SidePanelService);
 
   public loading = true;
   public errorMessage: string | null = null; 
@@ -87,6 +89,10 @@ export class InformacionPersonalComponent implements OnInit {
   public sinHojaDeVida = false;
   public creandoHojaDeVida = false;
 
+  public misCvs: ResumeProfile[] = [];
+  public cargandoMisCvs = false;
+  public procesandoCvId: number | null = null;
+
   private readonly DEFAULT_FULL_NAME = 'Humberto Jose Lozano Verbel';
 
   // ====== EDICIÓN MANUAL DEL CV ======
@@ -94,6 +100,7 @@ export class InformacionPersonalComponent implements OnInit {
   public guardando = false;
 
   public form = {
+    nombre: '',
     headline: '',
     summary: '',
     shortBio: '',
@@ -472,6 +479,103 @@ export class InformacionPersonalComponent implements OnInit {
     this.mapProfile(profile);
     this.mapSections(sections);
     this.loading = false;
+    if (this.esPropietario) this.cargarMisCvs();
+  }
+
+  @HostListener('document:cv-importado')
+  alImportarCv(): void {
+    if (!this.esPropietario) return;
+    this.cargarMisCvs();
+    if (!this.editando) this.resolverPerfil();
+  }
+
+  private cargarMisCvs(): void {
+    if (!this.esPropietario) {
+      this.misCvs = [];
+      return;
+    }
+    this.cargandoMisCvs = true;
+    this.resumeService.getMisCvs().pipe(
+      finalize(() => this.cargandoMisCvs = false)
+    ).subscribe({
+      next: (cvs) => this.misCvs = cvs ?? [],
+      error: () => this.misCvs = []
+    });
+  }
+
+  abrirImportarCv(): void {
+    this.sidePanel.openPdf();
+  }
+
+  abrirCv(cv: ResumeProfile): void {
+    if (!cv.id || cv.id === this.profileId || this.procesandoCvId) return;
+    if (this.editando) this.cancelarEdicion();
+    this.loading = true;
+    this.loadById(cv.id);
+  }
+
+  seleccionarMostrarEnPerfil(cv: ResumeProfile): void {
+    if (!cv.id || cv.mostrarEnPerfil || this.procesandoCvId) return;
+    const id = cv.id;
+    this.procesandoCvId = id;
+    this.resumeSave.seleccionarMostrarEnPerfil(id).pipe(
+      finalize(() => this.procesandoCvId = null)
+    ).subscribe({
+      next: () => {
+        this.toast.show('Esta hoja de vida se mostrará en tu perfil');
+        this.misCvs = this.misCvs.map(item => ({
+          ...item,
+          mostrarEnPerfil: item.id === id
+        }));
+        if (!this.editando && id !== this.profileId) {
+          this.loading = true;
+          this.loadById(id);
+        }
+      },
+      error: () => this.toast.show('No se pudo seleccionar la hoja de vida')
+    });
+  }
+
+  seleccionarFiltrarEmpleo(cv: ResumeProfile): void {
+    if (!cv.id || cv.filtrarEmpleo || this.procesandoCvId) return;
+    const id = cv.id;
+    this.procesandoCvId = id;
+    this.resumeSave.seleccionarFiltrarEmpleo(id).pipe(
+      finalize(() => this.procesandoCvId = null)
+    ).subscribe({
+      next: () => {
+        this.toast.show('Las vacantes se filtrarán con esta hoja de vida');
+        this.misCvs = this.misCvs.map(item => ({
+          ...item,
+          filtrarEmpleo: item.id === id
+        }));
+      },
+      error: () => this.toast.show('No se pudo seleccionar la hoja de vida para empleo')
+    });
+  }
+
+  async eliminarCv(cv: ResumeProfile): Promise<void> {
+    if (!cv.id || this.procesandoCvId) return;
+    const nombre = cv.nombre || cv.headline || 'esta hoja de vida';
+    const confirmado = await this.confirmationModal.confirmDelete(`la hoja de vida "${nombre}"`);
+    if (!confirmado) return;
+
+    const id = cv.id;
+    const eraLaAbierta = this.profileId === id;
+    this.procesandoCvId = id;
+    this.resumeSave.deleteProfile(id).pipe(
+      finalize(() => this.procesandoCvId = null)
+    ).subscribe({
+      next: () => {
+        this.toast.show('Hoja de vida eliminada');
+        if (this.editando && eraLaAbierta) this.cancelarEdicion();
+        this.cargarMisCvs();
+        if (eraLaAbierta) {
+          this.resolverPerfil();
+        }
+      },
+      error: () => this.toast.show('No se pudo eliminar la hoja de vida')
+    });
   }
 
   private setError(customMessage?: string) {
@@ -615,6 +719,7 @@ export class InformacionPersonalComponent implements OnInit {
   private llenarForm() {
     const p: ResumeProfile = this.perfilCv ?? {};
     this.form = {
+      nombre: p.nombre ?? '',
       headline: p.headline ?? '',
       summary: p.summary ?? '',
       shortBio: p.shortBio ?? '',

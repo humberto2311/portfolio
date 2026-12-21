@@ -19,6 +19,9 @@ export interface ResumeProfile {
   id?: number;
   userProfileId?: string;
   fullName?: string;           
+  nombre?: string;
+  mostrarEnPerfil?: boolean;
+  filtrarEmpleo?: boolean;
   headline?: string;
   summary?: string;
   shortBio?: string;

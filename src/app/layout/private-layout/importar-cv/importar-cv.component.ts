@@ -1,12 +1,8 @@
-import { Component, HostListener, inject } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { SidePanelService } from '../../../core/services/side-panel.service';
 import { PdfUploadComponent } from '../../../shared/components/side-panel/components/pdf-upload/pdf-upload.component';
+import { PdfImportResult } from '../../../core/services/pdf.service';
 
-/**
- * Importar hoja de vida en un modal centrado (antes vivía dentro del panel de
- * Mensajes, donde parecía una conversación más). El estado lo sigue llevando el
- * panel: `svc.importandoCv()` dice cuándo está abierto.
- */
 @Component({
   selector: 'app-importar-cv',
   standalone: true,
@@ -16,9 +12,15 @@ import { PdfUploadComponent } from '../../../shared/components/side-panel/compon
 })
 export class ImportarCvComponent {
   readonly svc = inject(SidePanelService);
+  readonly modoNuevo = signal(true);
 
   cerrar(): void {
+    this.modoNuevo.set(true);
     this.svc.cerrarPdf();
+  }
+
+  alImportar(_resultado: PdfImportResult): void {
+    document.dispatchEvent(new CustomEvent('cv-importado'));
   }
 
   @HostListener('document:keydown.escape')

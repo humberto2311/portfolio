@@ -23,6 +23,10 @@ export class ResumeService {
     return this.http.get<ResumeProfile>(`${this.API_URL}/profiles/user/${userId}`);
   }
 
+  getMisCvs(): Observable<ResumeProfile[]> {
+    return this.http.get<ResumeProfile[]>(`${this.API_URL}/profiles`);
+  }
+
   getProfileBySlug(slug: string): Observable<ResumeProfile> {
     return this.http.get<ResumeProfile>(`${this.API_URL}/profiles/slug/${slug}`);
   }

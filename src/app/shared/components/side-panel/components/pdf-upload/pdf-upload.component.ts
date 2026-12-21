@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PdfService, PdfImportResult } from '../../../../../core/services/pdf.service';
 
@@ -11,6 +11,9 @@ import { PdfService, PdfImportResult } from '../../../../../core/services/pdf.se
 })
 export class PdfUploadComponent {
   private pdfService = inject(PdfService);
+
+  @Input() crearNuevo = true;
+  @Output() importado = new EventEmitter<PdfImportResult>();
 
   isDragging = signal(false);
   isUploading = signal(false);
@@ -59,7 +62,7 @@ export class PdfUploadComponent {
     this.isUploading.set(true);
     this.errorMessage.set(null);
 
-    this.pdfService.importPdf(file).subscribe({
+    this.pdfService.importPdf(file, this.crearNuevo).subscribe({
       next: ({ jobId }) => this.esperarResultado(jobId, 0),
       error: (err) => {
         this.isUploading.set(false);
@@ -82,7 +85,9 @@ export class PdfUploadComponent {
         if (job.status === 'COMPLETED') {
           this.isUploading.set(false);
           this.selectedFile.set(null);
-          this.uploadResult.set(job.result ?? null);
+          const result = job.result ?? null;
+          this.uploadResult.set(result);
+          if (result) this.importado.emit(result);
         } else if (job.status === 'FAILED') {
           this.isUploading.set(false);
           this.errorMessage.set(job.errorMessage || 'No se pudo procesar el PDF.');

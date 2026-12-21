@@ -25,10 +25,10 @@ export class PdfService {
   private http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/api/resume/pdf`;
 
-  importPdf(file: File): Observable<{ jobId: string; message: string }> {
+  importPdf(file: File, nuevo = false): Observable<{ jobId: string; message: string }> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.post<{ jobId: string; message: string }>(`${this.apiUrl}/import`, formData);
+    return this.http.post<{ jobId: string; message: string }>(`${this.apiUrl}/import?nuevo=${nuevo}`, formData);
   }
 
   getStatus(jobId: string): Observable<PdfJobStatus> {

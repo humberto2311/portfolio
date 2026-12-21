@@ -30,6 +30,9 @@
     <button type="button" class="btn-primary" (click)="crearHojaDeVida()" [disabled]="creandoHojaDeVida">
       {{ creandoHojaDeVida ? 'Creando…' : 'Crear mi hoja de vida' }}
     </button>
+    <button type="button" class="btn-secondary" (click)="abrirImportarCv()">
+      Importar hoja de vida (PDF)
+    </button>
     <button type="button" class="btn-secondary" (click)="router.navigate(['/app'])">
       Ir a llenar mi perfil
     </button>
@@ -130,6 +133,73 @@
 
     <div class="grid-layout">
 
+      <!-- ====== MIS HOJAS DE VIDA (solo dueño) ====== -->
+      @if (esPropietario) {
+        <section class="card cv-lista glass-panel" id="mis-cvs">
+          <header class="cv-form-head cv-lista__head">
+            <div>
+              <span class="eyebrow">Hojas de vida</span>
+              <h3 class="card-title">Mis hojas de vida</h3>
+              <p class="gestor-hint">Sube varias hojas de vida y elige cuál mostrar en tu perfil y cuál usar para filtrar las vacantes.</p>
+            </div>
+            <button class="btn-primary" type="button" (click)="abrirImportarCv()">
+              <i class="fas fa-file-arrow-up"></i> Subir nuevo CV
+            </button>
+          </header>
+
+          @if (cargandoMisCvs && !misCvs.length) {
+            <p class="gestor-vacio">Cargando hojas de vida…</p>
+          } @else if (!misCvs.length) {
+            <p class="gestor-vacio">Aún no tienes hojas de vida guardadas.</p>
+          } @else {
+            <div class="cv-lista__grid">
+              @for (cv of misCvs; track cv.id) {
+                <article class="cv-item" [class.cv-item--abierta]="cv.id === profileId">
+                  <div class="cv-item__info">
+                    <div class="cv-item__titulo">
+                      <h4>{{ cv.nombre || 'Hoja de vida' }}</h4>
+                      @if (cv.id === profileId) {
+                        <span class="cv-item__actual">Viendo</span>
+                      }
+                    </div>
+                    <p class="cv-item__rol">{{ cv.headline || 'Sin titular definido' }}</p>
+                    <div class="cv-item__estados">
+                      @if (cv.mostrarEnPerfil) {
+                        <span class="cv-badge cv-badge--perfil"><i class="fa-solid fa-eye"></i> En tu perfil</span>
+                      }
+                      @if (cv.filtrarEmpleo) {
+                        <span class="cv-badge cv-badge--empleo"><i class="fa-solid fa-briefcase"></i> Filtra empleo</span>
+                      }
+                    </div>
+                  </div>
+                  <div class="cv-item__acciones">
+                    <button type="button" class="btn-ghost" (click)="abrirCv(cv)"
+                            [disabled]="cv.id === profileId || procesandoCvId === cv.id">
+                      <i class="fas fa-pen"></i> Ver / editar
+                    </button>
+                    <button type="button" class="btn-cv-accion" [class.activo]="cv.mostrarEnPerfil"
+                            [disabled]="cv.mostrarEnPerfil || procesandoCvId === cv.id"
+                            (click)="seleccionarMostrarEnPerfil(cv)">
+                      <i class="fa-solid fa-eye"></i>
+                      {{ cv.mostrarEnPerfil ? 'Se muestra en perfil' : 'Mostrar en perfil' }}
+                    </button>
+                    <button type="button" class="btn-cv-accion" [class.activo]="cv.filtrarEmpleo"
+                            [disabled]="cv.filtrarEmpleo || procesandoCvId === cv.id"
+                            (click)="seleccionarFiltrarEmpleo(cv)">
+                      <i class="fa-solid fa-briefcase"></i>
+                      {{ cv.filtrarEmpleo ? 'Filtra la búsqueda' : 'Usar para empleo' }}
+                    </button>
+                    <button type="button" class="btn-danger" [disabled]="procesandoCvId === cv.id" (click)="eliminarCv(cv)">
+                      <i class="fas fa-trash"></i> Eliminar
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+
       <!-- ====== EDITOR DE DATOS DEL CV (solo modo edición) ====== -->
       @if (editando) {
         <section class="card cv-form glass-panel">
@@ -146,6 +216,10 @@
               <input type="text" [ngModel]="nombre" readonly />
               <small>Se toma de tu cuenta; edítalo en Perfil.</small>
             </div>
+            <label class="field">
+              <span>Nombre de la hoja de vida</span>
+              <input type="text" [(ngModel)]="form.nombre" placeholder="Ej. CV Backend" maxlength="160" />
+            </label>
             <label class="field">
               <span>Titular / rol</span>
               <input type="text" [(ngModel)]="form.headline" placeholder="Ej. Full-stack Developer" />
@@ -243,9 +317,9 @@
 
           <div class="action-buttons">
             @if (esPropietario) {
-              <a class="btn-primary btn-empleo" [routerLink]="['/app/empleo']" title="Comparamos las vacantes con tu hoja de vida">
+              <a class="btn-primary btn-empleo" [routerLink]="['/app/empleo']" title="Comparamos las vacantes con tu hoja de vida seleccionada para empleo">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-3V4a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-9-2h2v2h-2V4zm3 14H6v-2h8v2zm4-4H6v-2h12v2z"/></svg>
-                Buscar trabajo
+                Búsqueda de empleo
               </a>
             }
             <button class="btn-primary" routerLink="/app/proyectos">

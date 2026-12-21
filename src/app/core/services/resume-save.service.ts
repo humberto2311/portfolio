@@ -64,6 +64,18 @@ export class ResumeSaveService {
     );
   }
 
+  seleccionarMostrarEnPerfil(profileId: number): Observable<ResumeProfile> {
+    return this.http.post<ResumeProfile>(
+      `${this.API_URL}/profiles/${profileId}/mostrar-en-perfil`, {}
+    );
+  }
+
+  seleccionarFiltrarEmpleo(profileId: number): Observable<ResumeProfile> {
+    return this.http.post<ResumeProfile>(
+      `${this.API_URL}/profiles/${profileId}/filtrar-empleo`, {}
+    );
+  }
+
   cloneProfile(profileId: number, newUserId: string): Observable<ResumeProfile> {
     return this.http.post<ResumeProfile>(
       `${this.API_URL}/profiles/${profileId}/clone/${newUserId}`, {}

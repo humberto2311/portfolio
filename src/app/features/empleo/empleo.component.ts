@@ -6,7 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmationModalService } from '../../core/services/confirmation-modal.service';
 import { ToastService } from '../../core/services/toast.service';
-import { BusquedaEmpleo, GraficoCv, Postulacion, Vacante, VacanteExternaReciente, VacanteRed } from '../../core/models/empleo.model';
+import { BusquedaEmpleo, GraficoCv, PaginaVacantesRecientes, Postulacion, Vacante, VacanteExternaReciente, VacanteRed } from '../../core/models/empleo.model';
 import { EmpleoService } from '../../core/services/empleo.service';
 import { SelectorPanelComponent } from '../../shared/components/selector-panel/selector-panel.component';
 import { EmpleoChatComponent } from './empleo-chat.component';
@@ -37,6 +37,7 @@ export class EmpleoComponent implements OnInit {
   readonly cargandoRed = signal(true);
   readonly cargandoRecientes = signal(true);
   readonly cargandoMasRecientes = signal(false);
+  readonly recargandoVacantes = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly grafico = signal<GraficoCv | null>(null);
@@ -143,6 +144,9 @@ export class EmpleoComponent implements OnInit {
   );
   readonly recomendaciones = computed(() => this.grafico()?.recomendaciones ?? []);
   readonly aniosExperiencia = computed(() => this.grafico()?.aniosExperiencia ?? 0);
+  readonly puedeRecargarVacantes = computed(() =>
+    !this.busqueda() && (this.fuente() === 'todas' || this.fuente() === 'externas')
+  );
 
   ngOnInit(): void {
     this.ruta.queryParamMap.subscribe((params) => {
@@ -204,24 +208,9 @@ export class EmpleoComponent implements OnInit {
 
     this.svc.vacantesRecientes(pagina, this.tamanoRecientes).subscribe({
       next: (resultado) => {
-        const items = (resultado?.items ?? []).map((item) => this.desdeReciente(item));
-        if (reemplazar) {
-          this.vacantesExternas.set(items);
-        } else {
-          const actuales = this.vacantesExternas();
-          const claves = new Set(actuales.map((vacante) => vacante.clave));
-          this.vacantesExternas.set([
-            ...actuales,
-            ...items.filter((item) => !claves.has(item.clave)),
-          ]);
-        }
-        this.paginaRecientes.set(resultado?.pagina ?? pagina);
-        this.hayMasRecientes.set(Boolean(resultado?.hayMas));
-        this.totalRecientes.set(resultado?.total ?? this.vacantesExternas().length);
+        this.aplicarPaginaRecientes(resultado, pagina, reemplazar);
         this.cargandoRecientes.set(false);
         this.cargandoMasRecientes.set(false);
-        this.asegurarSeleccion();
-        this.resolverPendiente();
       },
       error: () => {
         this.cargandoRecientes.set(false);
@@ -234,6 +223,59 @@ export class EmpleoComponent implements OnInit {
   cargarMasRecientes(): void {
     if (this.cargandoRecientes() || this.cargandoMasRecientes() || !this.hayMasRecientes()) return;
     this.cargarRecientes(this.paginaRecientes() + 1, false);
+  }
+
+  recargarVacantes(): void {
+    if (this.recargandoVacantes() || this.cargandoRecientes() || this.buscando()) return;
+    this.recargandoVacantes.set(true);
+
+    this.svc.recargarVacantesRecientes(0, this.tamanoRecientes).subscribe({
+      next: (resultado) => {
+        this.aplicarPaginaRecientes(resultado?.pagina, 0, true);
+        this.recargandoVacantes.set(false);
+        if (!resultado?.completada) {
+          this.toast.show('Ya hay una actualización de vacantes en curso. Intenta de nuevo en unos segundos.');
+          return;
+        }
+        const nuevas = resultado.nuevas ?? 0;
+        if (nuevas > 0) {
+          this.toast.show(nuevas === 1
+            ? 'Se encontró 1 vacante nueva.'
+            : `Se encontraron ${nuevas} vacantes nuevas.`);
+        } else if ((resultado.errores ?? 0) > 0) {
+          this.toast.show('No se pudieron consultar todos los portales. Intenta de nuevo.');
+        } else {
+          this.toast.show('No hay vacantes nuevas por ahora.');
+        }
+      },
+      error: (err) => {
+        this.recargandoVacantes.set(false);
+        this.toast.show(err?.error?.error ?? err?.error?.message ?? 'No se pudo recargar las vacantes.');
+      },
+    });
+  }
+
+  private aplicarPaginaRecientes(
+    resultado: PaginaVacantesRecientes | null | undefined,
+    pagina: number,
+    reemplazar: boolean
+  ): void {
+    const items = (resultado?.items ?? []).map((item) => this.desdeReciente(item));
+    if (reemplazar) {
+      this.vacantesExternas.set(items);
+    } else {
+      const actuales = this.vacantesExternas();
+      const claves = new Set(actuales.map((vacante) => vacante.clave));
+      this.vacantesExternas.set([
+        ...actuales,
+        ...items.filter((item) => !claves.has(item.clave)),
+      ]);
+    }
+    this.paginaRecientes.set(resultado?.pagina ?? pagina);
+    this.hayMasRecientes.set(Boolean(resultado?.hayMas));
+    this.totalRecientes.set(resultado?.total ?? this.vacantesExternas().length);
+    this.asegurarSeleccion();
+    this.resolverPendiente();
   }
 
   cargarEstadoAlertas(): void {

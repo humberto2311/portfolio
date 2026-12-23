@@ -51,7 +51,7 @@
     </div>
 
     <div class="buscador__pie">
-      <span><i class="fa-solid fa-wand-magic-sparkles"></i> Mostramos las vacantes externas más recientes. Pulsa Buscar empleo para filtrarlas con tu hoja de vida.</span>
+      <span><i class="fa-solid fa-wand-magic-sparkles"></i> Mostramos las vacantes externas más recientes. Pulsa Recargar nuevas para consultar los portales ahora mismo o Buscar empleo para filtrarlas con tu hoja de vida.</span>
       <div class="buscador__toggles">
         <button
           type="button"
@@ -169,7 +169,19 @@
             }
           </small>
         </div>
-        <span class="resultados__contador">{{ totalVisible() }}</span>
+        <div class="resultados__acciones">
+          @if (puedeRecargarVacantes()) {
+            <button
+              type="button"
+              class="btn btn--suave btn--recargar"
+              [disabled]="recargandoVacantes() || cargandoRecientes()"
+              (click)="recargarVacantes()">
+              <i class="fa-solid" [class.fa-rotate]="!recargandoVacantes()" [class.fa-circle-notch]="recargandoVacantes()" [class.fa-spin]="recargandoVacantes()"></i>
+              {{ recargandoVacantes() ? 'Buscando nuevas…' : 'Recargar nuevas' }}
+            </button>
+          }
+          <span class="resultados__contador">{{ totalVisible() }}</span>
+        </div>
       </header>
 
       @if (buscando() && fuente() !== 'externas' && fuente() !== 'todas') {
@@ -182,7 +194,7 @@
           <i class="fa-solid fa-circle-notch fa-spin"></i>
           <p>Cargando la bolsa de empleo…</p>
         </div>
-      } @else if (cargandoRecientes() && !busqueda() && (fuente() === 'todas' || fuente() === 'externas') && !vacantesListado().length) {
+      } @else if ((cargandoRecientes() || recargandoVacantes()) && !busqueda() && (fuente() === 'todas' || fuente() === 'externas') && !vacantesListado().length) {
         <div class="estado estado--compacto">
           <i class="fa-solid fa-circle-notch fa-spin"></i>
           <p>Cargando vacantes recientes…</p>

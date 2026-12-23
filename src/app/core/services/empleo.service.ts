@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BusquedaEmpleo, JobAlertEstado, PaginaVacantesRecientes, Postulacion, VacanteEmpresa, VacanteEmpresaForm, VacanteRed } from '../models/empleo.model';
+import { BusquedaEmpleo, JobAlertEstado, PaginaVacantesRecientes, Postulacion, RecargaVacantesRecientes, VacanteEmpresa, VacanteEmpresaForm, VacanteRed } from '../models/empleo.model';
 
 @Injectable({ providedIn: 'root' })
 export class EmpleoService {
@@ -66,6 +66,11 @@ export class EmpleoService {
     const params = new HttpParams().set('page', String(page)).set('size', String(size));
     return this.http.get<PaginaVacantesRecientes>(`${this.base}/vacantes/recientes`, { params })
       .pipe(catchError(() => of({ items: [], pagina: page, tamano: size, total: 0, hayMas: false })));
+  }
+
+  recargarVacantesRecientes(page = 0, size = 20): Observable<RecargaVacantesRecientes> {
+    const params = new HttpParams().set('page', String(page)).set('size', String(size));
+    return this.http.post<RecargaVacantesRecientes>(`${this.base}/vacantes/recargar`, {}, { params });
   }
 
   jobAlertEstado(): Observable<JobAlertEstado> {

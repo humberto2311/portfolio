@@ -113,6 +113,14 @@ export interface PaginaVacantesRecientes {
   hayMas: boolean;
 }
 
+export interface RecargaVacantesRecientes {
+  pagina: PaginaVacantesRecientes;
+  nuevas: number;
+  actualizadas: number;
+  errores: number;
+  completada: boolean;
+}
+
 export interface JobAlertEstado {
   enabled: boolean;
 }

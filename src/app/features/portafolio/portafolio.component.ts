@@ -55,7 +55,7 @@ export class PortafolioComponent implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       this.diseno.aplicarPrevia(this.diseno.estaTarjeta(this.diseno.propio()));
-    });
+    }, { allowSignalWrites: true });
   }
 
   ngOnDestroy(): void {

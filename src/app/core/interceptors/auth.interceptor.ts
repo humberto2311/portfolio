@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { TokenService } from '../services/token.service';
 import { esRutaPublica } from '../guards/auth.guard';
+import { esFalloTemporal } from './servidor.interceptor';
 
 /** Rutas que nunca deben disparar una renovación (si fallan, fallan). */
 const SIN_RENOVAR = ['/api/auth/login', '/api/auth/register', '/api/auth/refresh', '/api/auth/logout'];
@@ -39,8 +40,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       return tokens.renovar().pipe(
-        switchMap((sesion) => next(req.clone({ setHeaders: { Authorization: `Bearer ${sesion.token}` } }))),
         catchError((fallo) => {
+          // El servidor no contestó: la sesión puede seguir viva, no se saca a nadie.
+          if (esFalloTemporal(fallo)) return throwError(() => fallo);
+
           // El refresh tampoco sirve: la sesión terminó.
           tokens.limpiar();
           // Solo se sale de la página si la vista exige sesión. En las públicas se
@@ -49,7 +52,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             router.navigate(['/']);
           }
           return throwError(() => fallo);
-        })
+        }),
+        // Va después: si la petición repetida falla por otra razón (404, 500), la sesión sigue.
+        switchMap((sesion) => next(req.clone({ setHeaders: { Authorization: `Bearer ${sesion.token}` } })))
       );
     })
   );

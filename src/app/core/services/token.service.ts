@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, catchError, map, of, shareReplay, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { esFalloTemporal } from '../interceptors/servidor.interceptor';
 
 export interface Sesion {
   token: string;
@@ -187,7 +188,9 @@ export class TokenService {
     }).pipe(
       tap((sesion) => this.guardar(sesion)),
       catchError((error) => {
-        this.limpiar();
+        // Que el servidor no conteste (arrancando, sin red) no dice nada de la sesión:
+        // solo se cierra cuando él mismo la rechaza.
+        if (!esFalloTemporal(error)) this.limpiar();
         throw error;
       }),
       shareReplay(1)
@@ -213,8 +216,8 @@ export class TokenService {
 
     return this.renovar().pipe(
       map(() => true),
-      catchError(() => {
-        this.marcarSinSesion();
+      catchError((error) => {
+        if (!esFalloTemporal(error)) this.marcarSinSesion();
         return of(false);
       })
     );

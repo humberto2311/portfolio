@@ -231,14 +231,19 @@ export class EmpleoComponent implements OnInit {
 
     this.svc.recargarVacantesRecientes(0, this.tamanoRecientes).subscribe({
       next: (resultado) => {
-        this.aplicarPaginaRecientes(resultado?.pagina, 0, true);
         this.recargandoVacantes.set(false);
+        if (resultado?.pagina) {
+          this.aplicarPaginaRecientes(resultado.pagina, 0, true);
+        } else {
+          this.cargarRecientes(0, true);
+        }
         if (!resultado?.completada) {
           this.toast.show('Ya hay una actualización de vacantes en curso. Intenta de nuevo en unos segundos.');
           return;
         }
         const nuevas = resultado.nuevas ?? 0;
         if (nuevas > 0) {
+          if (this.fuente() === 'todas') this.cambiarFuente('externas');
           this.toast.show(nuevas === 1
             ? 'Se encontró 1 vacante nueva.'
             : `Se encontraron ${nuevas} vacantes nuevas.`);

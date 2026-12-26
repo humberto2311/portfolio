@@ -65,6 +65,12 @@ export const servidorInterceptor: HttpInterceptorFn = (req, next) => {
           ? timer(esperas[intento - 1])
           : throwError(() => error)
     }),
+    tap({
+      error: (error) => {
+        // Llegó aquí después del último reintento. Sin internet el problema no es del servidor.
+        if (esFalloTemporal(error) && navigator.onLine !== false) servidor.noRespondio();
+      }
+    }),
     finalize(terminar)
   );
 };

@@ -1,15 +1,22 @@
 import { Component, inject } from '@angular/core';
 import { ServidorService } from '../../../core/services/servidor.service';
 
-/** Aviso flotante mientras el backend arranca. No tapa la página ni bloquea clics. */
+/** Aviso flotante mientras el backend arranca o si no responde. No tapa la página ni bloquea clics. */
 @Component({
   selector: 'app-aviso-servidor',
   standalone: true,
   template: `
-    <div class="aviso" role="status" aria-live="polite" [class.aviso--visible]="servidor.despertando()">
-      @if (servidor.despertando()) {
-        <span class="aviso__giro" aria-hidden="true"></span>
-        <span>Conectando con el servidor. La primera vez puede tardar hasta un minuto.</span>
+    <div class="aviso" role="status" aria-live="polite" [class.aviso--visible]="servidor.estado() !== 'listo'">
+      @switch (servidor.estado()) {
+        @case ('despertando') {
+          <span class="aviso__giro" aria-hidden="true"></span>
+          <span>Conectando con el servidor. La primera vez puede tardar hasta un minuto.</span>
+        }
+        @case ('sin-respuesta') {
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+          <span>El servidor no responde. Puede estar actualizándose: espera un momento y recarga.</span>
+          <button type="button" class="aviso__boton" (click)="recargar()">Recargar</button>
+        }
       }
     </div>
   `,
@@ -36,6 +43,19 @@ import { ServidorService } from '../../../core/services/servidor.service';
       pointer-events: none;
     }
     .aviso--visible { display: flex; }
+    .aviso__boton {
+      flex: none;
+      padding: 0.35rem 0.75rem;
+      border: 0;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .aviso__boton:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
     .aviso__giro {
       flex: none;
       width: 14px;
@@ -51,4 +71,8 @@ import { ServidorService } from '../../../core/services/servidor.service';
 })
 export class AvisoServidorComponent {
   readonly servidor = inject(ServidorService);
+
+  recargar(): void {
+    window.location.reload();
+  }
 }

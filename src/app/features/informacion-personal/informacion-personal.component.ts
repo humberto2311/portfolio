@@ -16,6 +16,7 @@ import { imagenDePerfilComoDataUrl } from '../../core/utils/imagen.util';
 import { ResumeProfile, ResumeSection } from '../../core/models/resume.model';
 import { ConfirmationModalService } from '../../core/services/confirmation-modal.service';
 import { SidePanelService } from '../../core/services/side-panel.service';
+import { FUNCIONES } from '../../core/config/funciones';
 
 /** Una fila clave/valor del JSON que guarda cada item. */
 interface ParContenido {
@@ -52,6 +53,7 @@ interface SeccionEditable {
   styleUrls: ['./informacion-personal.component.scss']
 })
 export class InformacionPersonalComponent implements OnInit {
+  readonly funciones = FUNCIONES;
   private resumeService = inject(ResumeService);
   private resumeSave = inject(ResumeSaveService);
   private authService = inject(AuthService);

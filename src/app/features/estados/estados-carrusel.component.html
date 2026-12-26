@@ -1,4 +1,4 @@
-<section class="estados" [class.estados--compacta]="compacto()" aria-label="Estados">
+<section class="estados" [class.estados--compacta]="compacto()" [attr.aria-label]="conHistorias ? 'Estados' : 'Notas'">
   @if (!ocultarCabecera()) {
     <div class="estados__cabecera">
       <h3>Estados</h3>
@@ -72,7 +72,7 @@
       </div>
     }
 
-    @if (!cargando() && otros().length === 0) {
+    @if (conHistorias && !cargando() && otros().length === 0) {
       <p class="estados__vacio">Aún no hay estados de tus contactos. Crea el tuyo.</p>
     }
   </div>

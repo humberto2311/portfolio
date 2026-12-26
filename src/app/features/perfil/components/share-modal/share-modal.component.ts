@@ -34,6 +34,7 @@ import { EstadosService } from '../../../../core/services/estados.service';
 import { EmpresaService } from '../../../../core/services/empresa.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { FUNCIONES } from '../../../../core/config/funciones';
 import {
   SugerenciaUsuario,
   UserDirectoryService,
@@ -61,6 +62,8 @@ export class ShareModalComponent implements OnInit {
   private authService = inject(AuthService);
   private directorio = inject(UserDirectoryService);
   private router = inject(Router);
+
+  readonly funciones = FUNCIONES;
 
   texto = '';
   enviando = signal(false);

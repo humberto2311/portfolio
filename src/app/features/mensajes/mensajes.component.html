@@ -42,7 +42,9 @@
         </button>
 
         @if (svc.activeContact(); as contacto) {
-          <div class="avatar-wrap" [class.avatar-wrap--estado]="tieneEstado()" (click)="abrirEstado()" [title]="tieneEstado() ? 'Ver estado' : 'Crear estado'">
+          <div class="avatar-wrap" [class.avatar-wrap--estado]="tieneEstado()"
+               (click)="funciones.historias ? abrirEstado() : svc.abrirPerfilDe(contacto)"
+               [title]="!funciones.historias ? 'Ver perfil' : tieneEstado() ? 'Ver estado' : 'Crear estado'">
             @if (contacto.avatar) {
               <img [src]="contacto.avatar" [alt]="contacto.name" />
             } @else {
@@ -68,20 +70,24 @@
         }
 
         <div class="hilo__acciones">
-          <button
-            type="button"
-            class="icono-btn"
-            [title]="tieneEstado() ? 'Ver estado' : 'Compartir estado'"
-            [attr.aria-label]="tieneEstado() ? 'Ver estado' : 'Compartir estado'"
-            (click)="abrirEstado()">
-            <i class="fa-solid" [class.fa-circle-play]="tieneEstado()" [class.fa-circle-plus]="!tieneEstado()" aria-hidden="true"></i>
-          </button>
-          <button type="button" class="icono-btn" title="Llamada de voz" aria-label="Llamada de voz">
-            <i class="fa-solid fa-phone" aria-hidden="true"></i>
-          </button>
-          <button type="button" class="icono-btn" title="Videollamada" aria-label="Videollamada">
-            <i class="fa-solid fa-video" aria-hidden="true"></i>
-          </button>
+          @if (funciones.historias) {
+            <button
+              type="button"
+              class="icono-btn"
+              [title]="tieneEstado() ? 'Ver estado' : 'Compartir estado'"
+              [attr.aria-label]="tieneEstado() ? 'Ver estado' : 'Compartir estado'"
+              (click)="abrirEstado()">
+              <i class="fa-solid" [class.fa-circle-play]="tieneEstado()" [class.fa-circle-plus]="!tieneEstado()" aria-hidden="true"></i>
+            </button>
+          }
+          @if (funciones.llamadas) {
+            <button type="button" class="icono-btn" title="Llamada de voz" aria-label="Llamada de voz">
+              <i class="fa-solid fa-phone" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="icono-btn" title="Videollamada" aria-label="Videollamada">
+              <i class="fa-solid fa-video" aria-hidden="true"></i>
+            </button>
+          }
           <button type="button" class="icono-btn" title="Información de la conversación" aria-label="Información de la conversación"
             (click)="svc.abrirPerfilDe(svc.activeContact()!)">
             <i class="fa-solid fa-circle-info" aria-hidden="true"></i>

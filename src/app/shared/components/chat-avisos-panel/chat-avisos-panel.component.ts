@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { NotificacionesService } from '../../../core/services/notificaciones.service';
 import { ChatBadgeService } from '../../../core/services/chat-badge.service';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 @Component({
   selector: 'app-chat-avisos-panel',
@@ -16,6 +17,9 @@ export class ChatAvisosPanelComponent implements OnInit {
   private badge = inject(ChatBadgeService);
   private router = inject(Router);
   private elRef = inject(ElementRef);
+
+  readonly titulo = FUNCIONES.llamadas ? 'Avisos de chat y llamadas' : 'Avisos de chat';
+  readonly nota = FUNCIONES.llamadas ? 'Solo mensajes, zumbidos y llamadas' : 'Solo mensajes y zumbidos';
 
   readonly abierto = signal(false);
   readonly chat = this.svc.chat;

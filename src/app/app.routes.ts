@@ -3,6 +3,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { publicGuard } from './core/guards/public.guard';
 import { accesoNativoGuard } from './core/guards/acceso-nativo.guard';
 import { modoEmpresaGuard, modoPersonalGuard } from './core/guards/modo-empleo.guard';
+import { funcionActivaGuard } from './core/guards/funcion-activa.guard';
 
 // Cada pantalla se descarga al abrirla. No importar componentes aquí arriba: volverían a la carga inicial.
 export const routes: Routes = [
@@ -21,8 +22,8 @@ export const routes: Routes = [
         canActivate: [publicGuard],
         pathMatch: 'full'
       },
-      { path: 'bots', loadComponent: () => import('./features/bots/bots.component').then((m) => m.BotsComponent) },
-      { path: 'bots/:botId', loadComponent: () => import('./features/bots/bots.component').then((m) => m.BotsComponent) },
+      { path: 'bots', loadComponent: () => import('./features/bots/bots.component').then((m) => m.BotsComponent), canActivate: [funcionActivaGuard('bots', '/')] },
+      { path: 'bots/:botId', loadComponent: () => import('./features/bots/bots.component').then((m) => m.BotsComponent), canActivate: [funcionActivaGuard('bots', '/')] },
       { path: 'proyectos', loadComponent: () => import('./features/proyectos/proyectos.component').then((m) => m.ProyectosComponent) },
       { path: 'proyectos/:username', loadComponent: () => import('./features/proyectos/proyectos.component').then((m) => m.ProyectosComponent) }, 
       { path: 'perfil', loadComponent: () => import('./features/perfil/perfil.component').then((m) => m.PerfilComponent) }, 
@@ -52,7 +53,8 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/private-layout/private-layout.component').then((m) => m.PrivateLayoutComponent),
     canActivate: [authGuard], 
     children: [
-      { path: '', loadComponent: () => import('./features/feed/feed.component').then((m) => m.FeedComponent) },
+      // Sin el muro, el inicio es Mi panel.
+      { path: '', loadComponent: () => import('./features/feed/feed.component').then((m) => m.FeedComponent), canActivate: [funcionActivaGuard('publicaciones', '/app/panel')] },
       { path: 'informacion-personal', loadComponent: () => import('./features/informacion-personal/informacion-personal.component').then((m) => m.InformacionPersonalComponent), data: { anchoCompleto: true } },
       { path: 'proyectos', loadComponent: () => import('./features/proyectos/proyectos.component').then((m) => m.ProyectosComponent) },
       { path: 'perfil', loadComponent: () => import('./features/perfil/perfil.component').then((m) => m.PerfilComponent) },
@@ -86,6 +88,7 @@ export const routes: Routes = [
         path: 'ajustes/comandos',
         loadComponent: () =>
           import('./features/ajustes/ajustes-comandos.component').then((m) => m.AjustesComandosComponent),
+        canActivate: [funcionActivaGuard('bots', '/app/ajustes/cuenta')],
         data: { anchoCompleto: true },
       },
       // El panel es UNA sola vista: cambia de ámbito con el selector, no de ruta.
@@ -101,9 +104,9 @@ export const routes: Routes = [
       { path: 'dashboard/empresa', redirectTo: 'panel', pathMatch: 'full' },
       { path: 'dashboard/empresa/mi-actividad', redirectTo: 'panel', pathMatch: 'full' },
       { path: 'ubicacion', loadComponent: () => import('./features/ubicacion/ubicacion.component').then((m) => m.UbicacionComponent), data: { anchoCompleto: true, mapaCompleto: true } },
-      { path: 'empleo', loadComponent: () => import('./features/empleo/empleo.component').then((m) => m.EmpleoComponent), canActivate: [modoPersonalGuard], data: { anchoCompleto: true } },
+      { path: 'empleo', loadComponent: () => import('./features/empleo/empleo.component').then((m) => m.EmpleoComponent), canActivate: [funcionActivaGuard('empleo', '/app/panel'), modoPersonalGuard], data: { anchoCompleto: true } },
       { path: 'empresa', loadComponent: () => import('./features/empresa/empresa-dashboard/empresa-dashboard.component').then((m) => m.EmpresaDashboardComponent), data: { anchoCompleto: true } },
-      { path: 'empresa/empleo', loadComponent: () => import('./features/empresa/empresa-empleo/empresa-empleo.component').then((m) => m.EmpresaEmpleoComponent), canActivate: [modoEmpresaGuard], data: { anchoCompleto: true } },
+      { path: 'empresa/empleo', loadComponent: () => import('./features/empresa/empresa-empleo/empresa-empleo.component').then((m) => m.EmpresaEmpleoComponent), canActivate: [funcionActivaGuard('empleo', '/app/empresa'), modoEmpresaGuard], data: { anchoCompleto: true } },
       { path: 'empresa/ajustes', loadComponent: () => import('./features/empresa/empresa-ajustes/empresa-ajustes.component').then((m) => m.EmpresaAjustesComponent) },
       {
         path: 'empresa/pos',

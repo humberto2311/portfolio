@@ -89,20 +89,20 @@
           <span>Mi perfil</span>
         </button>
 
-        <!-- Hoja de vida, Portafolio y Enlaces: aquí, no en la barra superior. -->
-        <button type="button" appAnimatedButton (click)="goTo('/app/informacion-personal')">
-          <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
-          <span>Hoja de vida</span>
-        </button>
-
+        <!-- Mi tarjeta, Enlaces y Hoja de vida: aquí, no en la barra superior. -->
         <button type="button" appAnimatedButton (click)="goTo('/app/portafolio')">
-          <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
-          <span>Portafolio</span>
+          <i class="fa-solid fa-id-card" aria-hidden="true"></i>
+          <span>Mi tarjeta</span>
         </button>
 
         <button type="button" appAnimatedButton (click)="goTo('/app/hub')">
           <i class="fa-solid fa-link" aria-hidden="true"></i>
           <span>Mis enlaces</span>
+        </button>
+
+        <button type="button" appAnimatedButton (click)="goTo('/app/informacion-personal')">
+          <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+          <span>Hoja de vida</span>
         </button>
 
         <button type="button" appAnimatedButton (click)="goTo('/app/ubicacion')">

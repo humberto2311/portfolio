@@ -221,10 +221,12 @@
           <span class="icono icono--whatsapp"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></span>
           <small>WhatsApp</small>
         </button>
-        <button type="button" class="compartir-item" [disabled]="!!accionEnCurso()" (click)="publicarEnHistoria()">
-          <span class="icono icono--historia"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i></span>
-          <small>Tu historia</small>
-        </button>
+        @if (funciones.historias) {
+          <button type="button" class="compartir-item" [disabled]="!!accionEnCurso()" (click)="publicarEnHistoria()">
+            <span class="icono icono--historia"><i class="fa-solid fa-circle-plus" aria-hidden="true"></i></span>
+            <small>Tu historia</small>
+          </button>
+        }
         <button type="button" class="compartir-item" (click)="copiarEnlaceAccion()">
           <span class="icono icono--copiar"><i class="fa-solid fa-link" aria-hidden="true"></i></span>
           <small>Copiar enlace</small>

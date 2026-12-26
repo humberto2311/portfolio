@@ -2,7 +2,7 @@
   <header class="cabecera">
     <div class="cabecera__texto">
       <h1>Estadísticas</h1>
-      <p>Rendimiento de tu perfil, tus publicaciones y tus proyectos.</p>
+      <p>Rendimiento de tu perfil, {{ funciones.publicaciones ? 'tus publicaciones' : 'tu tarjeta' }} y tus proyectos.</p>
     </div>
 
     <div class="cabecera__controles">
@@ -71,7 +71,7 @@
   } @else {
     @if (panel(); as datos) {
     <div class="metricas">
-      @for (metrica of datos.metricas; track metrica.clave) {
+      @for (metrica of metricas(); track metrica.clave) {
         <app-tarjeta-metrica
           [titulo]="metrica.etiqueta"
           [valor]="metrica.valor"
@@ -108,32 +108,34 @@
               <i class="fa-solid fa-plus" aria-hidden="true"></i>
               Publicar proyecto
             </a>
-            <a class="boton-secundario" routerLink="/app/perfil">
+            <a class="boton-secundario" routerLink="/app/portafolio">
               <i class="fa-solid fa-id-card" aria-hidden="true"></i>
               Compartir tarjeta
             </a>
           </div>
         </div>
       </div>
-    } @else {
+    } @else if (funciones.publicaciones) {
       <app-top-publicaciones [filas]="filasTop()"></app-top-publicaciones>
     }
 
     <app-seguimiento-nfc [desde]="datos.desde" [hasta]="datos.hasta"></app-seguimiento-nfc>
 
-    @if (ambito() === 'personal') {
-      <app-buscar-empleo></app-buscar-empleo>
-    } @else {
-      <section class="empleo-empresa">
-        <div>
-          <h3><i class="fa-solid fa-briefcase"></i> Bolsa de empleo de la empresa</h3>
-          <p>Publica vacantes y busca talento por skill o rol. Las vacantes activas se reflejan en la métrica de arriba.</p>
-        </div>
-        <a class="boton-primario" routerLink="/app/empresa/empleo">
-          <i class="fa-solid fa-briefcase"></i>
-          Ir a la bolsa de empleo
-        </a>
-      </section>
+    @if (funciones.empleo) {
+      @if (ambito() === 'personal') {
+        <app-buscar-empleo></app-buscar-empleo>
+      } @else {
+        <section class="empleo-empresa">
+          <div>
+            <h3><i class="fa-solid fa-briefcase"></i> Bolsa de empleo de la empresa</h3>
+            <p>Publica vacantes y busca talento por skill o rol. Las vacantes activas se reflejan en la métrica de arriba.</p>
+          </div>
+          <a class="boton-primario" routerLink="/app/empresa/empleo">
+            <i class="fa-solid fa-briefcase"></i>
+            Ir a la bolsa de empleo
+          </a>
+        </section>
+      }
     }
 
     <app-actividad-proyectos></app-actividad-proyectos>

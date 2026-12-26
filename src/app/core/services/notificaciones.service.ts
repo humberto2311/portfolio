@@ -4,6 +4,7 @@ import { Observable, Subscription } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EnVivoService } from './en-vivo.service';
 import { EmpresaService } from './empresa.service';
+import { FUNCIONES } from '../config/funciones';
 import {
   DispositivoPushDto,
   NotificacionDto,
@@ -11,6 +12,15 @@ import {
   NotificacionesPaginaDto,
   PreferenciaNotificacionDto,
 } from '../models/notificacion.model';
+
+/**
+ * Avisos de partes en pausa: no se muestran ni se cuentan. SOCIAL son los "me gusta", comentarios y
+ * compartidos del muro y de las fotos; los de proyectos van en PROYECTOS y siguen.
+ */
+export const CATEGORIAS_OCULTAS: ReadonlySet<string> = new Set([
+  ...(FUNCIONES.publicaciones ? [] : ['SOCIAL']),
+  ...(FUNCIONES.empleo ? [] : ['EMPLEO']),
+]);
 
 @Injectable({ providedIn: 'root' })
 export class NotificacionesService {
@@ -64,6 +74,8 @@ export class NotificacionesService {
   }
 
   esVisibleEnContexto(n: NotificacionDto): boolean {
+    if (CATEGORIAS_OCULTAS.has(n.categoria)) return false;
+
     const ambito = n.ambito ?? 'PERSONAL';
     const invitacion = n.tipo?.startsWith('INVITACION') || n.tipo?.startsWith('PERMISO');
     if (this.modo() === 'empresa') {
@@ -119,12 +131,18 @@ export class NotificacionesService {
       next: (res) => {
         const actuales = reset ? [] : this.generales();
         const ids = new Set(actuales.map((n) => n.id));
-        const nuevos = res.items.filter((n) => !ids.has(n.id));
+        const nuevos = res.items.filter((n) => !ids.has(n.id) && !CATEGORIAS_OCULTAS.has(n.categoria));
         this.generales.set([...actuales, ...nuevos]);
-        this.noLeidas.set(res.noLeidas);
+        if (!CATEGORIAS_OCULTAS.size) this.noLeidas.set(res.noLeidas);
         this.cursor.set(res.siguienteCursor);
         this.hayMas.set(res.hayMas);
         this.cargando.set(false);
+
+        // Una página puede traer solo avisos ocultos: se pide la siguiente en vez de decir "no hay".
+        if (!nuevos.length && res.hayMas) {
+          this.cargarGenerales(false, soloNoLeidas);
+          this.cargando.set(true);
+        }
       },
       error: () => {
         this.error.set(true);
@@ -140,8 +158,23 @@ export class NotificacionesService {
   }
 
   cargarContador(): void {
+    if (CATEGORIAS_OCULTAS.size) {
+      this.contarVisibles();
+      return;
+    }
+
     this.http.get<{ noLeidas: number }>(`${this.API}/contador`, { params: this.paramsContexto(new HttpParams()) }).subscribe({
       next: (r) => this.noLeidas.set(r.noLeidas ?? 0),
+      error: () => {},
+    });
+  }
+
+  /** El contador del servidor incluye los avisos ocultos: aquí se cuentan los que sí se ven. */
+  private contarVisibles(): void {
+    const params = this.paramsContexto(new HttpParams().set('limit', '50').set('soloNoLeidas', 'true'));
+
+    this.http.get<NotificacionesPaginaDto>(this.API, { params }).subscribe({
+      next: (res) => this.noLeidas.set(res.items.filter((n) => this.esVisibleEnContexto(n)).length),
       error: () => {},
     });
   }

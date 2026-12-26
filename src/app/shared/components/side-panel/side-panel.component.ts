@@ -10,6 +10,7 @@ import { FloatingButtonsComponent } from './components/floating-buttons/floating
 import { ContactsListComponent } from './components/contacts-list/contacts-list.component';
 import { ChatViewComponent } from './components/chat-view/chat-view.component';
 import { ChatAvisosPanelComponent } from '../chat-avisos-panel/chat-avisos-panel.component';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 @Component({
   selector: 'app-side-panel',
@@ -20,9 +21,12 @@ import { ChatAvisosPanelComponent } from '../chat-avisos-panel/chat-avisos-panel
 })
 export class SidePanelComponent {
 
+  readonly funciones = FUNCIONES;
   readonly sala = inject(SalaYouTubeService);
 
   constructor() {
+    if (!FUNCIONES.youtube) return;
+
     // Con un chat aceptado abierto se sigue su sala, para avisar si el otro puso un video.
     effect(() => {
       const contacto = this.svc.activeContact();

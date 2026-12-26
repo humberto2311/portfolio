@@ -8,6 +8,7 @@ import { ChatService } from '../../../../../core/services/chat.service';
 import { Contact } from '../../../../../core/models/contact.model';
 import { UsuarioBuscado } from '../../../../../core/models/chat.model';
 import { EstadosCarruselComponent } from '../../../../../features/estados/estados-carrusel.component';
+import { FUNCIONES } from '../../../../../core/config/funciones';
 
 @Component({
   selector: 'app-contacts-list',
@@ -81,6 +82,8 @@ export class ContactsListComponent implements OnInit, OnDestroy {
   }
 
   private cargarEstados(): void {
+    if (!FUNCIONES.historias) return;
+
     this.estados.bandeja().subscribe({
       next: (grupos) => {
         const con = new Set((grupos ?? [])

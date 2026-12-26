@@ -17,20 +17,34 @@
       <span class="tab__label">Mensajes</span>
     </button>
 
-    <a class="tab" routerLink="/app/empresa/ajustes?tab=equipo" routerLinkActive="activo">
+    <a class="tab" routerLink="/app/empresa/ajustes" [queryParams]="{ tab: 'equipo' }" routerLinkActive="activo">
       <i class="tab__icon fa-solid fa-users" aria-hidden="true"></i>
       <span class="tab__label">Equipo</span>
     </a>
   } @else {
-    <a class="tab" routerLink="/app" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="activo">
-      <i class="tab__icon fa-solid fa-house" aria-hidden="true"></i>
-      <span class="tab__label">Inicio</span>
-    </a>
+    @if (funciones.publicaciones) {
+      <a class="tab" routerLink="/app" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="activo">
+        <i class="tab__icon fa-solid fa-house" aria-hidden="true"></i>
+        <span class="tab__label">Inicio</span>
+      </a>
+    } @else {
+      <a class="tab" routerLink="/app/panel" routerLinkActive="activo">
+        <i class="tab__icon fa-solid fa-chart-pie" aria-hidden="true"></i>
+        <span class="tab__label">Panel</span>
+      </a>
+    }
 
-    <a class="tab" routerLink="/app/empleo" routerLinkActive="activo">
-      <i class="tab__icon fa-solid fa-briefcase" aria-hidden="true"></i>
-      <span class="tab__label">Empleo</span>
-    </a>
+    @if (funciones.empleo) {
+      <a class="tab" routerLink="/app/empleo" routerLinkActive="activo">
+        <i class="tab__icon fa-solid fa-briefcase" aria-hidden="true"></i>
+        <span class="tab__label">Empleo</span>
+      </a>
+    } @else {
+      <a class="tab" routerLink="/app/portafolio" routerLinkActive="activo">
+        <i class="tab__icon fa-solid fa-id-card" aria-hidden="true"></i>
+        <span class="tab__label">Mi tarjeta</span>
+      </a>
+    }
 
     <button type="button" class="tab" (click)="abrirMensajes()">
       <i class="tab__icon fa-solid fa-comment-dots" aria-hidden="true"></i>

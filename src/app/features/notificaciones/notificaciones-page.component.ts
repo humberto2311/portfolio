@@ -2,7 +2,8 @@ import { Component, HostListener, OnDestroy, OnInit, computed, effect, inject, s
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { NotificacionesService } from '../../core/services/notificaciones.service';
+import { CATEGORIAS_OCULTAS, NotificacionesService } from '../../core/services/notificaciones.service';
+import { FUNCIONES } from '../../core/config/funciones';
 import { NotificacionItemComponent } from '../../shared/components/notificacion-item/notificacion-item.component';
 import { PreferenciaCategoriaDto } from '../../core/models/notificacion.model';
 
@@ -33,6 +34,7 @@ const CATEGORIAS: Array<{ categoria: string; etiqueta: string; descripcion: stri
 })
 export class NotificacionesPageComponent implements OnInit, OnDestroy {
   readonly svc = inject(NotificacionesService);
+  readonly funciones = FUNCIONES;
   private route = inject(ActivatedRoute);
 
   readonly pestana = signal<'todas' | 'no-leidas' | 'preferencias'>('todas');
@@ -47,8 +49,9 @@ export class NotificacionesPageComponent implements OnInit, OnDestroy {
     { clave: 'RESUMEN', etiqueta: 'Resumen' },
     { clave: 'SEGURIDAD', etiqueta: 'Seguridad' },
     { clave: 'SISTEMA', etiqueta: 'Sistema' },
-  ];
+  ].filter((f) => !CATEGORIAS_OCULTAS.has(f.clave));
   readonly categorias = signal<CategoriaVm[]>([]);
+  readonly categoriasVisibles = computed(() => this.categorias().filter((c) => !CATEGORIAS_OCULTAS.has(c.categoria)));
   readonly guardandoPrefs = signal(false);
   readonly prefsGuardadas = signal(false);
 

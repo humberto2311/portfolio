@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 
 import type { MarkerClusterGroup } from 'leaflet.markercluster';
+import { cargarLeaflet } from '../../../core/utils/leaflet.util';
 
 type Leaflet = typeof import('leaflet');
 
@@ -57,7 +58,7 @@ export class MapaRealComponent implements AfterViewInit, OnDestroy {
     if (!this.contenedor?.nativeElement) return;
 
     const [L, { MarkerClusterGroup: ClusterGroup }] = await Promise.all([
-      import('leaflet'),
+      cargarLeaflet(),
       import('leaflet.markercluster'),
     ]);
     this.L = L;

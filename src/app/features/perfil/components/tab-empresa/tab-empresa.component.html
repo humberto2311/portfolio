@@ -23,7 +23,9 @@
             <span><strong>{{ seguidores }}</strong> seguidores</span>
             <span><strong>{{ miembros.length }}</strong> miembros</span>
             <span><strong>{{ espacios.length }}</strong> espacios</span>
-            <span><strong>{{ publicaciones }}</strong> publicaciones</span>
+            @if (funciones.publicaciones) {
+              <span><strong>{{ publicaciones }}</strong> publicaciones</span>
+            }
           </div>
         </div>
 

@@ -20,6 +20,7 @@ import { UserProfileService } from '../../../core/services/user-profile.service'
 import { EmpresaComponenteVistaComponent } from '../componente-vista/empresa-componente-vista.component';
 import { leerImagen } from '../empresa-ui';
 import { EspacioNavbarComponent } from './espacio-navbar.component';
+import { FUNCIONES } from '../../../core/config/funciones';
 import {
   CATALOGO_SECCIONES,
   ESTILOS_ESPACIO,
@@ -86,7 +87,7 @@ export class EmpresaEspacioEditorComponent implements OnInit, OnDestroy {
   readonly vista = signal<VistaEditor>('estructura');
   readonly seccionAbierta = signal<string | null>(null);
 
-  readonly catalogo = CATALOGO_SECCIONES;
+  readonly catalogo = CATALOGO_SECCIONES.filter((s) => FUNCIONES.publicaciones || s.tipo !== 'PUBLICACIONES');
   readonly estilos = ESTILOS_ESPACIO;
   readonly iconos = ICONOS_ESPACIO;
   readonly tiposEnlace: { valor: TipoEnlaceEspacio; etiqueta: string }[] = [

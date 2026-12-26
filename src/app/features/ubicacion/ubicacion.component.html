@@ -174,7 +174,7 @@
     @if (avisoEnEspera()) {
       <app-estado-vacio-mapa class="tablero__vacio" icono="fa-map-location-dot"
         texto="Aún no hay toques con ubicación. Cuando alguien abra tu tarjeta NFC o QR, aparecerá aquí."
-        cta="Compartir mi tarjeta" ruta="/app/perfil" [cerrable]="true"
+        cta="Compartir mi tarjeta" ruta="/app/portafolio" [cerrable]="true"
         (cerrar)="cerrarAviso()"></app-estado-vacio-mapa>
     }
 

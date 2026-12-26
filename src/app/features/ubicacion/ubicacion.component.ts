@@ -17,6 +17,7 @@ import { MapaService, UbicacionMapa, VisibilidadUbicacion } from '../../core/ser
 import { ToastService } from '../../core/services/toast.service';
 import { AnaliticaService } from '../../core/services/analitica.service';
 import { EmpleoService } from '../../core/services/empleo.service';
+import { FUNCIONES } from '../../core/config/funciones';
 import { LocalesService } from '../../core/services/locales.service';
 import {
   LocalRegistrado,
@@ -296,7 +297,7 @@ export class UbicacionComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     }
     this.cambiarPestana(
-      valor === 'locales' ? 'locales' : valor === 'empresarial' ? 'empleo' : 'historial',
+      valor === 'locales' ? 'locales' : valor === 'empresarial' && FUNCIONES.empleo ? 'empleo' : 'historial',
     );
     this.pintarPines();
   }
@@ -547,6 +548,8 @@ export class UbicacionComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   cargarContadorEmpleo(): void {
+    if (!FUNCIONES.empleo) return;
+
     this.empleoSvc.contador(this.modo(), this.contextoEmpresaId()).subscribe((r) => {
       this.contadorEmpleo.set(Number(r?.total) || 0);
     });

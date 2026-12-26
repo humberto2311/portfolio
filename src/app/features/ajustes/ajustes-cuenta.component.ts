@@ -32,6 +32,7 @@ import { MensajesProgramadosComponent } from './mensajes-programados/mensajes-pr
 import { AjustesPrivacidadComponent } from './ajustes-privacidad.component';
 import { SugerenciasBotService, TipoSugerencia } from '../../core/services/sugerencias-bot.service';
 import { GitHubCuentaService } from '../../core/services/github-cuenta.service';
+import { FUNCIONES } from '../../core/config/funciones';
 
 type TabAjustes = 'cuenta' | 'clave' | 'privacidad' | 'empresas' | 'diseno' | 'tarjeta' | 'apariencia' | 'programados' | 'comandos';
 
@@ -77,7 +78,7 @@ const GRUPOS: GrupoAjustes[] = [
     icono: 'fa-solid fa-comments',
     tabs: [
       { id: 'programados', titulo: 'Programados', icono: 'fa-regular fa-clock' },
-      { id: 'comandos', titulo: 'Comandos', icono: 'fa-solid fa-terminal' }
+      ...(FUNCIONES.bots ? [{ id: 'comandos' as const, titulo: 'Comandos', icono: 'fa-solid fa-terminal' }] : [])
     ]
   }
 ];
@@ -94,6 +95,7 @@ const ACENTO_POR_DEFECTO = '#4a9eff';
   styleUrls: ['./ajustes-cuenta.component.scss'],
 })
 export class AjustesCuentaComponent implements OnInit, OnDestroy {
+  readonly funciones = FUNCIONES;
   private auth = inject(AuthService);
   private userProfileService = inject(UserProfileService);
   private resume = inject(ResumeService);
@@ -936,6 +938,8 @@ export class AjustesCuentaComponent implements OnInit, OnDestroy {
   }
 
   private cargarSugerencias(): void {
+    if (!FUNCIONES.bots) return;
+
     this.githubService.cargar().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => {} });
 
     this.sugerenciasService

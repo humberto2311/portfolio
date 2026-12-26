@@ -128,12 +128,14 @@
         }
       </div>
 
-      <app-spotify-widget
-        contexto="profile"
-        [isOwner]="esMiPerfil"
-        [username]="perfil.gitUsername ?? null"
-        [modoPublico]="perfil.spotifyPublico !== false"
-        [soloEnReproduccion]="true" />
+      @if (funciones.spotify) {
+        <app-spotify-widget
+          contexto="profile"
+          [isOwner]="esMiPerfil"
+          [username]="perfil.gitUsername ?? null"
+          [modoPublico]="perfil.spotifyPublico !== false"
+          [soloEnReproduccion]="true" />
+      }
     </div>
 
     <!-- ACCIONES -->
@@ -187,10 +189,13 @@
                 {{ relacion()?.restringido ? 'Quitar restricción' : 'Restringir' }}
               </button>
 
-              <button type="button" (click)="cambiarMejorAmigo()">
-                <i class="fa-solid fa-star"></i>
-                {{ relacion()?.mejorAmigo ? 'Quitar de mejores amigos' : 'Agregar a mejores amigos' }}
-              </button>
+              <!-- Mejores amigos solo sirve para elegir quién ve publicaciones e historias. -->
+              @if (funciones.publicaciones || funciones.historias) {
+                <button type="button" (click)="cambiarMejorAmigo()">
+                  <i class="fa-solid fa-star"></i>
+                  {{ relacion()?.mejorAmigo ? 'Quitar de mejores amigos' : 'Agregar a mejores amigos' }}
+                </button>
+              }
 
               <button type="button" class="menu__peligro" (click)="cambiarBloqueo()">
                 <i class="fa-solid fa-ban"></i>

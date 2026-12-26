@@ -10,6 +10,7 @@ import { EstadosService } from '../../core/services/estados.service';
 import { EstadosCreadorComponent } from '../estados/estados-creador.component';
 import { EstadosVisorComponent } from '../estados/estados-visor.component';
 import { GrupoEstados } from '../../core/models/estado.model';
+import { FUNCIONES } from '../../core/config/funciones';
 import { PrivacidadService } from '../../core/services/privacidad.service';
 import { NotasUsuarioComponent } from '../../shared/components/notas-usuario/notas-usuario.component';
 import { Presencia } from '../../core/models/privacidad.model';
@@ -96,6 +97,7 @@ export class MensajesComponent implements OnInit, OnDestroy {
       .join('');
   });
 
+  readonly funciones = FUNCIONES;
   readonly presenciaContacto = signal<Presencia>('EN_LINEA');
   readonly estadosDelContacto = signal<GrupoEstados | null>(null);
   readonly vistaAmplia = signal(false);
@@ -119,7 +121,8 @@ export class MensajesComponent implements OnInit, OnDestroy {
 
       this.cargarEstados(contacto.id);
       this.cargarPresencia(contacto.id);
-    });
+      // Escribe una señal dentro del effect: sin allowSignalWrites, Angular 17 lanza NG0600.
+    }, { allowSignalWrites: true });
   }
 
   readonly nota = signal<string | null>(this.leerNota());
@@ -171,6 +174,8 @@ export class MensajesComponent implements OnInit, OnDestroy {
   }
 
   cargarEstados(usuarioId: string): void {
+    if (!FUNCIONES.historias) return;
+
     this.estados.deUsuario(usuarioId).subscribe({
       next: (grupo) => this.estadosDelContacto.set(grupo),
       error: () => this.estadosDelContacto.set(null),

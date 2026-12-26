@@ -6,6 +6,7 @@ import { filter } from 'rxjs';
 import { ModalService } from '../../../core/services/modal.service';
 import { TemaService } from '../../../core/services/tema.service';
 import { LogoComponent } from '../logo/logo.component';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 interface SeccionLanding {
   id: string;
@@ -31,10 +32,12 @@ export class NavbarComponent {
   readonly urlLanding = '/empresa/n-soft/espacio/mi-espacio';
 
   readonly secciones: SeccionLanding[] = [
-    { id: 'capacidades', etiqueta: 'Qué hay dentro', detalle: 'Seis piezas que trabajan juntas', icono: 'fa-solid fa-circle-info' },
+    { id: 'capacidades', etiqueta: 'Qué hay dentro', detalle: `${FUNCIONES.bots ? 'Seis' : 'Cinco'} piezas que trabajan juntas`, icono: 'fa-solid fa-circle-info' },
     { id: 'como-funciona', etiqueta: 'Cómo funciona', detalle: 'Tres pasos, cero fricción', icono: 'fa-solid fa-list-check' },
     { id: 'empresas', etiqueta: 'Para equipos', detalle: 'Tu marca y tu equipo', icono: 'fa-solid fa-building' },
-    { id: 'ia', etiqueta: 'Chat + IA', detalle: 'Tu red se controla con IA', icono: 'fa-solid fa-wand-magic-sparkles' }
+    ...(FUNCIONES.bots
+      ? [{ id: 'ia', etiqueta: 'Chat + IA', detalle: 'Tu red se controla con IA', icono: 'fa-solid fa-wand-magic-sparkles' }]
+      : [])
   ];
 
   readonly esInicio = signal(this.router.url === '/');

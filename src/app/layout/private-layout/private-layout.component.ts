@@ -21,6 +21,7 @@ import { ZumbidoService } from '../../core/services/zumbido.service';
 import { LlamadaService } from '../../core/services/llamada.service';
 import { MensajeEnVivo } from '../../core/models/chat.model';
 import { LlamadaEnVivo } from '../../core/models/llamada.model';
+import { FUNCIONES } from '../../core/config/funciones';
 import { LlamadaComponent } from '../../shared/components/llamada/llamada.component';
 import { ToastComponent } from '../../features/perfil/components/toast/toast.component';
 
@@ -40,6 +41,7 @@ interface ZumbidoEnVivo {
   styleUrls: ['./private-layout.component.scss'],
 })
 export class PrivateLayoutComponent implements OnDestroy {
+  readonly funciones = FUNCIONES;
   readonly rail = inject(RailStateService);
   readonly anchoCompleto = signal(false);
   readonly vistaMapa = signal(false);
@@ -84,9 +86,11 @@ export class PrivateLayoutComponent implements OnDestroy {
       .pipe(takeUntilDestroyed())
       .subscribe((mensaje) => this.panel.recibirMensajeEnVivo(mensaje));
 
-    this.enVivo.escuchar<LlamadaEnVivo>('/user/queue/llamadas')
-      .pipe(takeUntilDestroyed())
-      .subscribe((evento) => this.llamada.recibirEvento(evento));
+    if (FUNCIONES.llamadas) {
+      this.enVivo.escuchar<LlamadaEnVivo>('/user/queue/llamadas')
+        .pipe(takeUntilDestroyed())
+        .subscribe((evento) => this.llamada.recibirEvento(evento));
+    }
   }
 
   ngOnDestroy(): void {

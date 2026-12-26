@@ -2,7 +2,11 @@
 
   <header class="page-head">
     <h1>Ajustes de cuenta</h1>
-    <p>Tus datos, tu contraseña, tus empresas, cómo se ven tu perfil y tu tarjeta, y los comandos de los bots.</p>
+    <p>
+      {{ funciones.bots
+        ? 'Tus datos, tu contraseña, tus empresas, cómo se ven tu perfil y tu tarjeta, y los comandos de los bots.'
+        : 'Tus datos, tu contraseña, tus empresas y cómo se ven tu perfil y tu tarjeta.' }}
+    </p>
   </header>
 
   <nav class="grupos" role="tablist" aria-label="Grupos de ajustes">

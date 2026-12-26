@@ -104,6 +104,11 @@ export class PhotoViewerComponent implements OnInit, OnChanges, AfterViewInit, O
     return this.foto.id <= 0;
   }
 
+  /** Foto que se subió como publicación (id negativo, ver TabFotosComponent): aquí solo se mira. */
+  get soloVer(): boolean {
+    return this.foto.id < 0;
+  }
+
   get indice(): number {
     return this.galeria.findIndex((f) => f.id === this.foto.id);
   }

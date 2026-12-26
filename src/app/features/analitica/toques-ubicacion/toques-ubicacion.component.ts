@@ -15,6 +15,7 @@ import {
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { UbicacionToqueEstadistica } from '../../../core/models/estadisticas.model';
+import { cargarLeaflet } from '../../../core/utils/leaflet.util';
 
 type Leaflet = typeof import('leaflet');
 
@@ -69,7 +70,7 @@ export class ToquesUbicacionComponent implements AfterViewInit, OnChanges, OnDes
   async ngAfterViewInit(): Promise<void> {
     if (!isPlatformBrowser(this.plataforma) || !this.mapaEl?.nativeElement) return;
 
-    this.L = await import('leaflet');
+    this.L = await cargarLeaflet();
     const L = this.L;
 
     this.mapa = L.map(this.mapaEl.nativeElement, {

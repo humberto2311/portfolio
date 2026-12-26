@@ -77,6 +77,19 @@ export class PerfilService {
     );
   }
 
+  /**
+   * Carga mi perfil (mi nota y mi foto) sin tocar la señal `perfil`: en pantalla puede estar abierto
+   * el de otra persona, y pisarla hacía que un enlace directo a su perfil mostrara el mío.
+   */
+  cargarMiPerfil(): Observable<PerfilData | null> {
+    return this.http.get<any>(`${this.API_URL}/me/perfil-completo`).pipe(
+      map((data) => (data ? this.mapearPerfil(data) : null)),
+      tap((perfil) => {
+        if (perfil) this.miPerfil.set(perfil);
+      })
+    );
+  }
+
   cargarPerfil(username?: string | null): Observable<PerfilData | null> {
     this.cargando.set(true);
     this.perfil.set(null);
@@ -546,14 +559,9 @@ export class PerfilService {
     return this.http.put<{ nota: string; expira?: string | null }>(`${this.API_URL}/me/nota`, { nota: texto }).pipe(
       tap((respuesta) => {
         // Se refleja en el perfil cargado para que no haga falta recargar.
-        const actual = this.perfil();
-        if (actual) {
-          this.perfil.set({
-            ...actual,
-            nota: respuesta?.nota || undefined,
-            notaExpira: respuesta?.expira || undefined,
-          });
-        }
+        const nota = { nota: respuesta?.nota || undefined, notaExpira: respuesta?.expira || undefined };
+        this.perfil.update((actual) => (actual ? { ...actual, ...nota } : actual));
+        this.miPerfil.update((actual) => (actual ? { ...actual, ...nota } : actual));
       }),
       map((respuesta) => respuesta?.nota ?? '')
     );

@@ -6,6 +6,7 @@ import { EmpresaPublica, EspacioEmpresa, MiembroEmpresa, PerfilRedEmpresa } from
 import { EmpresaService } from '../../../../core/services/empresa.service';
 import { SidePanelService } from '../../../../core/services/side-panel.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { FUNCIONES } from '../../../../core/config/funciones';
 
 interface AccionEmpresa {
   clave: string;
@@ -22,6 +23,7 @@ interface AccionEmpresa {
   styleUrls: ['./tab-empresa.component.scss'],
 })
 export class TabEmpresaComponent implements OnInit {
+  readonly funciones = FUNCIONES;
   private empresas = inject(EmpresaService);
   private panelLateral = inject(SidePanelService);
   private toast = inject(ToastService);

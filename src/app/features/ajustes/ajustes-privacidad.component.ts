@@ -10,6 +10,7 @@ import {
 } from '../../core/models/privacidad.model';
 import { ToastService } from '../../core/services/toast.service';
 import { AudienciaService } from '../../core/services/audiencia.service';
+import { FUNCIONES } from '../../core/config/funciones';
 import { MejoresAmigosModalComponent } from '../../shared/components/mejores-amigos-modal/mejores-amigos-modal.component';
 
 @Component({
@@ -21,6 +22,8 @@ import { MejoresAmigosModalComponent } from '../../shared/components/mejores-ami
 })
 export class AjustesPrivacidadComponent implements OnInit {
 
+  readonly funciones = FUNCIONES;
+
   private svc = inject(PrivacidadService);
   private toast = inject(ToastService);
   private audiencia = inject(AudienciaService);
@@ -31,12 +34,14 @@ export class AjustesPrivacidadComponent implements OnInit {
     { valor: 'CONTACTOS', etiqueta: 'Solo contactos', detalle: 'Solo quien tenga cuenta en N-SOFT' },
     { valor: 'NADIE', etiqueta: 'Nadie', detalle: 'Tus estados quedan solo para ti' }
   ];
-  readonly alcances: Array<{ valor: AlcanceBloqueo; etiqueta: string }> = [
+  readonly alcances = ([
     { valor: 'TODO', etiqueta: 'Todo' },
     { valor: 'CHAT', etiqueta: 'Solo chat' },
     { valor: 'ESTADOS', etiqueta: 'Solo estados' },
     { valor: 'PUBLICACIONES', etiqueta: 'Solo publicaciones' }
-  ];
+  ] as Array<{ valor: AlcanceBloqueo; etiqueta: string }>).filter((a) =>
+    (FUNCIONES.historias || a.valor !== 'ESTADOS') && (FUNCIONES.publicaciones || a.valor !== 'PUBLICACIONES')
+  );
 
   readonly cargando = signal(true);
   readonly guardando = signal(false);

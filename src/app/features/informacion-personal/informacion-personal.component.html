@@ -140,7 +140,7 @@
             <div>
               <span class="eyebrow">Hojas de vida</span>
               <h3 class="card-title">Mis hojas de vida</h3>
-              <p class="gestor-hint">Sube varias hojas de vida y elige cuál mostrar en tu perfil y cuál usar para filtrar las vacantes.</p>
+              <p class="gestor-hint">Sube varias hojas de vida y elige cuál mostrar en tu perfil{{ funciones.empleo ? ' y cuál usar para filtrar las vacantes' : '' }}.</p>
             </div>
             <button class="btn-primary" type="button" (click)="abrirImportarCv()">
               <i class="fas fa-file-arrow-up"></i> Subir nuevo CV
@@ -167,7 +167,7 @@
                       @if (cv.mostrarEnPerfil) {
                         <span class="cv-badge cv-badge--perfil"><i class="fa-solid fa-eye"></i> En tu perfil</span>
                       }
-                      @if (cv.filtrarEmpleo) {
+                      @if (funciones.empleo && cv.filtrarEmpleo) {
                         <span class="cv-badge cv-badge--empleo"><i class="fa-solid fa-briefcase"></i> Filtra empleo</span>
                       }
                     </div>
@@ -183,12 +183,14 @@
                       <i class="fa-solid fa-eye"></i>
                       {{ cv.mostrarEnPerfil ? 'Se muestra en perfil' : 'Mostrar en perfil' }}
                     </button>
-                    <button type="button" class="btn-cv-accion" [class.activo]="cv.filtrarEmpleo"
-                            [disabled]="cv.filtrarEmpleo || procesandoCvId === cv.id"
-                            (click)="seleccionarFiltrarEmpleo(cv)">
-                      <i class="fa-solid fa-briefcase"></i>
-                      {{ cv.filtrarEmpleo ? 'Filtra la búsqueda' : 'Usar para empleo' }}
-                    </button>
+                    @if (funciones.empleo) {
+                      <button type="button" class="btn-cv-accion" [class.activo]="cv.filtrarEmpleo"
+                              [disabled]="cv.filtrarEmpleo || procesandoCvId === cv.id"
+                              (click)="seleccionarFiltrarEmpleo(cv)">
+                        <i class="fa-solid fa-briefcase"></i>
+                        {{ cv.filtrarEmpleo ? 'Filtra la búsqueda' : 'Usar para empleo' }}
+                      </button>
+                    }
                     <button type="button" class="btn-danger" [disabled]="procesandoCvId === cv.id" (click)="eliminarCv(cv)">
                       <i class="fas fa-trash"></i> Eliminar
                     </button>
@@ -316,7 +318,7 @@
           <p class="welcome-desc">{{ welcomeDesc }}</p>
 
           <div class="action-buttons">
-            @if (esPropietario) {
+            @if (funciones.empleo && esPropietario) {
               <a class="btn-primary btn-empleo" [routerLink]="['/app/empleo']" title="Comparamos las vacantes con tu hoja de vida seleccionada para empleo">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-3V4a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm-9-2h2v2h-2V4zm3 14H6v-2h8v2zm4-4H6v-2h12v2z"/></svg>
                 Búsqueda de empleo

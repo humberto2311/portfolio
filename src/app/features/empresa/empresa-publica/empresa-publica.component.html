@@ -57,13 +57,15 @@
             <button type="button" class="cuenta" (click)="cambiarTab('miembros')">
               <strong>{{ totalMiembros }}</strong> miembros
             </button>
-            <button type="button" class="cuenta" (click)="cambiarTab('publicaciones')">
-              <strong>{{ totalPublicaciones }}</strong> publicaciones
-            </button>
-            @if (puedeEditar) {
-              <button type="button" class="cuenta" (click)="cambiarTab('propuestas')">
-                <strong>{{ totalPropuestas }}</strong> por aprobar
+            @if (funciones.publicaciones) {
+              <button type="button" class="cuenta" (click)="cambiarTab('publicaciones')">
+                <strong>{{ totalPublicaciones }}</strong> publicaciones
               </button>
+              @if (puedeEditar) {
+                <button type="button" class="cuenta" (click)="cambiarTab('propuestas')">
+                  <strong>{{ totalPropuestas }}</strong> por aprobar
+                </button>
+              }
             }
           </div>
         </div>
@@ -107,16 +109,18 @@
         <button type="button" [class.pestana--activa]="tab() === 'inicio'" (click)="cambiarTab('inicio')">
           <i class="fa-solid fa-house"></i> Inicio
         </button>
-        <button type="button" [class.pestana--activa]="tab() === 'publicaciones'" (click)="cambiarTab('publicaciones')">
-          <i class="fa-solid fa-newspaper"></i> Publicaciones
-        </button>
+        @if (funciones.publicaciones) {
+          <button type="button" [class.pestana--activa]="tab() === 'publicaciones'" (click)="cambiarTab('publicaciones')">
+            <i class="fa-solid fa-newspaper"></i> Publicaciones
+          </button>
+        }
         <button type="button" [class.pestana--activa]="tab() === 'miembros'" (click)="cambiarTab('miembros')">
           <i class="fa-solid fa-users"></i> Miembros
         </button>
         <button type="button" [class.pestana--activa]="tab() === 'seguidores'" (click)="cambiarTab('seguidores')">
           <i class="fa-solid fa-user-group"></i> Seguidores
         </button>
-        @if (puedeEditar) {
+        @if (funciones.publicaciones && puedeEditar) {
           <button type="button" [class.pestana--activa]="tab() === 'propuestas'" (click)="cambiarTab('propuestas')">
             <i class="fa-solid fa-inbox"></i> Por aprobar
             @if (totalPropuestas) {
@@ -149,7 +153,7 @@
 
       @switch (tab()) {
         @case ('inicio') {
-          <div class="rejilla">
+          <div class="rejilla" [class.rejilla--info]="!funciones.publicaciones">
             <aside class="columna">
               <section class="tarjeta">
                 <header class="tarjeta__cabecera">
@@ -191,112 +195,114 @@
               }
             </aside>
 
-            <div class="columna columna--principal">
-              <section class="tarjeta">
-                <header class="tarjeta__cabecera">
-                  <h2><i class="fa-solid fa-pen"></i> Publicar como {{ publica.empresa.nombre }}</h2>
-                </header>
-                <div class="redactor__fila">
-                  <span class="redactor__avatar">
-                    @if (publica.empresa.logoUrl) {
-                      <img [src]="publica.empresa.logoUrl" [alt]="publica.empresa.nombre" />
-                    } @else {
-                      <span>{{ iniciales() }}</span>
-                    }
-                  </span>
-                  <textarea
-                    class="redactor"
-                    rows="3"
-                    placeholder="¿Qué quieres contarle a tus seguidores?"
-                    [value]="borrador()"
-                    (input)="actualizarBorrador($event)"
-                    [disabled]="!puedeEditar"
-                  ></textarea>
-                </div>
-                <div class="redactor__pie">
-                  <small>
-                    @if (puedeEditar) {
-                      Publicas como empresa: apareces en el perfil de {{ publica.empresa.nombre }}.
-                    } @else {
-                      Sin permiso: solo administradores y editores pueden publicar aquí.
-                    }
-                  </small>
-                  <button
-                    type="button"
-                    class="btn btn--primary"
-                    [disabled]="!borrador().trim() || publicando() || !puedeEditar"
-                    (click)="publicar()"
-                  >
-                    @if (publicando()) {
-                      <i class="fa-solid fa-circle-notch fa-spin"></i>
-                    } @else {
-                      <i class="fa-solid fa-paper-plane"></i>
-                    }
-                    Publicar
-                  </button>
-                </div>
-              </section>
-
-              <section class="muro">
-                @for (publicacion of publicacionesRed; track publicacion.id) {
-                  <article class="entrada">
-                    <header class="entrada__cabecera">
-                      <span class="entrada__avatar">
-                        @if (publica.empresa.logoUrl) {
-                          <img [src]="publica.empresa.logoUrl" [alt]="publica.empresa.nombre" />
-                        } @else {
-                          <span>{{ iniciales() }}</span>
-                        }
-                      </span>
-                      <span class="entrada__autor">
-                        <strong>{{ publica.empresa.nombre }}</strong>
-                        @if (publicacion.deMiembro && publicacion.autorNombre) {
-                          <small>
-                            <i class="fa-solid fa-user-tie"></i>
-                            Publicado por {{ publicacion.autorNombre }}
-                          </small>
-                        } @else {
-                          <small>Cuenta oficial</small>
-                        }
-                      </span>
-                      <span class="entrada__sello"><i class="fa-solid fa-building"></i></span>
-
-                      @if (puedeEditar) {
-                        <button type="button" class="entrada__borrar" title="Eliminar" (click)="borrarPublicacion(publicacion)">
-                          <i class="fa-solid fa-trash"></i>
-                        </button>
+            @if (funciones.publicaciones) {
+              <div class="columna columna--principal">
+                <section class="tarjeta">
+                  <header class="tarjeta__cabecera">
+                    <h2><i class="fa-solid fa-pen"></i> Publicar como {{ publica.empresa.nombre }}</h2>
+                  </header>
+                  <div class="redactor__fila">
+                    <span class="redactor__avatar">
+                      @if (publica.empresa.logoUrl) {
+                        <img [src]="publica.empresa.logoUrl" [alt]="publica.empresa.nombre" />
+                      } @else {
+                        <span>{{ iniciales() }}</span>
                       }
-                    </header>
+                    </span>
+                    <textarea
+                      class="redactor"
+                      rows="3"
+                      placeholder="¿Qué quieres contarle a tus seguidores?"
+                      [value]="borrador()"
+                      (input)="actualizarBorrador($event)"
+                      [disabled]="!puedeEditar"
+                    ></textarea>
+                  </div>
+                  <div class="redactor__pie">
+                    <small>
+                      @if (puedeEditar) {
+                        Publicas como empresa: apareces en el perfil de {{ publica.empresa.nombre }}.
+                      } @else {
+                        Sin permiso: solo administradores y editores pueden publicar aquí.
+                      }
+                    </small>
+                    <button
+                      type="button"
+                      class="btn btn--primary"
+                      [disabled]="!borrador().trim() || publicando() || !puedeEditar"
+                      (click)="publicar()"
+                    >
+                      @if (publicando()) {
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                      } @else {
+                        <i class="fa-solid fa-paper-plane"></i>
+                      }
+                      Publicar
+                    </button>
+                  </div>
+                </section>
 
-                    <p class="entrada__fecha">{{ publicacion.creadoEn || 'hace un momento' }}</p>
+                <section class="muro">
+                  @for (publicacion of publicacionesRed; track publicacion.id) {
+                    <article class="entrada">
+                      <header class="entrada__cabecera">
+                        <span class="entrada__avatar">
+                          @if (publica.empresa.logoUrl) {
+                            <img [src]="publica.empresa.logoUrl" [alt]="publica.empresa.nombre" />
+                          } @else {
+                            <span>{{ iniciales() }}</span>
+                          }
+                        </span>
+                        <span class="entrada__autor">
+                          <strong>{{ publica.empresa.nombre }}</strong>
+                          @if (publicacion.deMiembro && publicacion.autorNombre) {
+                            <small>
+                              <i class="fa-solid fa-user-tie"></i>
+                              Publicado por {{ publicacion.autorNombre }}
+                            </small>
+                          } @else {
+                            <small>Cuenta oficial</small>
+                          }
+                        </span>
+                        <span class="entrada__sello"><i class="fa-solid fa-building"></i></span>
 
-                    <p class="entrada__texto">{{ publicacion.contenido }}</p>
+                        @if (puedeEditar) {
+                          <button type="button" class="entrada__borrar" title="Eliminar" (click)="borrarPublicacion(publicacion)">
+                            <i class="fa-solid fa-trash"></i>
+                          </button>
+                        }
+                      </header>
 
-                    @if (publicacion.estado === 'PENDIENTE') {
-                      <p class="entrada__pendiente">
-                        <i class="fa-solid fa-clock"></i> Pendiente de aprobación por la empresa
-                      </p>
-                    }
+                      <p class="entrada__fecha">{{ publicacion.creadoEn || 'hace un momento' }}</p>
 
-                    @if (publicacion.imagenUrl) {
-                      <div class="entrada__imagen">
-                        <img [src]="publicacion.imagenUrl" alt="Publicación de la empresa" />
-                      </div>
-                    }
+                      <p class="entrada__texto">{{ publicacion.contenido }}</p>
 
-                    <footer class="entrada__pie">
-                      <button type="button" [class.activo]="publicacion.meGusta" (click)="meGusta(publicacion)">
-                        <i class="fa-solid fa-heart"></i> {{ publicacion.likes }}
-                      </button>
-                      <span><i class="fa-regular fa-comment"></i> {{ publicacion.comentarios }}</span>
-                      <span><i class="fa-solid fa-retweet"></i> {{ publicacion.compartidos }}</span>
-                    </footer>
-                  </article>
-                } @empty {
-                  <p class="vacio">La empresa todavía no ha publicado en su red.</p>
-                }
-              </section>
-            </div>
+                      @if (publicacion.estado === 'PENDIENTE') {
+                        <p class="entrada__pendiente">
+                          <i class="fa-solid fa-clock"></i> Pendiente de aprobación por la empresa
+                        </p>
+                      }
+
+                      @if (publicacion.imagenUrl) {
+                        <div class="entrada__imagen">
+                          <img [src]="publicacion.imagenUrl" alt="Publicación de la empresa" />
+                        </div>
+                      }
+
+                      <footer class="entrada__pie">
+                        <button type="button" [class.activo]="publicacion.meGusta" (click)="meGusta(publicacion)">
+                          <i class="fa-solid fa-heart"></i> {{ publicacion.likes }}
+                        </button>
+                        <span><i class="fa-regular fa-comment"></i> {{ publicacion.comentarios }}</span>
+                        <span><i class="fa-solid fa-retweet"></i> {{ publicacion.compartidos }}</span>
+                      </footer>
+                    </article>
+                  } @empty {
+                    <p class="vacio">La empresa todavía no ha publicado en su red.</p>
+                  }
+                </section>
+              </div>
+            }
 
             <aside class="columna">
               <section class="tarjeta">
@@ -549,7 +555,7 @@
             <article class="espacio-card" [routerLink]="urlRedEmpresa">
               <span class="espacio-card__icono"><i class="fa-solid fa-newspaper"></i></span>
               <h3>Perfil en la red</h3>
-              <p>Publicaciones, miembros e información de {{ publica.empresa.nombre }}.</p>
+              <p>{{ funciones.publicaciones ? 'Publicaciones, miembros' : 'Miembros' }} e información de {{ publica.empresa.nombre }}.</p>
               <span class="espacio-card__enlace">Ver perfil <i class="fa-solid fa-arrow-right"></i></span>
             </article>
 

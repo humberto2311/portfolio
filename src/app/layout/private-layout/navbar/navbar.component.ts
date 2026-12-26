@@ -14,6 +14,7 @@ import { LogoComponent } from '../../../shared/components/logo/logo.component';
 import { BusquedaRedService, ResultadoRed } from '../../../core/services/busqueda-red.service';
 import { SidePanelService } from '../../../core/services/side-panel.service';
 import { EmpresaService } from '../../../core/services/empresa.service';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 interface MenuItem {
   label: string;
@@ -33,13 +34,15 @@ interface MenuItem {
 const MENU_PERSONAL: MenuItem[] = [
   { label: 'Mi panel', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel', nota: 'Tus números' },
   { label: 'Mi perfil', icon: 'fa-solid fa-id-badge', ruta: '/app/perfil', nota: 'Lo que ven los demás' },
-  { label: 'Buscar empleo', icon: 'fa-solid fa-briefcase', ruta: '/app/empleo', nota: 'Bolsa de empleo' },
+  ...(FUNCIONES.empleo
+    ? [{ label: 'Buscar empleo', icon: 'fa-solid fa-briefcase', ruta: '/app/empleo', nota: 'Bolsa de empleo' }]
+    : []),
   { label: 'Proyectos', icon: 'fa-solid fa-diagram-project', ruta: '/app/proyectos', nota: 'En los que trabajas' },
 ];
 
-/** Portafolio y enlaces se refuerzan entre sí: enseñar el trabajo y mandarlo con un link. */
+/** La tarjeta y los enlaces van juntos: el enlace activo es el que abre la etiqueta NFC. */
 const MENU_CV: MenuItem[] = [
-  { label: 'Portafolio', icon: 'fa-solid fa-briefcase', ruta: '/app/portafolio', nota: 'Tus trabajos' },
+  { label: 'Mi tarjeta', icon: 'fa-solid fa-id-card', ruta: '/app/portafolio', nota: 'Tu QR y tus datos' },
   { label: 'Mis enlaces', icon: 'fa-solid fa-link', ruta: '/app/hub', nota: 'Todo en un link' },
 ];
 
@@ -49,7 +52,9 @@ const MENU_EMPRESA: MenuItem[] = [
   { label: 'Diseño', icon: 'fa-solid fa-pen-ruler', ruta: '/app/empresa/lienzo', nota: 'Armar secciones' },
   { label: 'Mis diseños', icon: 'fa-solid fa-folder-open', ruta: '/app/empresa/disenos', nota: 'Componentes' },
   { label: 'Panel de la empresa', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel', nota: 'Tus números' },
-  { label: 'Vacantes de la empresa', icon: 'fa-solid fa-briefcase', ruta: '/app/empresa/empleo', nota: 'Publicar y gestionar' },
+  ...(FUNCIONES.empleo
+    ? [{ label: 'Vacantes de la empresa', icon: 'fa-solid fa-briefcase', ruta: '/app/empresa/empleo', nota: 'Publicar y gestionar' }]
+    : []),
   { label: 'Equipo', icon: 'fa-solid fa-users', ruta: '/app/empresa/ajustes?tab=equipo', nota: 'Personas y permisos' },
 ];
 
@@ -104,11 +109,11 @@ export class PrivateNavbarComponent implements OnDestroy {
 
   readonly menu = computed<MenuItem[]>(() => (this.enEmpresa() ? MENU_EMPRESA : MENU_PERSONAL));
   readonly menuCv = computed<MenuItem[]>(() => (this.enEmpresa() ? MENU_EQUIPO : MENU_CV));
-  readonly tituloCv = computed(() => (this.enEmpresa() ? 'Equipo' : 'Portafolio'));
+  readonly tituloCv = computed(() => (this.enEmpresa() ? 'Equipo' : 'Mi tarjeta'));
   readonly notaCv = computed(() =>
-    this.enEmpresa() ? 'Enlaces y tarjetas' : 'Tus trabajos y enlaces',
+    this.enEmpresa() ? 'Enlaces y tarjetas' : 'Tu tarjeta y tus enlaces',
   );
-  readonly iconoCv = computed(() => (this.enEmpresa() ? 'fa-solid fa-users' : 'fa-solid fa-briefcase'));
+  readonly iconoCv = computed(() => (this.enEmpresa() ? 'fa-solid fa-users' : 'fa-solid fa-id-card'));
 
   /** Etiquetas del cambio de cuenta, para el menú de hamburguesa y el menú del avatar. */
   readonly etiquetaCuenta = computed(() =>

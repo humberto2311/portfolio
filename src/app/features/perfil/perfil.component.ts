@@ -17,6 +17,7 @@ import { TabEnlacesComponent } from './components/tab-enlaces/tab-enlaces.compon
 import { NotasUsuarioComponent } from '../../shared/components/notas-usuario/notas-usuario.component';
 import { ToastService } from '../../core/services/toast.service';
 import { irAElemento, resaltarElemento } from '../../core/utils/deep-link.util';
+import { FUNCIONES } from '../../core/config/funciones';
 
 @Component({
   selector: 'app-perfil',
@@ -55,7 +56,7 @@ export class PerfilComponent implements OnInit, OnDestroy {
   perfil = this.perfilService.perfil;
   cargando = this.perfilService.cargando;
 
-  seccionActiva: TabId = 'publicaciones';
+  seccionActiva: TabId = FUNCIONES.publicaciones ? 'publicaciones' : 'informacion';
   esMiPerfil = false;
   disenoAplicado = signal(false);
 
@@ -83,11 +84,13 @@ export class PerfilComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.marcarDisenoPropio();
     this.route.queryParamMap.subscribe(qp => {
+      // Los enlaces a una publicación, una historia o un comentario abren el perfil sin más si el muro está oculto.
+      const conMuro = FUNCIONES.publicaciones;
       this.deepLink = {
-        post: qp.get('post'),
+        post: conMuro ? qp.get('post') : null,
         foto: qp.get('foto'),
-        estado: qp.get('estado'),
-        comentario: qp.get('comentario'),
+        estado: conMuro ? qp.get('estado') : null,
+        comentario: conMuro ? qp.get('comentario') : null,
       };
       if (this.deepLink.foto) this.seccionActiva = 'fotos';
       else if (this.deepLink.post || this.deepLink.estado || this.deepLink.comentario) this.seccionActiva = 'publicaciones';

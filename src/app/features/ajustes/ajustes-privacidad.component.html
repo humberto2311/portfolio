@@ -1,7 +1,7 @@
 <section class="privacidad">
   <header class="privacidad__cabecera">
     <h1>Privacidad</h1>
-    <p>Elige cómo te ven, qué estados compartes y a quién bloqueas.</p>
+    <p>Elige cómo te ven{{ funciones.historias ? ', qué estados compartes' : '' }} y a quién bloqueas.</p>
   </header>
 
   @if (cargando()) {
@@ -44,27 +44,33 @@
       </label>
     </article>
 
-    <article class="tarjeta">
-      <h2>Quién puede ver tus estados</h2>
-      <p class="tarjeta__nota">Aplica a los estados de texto, audio, foto y video de las últimas 24 horas.</p>
+    @if (funciones.historias) {
+      <article class="tarjeta">
+        <h2>Quién puede ver tus estados</h2>
+        <p class="tarjeta__nota">Aplica a los estados de texto, audio, foto y video de las últimas 24 horas.</p>
 
-      <div class="visibilidades">
-        @for (opcion of visibilidades; track opcion.valor) {
-          <button
-            type="button"
-            class="visibilidad"
-            [class.visibilidad--activa]="visibilidad() === opcion.valor"
-            (click)="elegirVisibilidad(opcion.valor)">
-            <strong>{{ opcion.etiqueta }}</strong>
-            <small>{{ opcion.detalle }}</small>
-          </button>
-        }
-      </div>
-    </article>
+        <div class="visibilidades">
+          @for (opcion of visibilidades; track opcion.valor) {
+            <button
+              type="button"
+              class="visibilidad"
+              [class.visibilidad--activa]="visibilidad() === opcion.valor"
+              (click)="elegirVisibilidad(opcion.valor)">
+              <strong>{{ opcion.etiqueta }}</strong>
+              <small>{{ opcion.detalle }}</small>
+            </button>
+          }
+        </div>
+      </article>
+    }
 
     <article class="tarjeta">
       <h2>Personas bloqueadas</h2>
-      <p class="tarjeta__nota">Puedes bloquear todo o restringir solo el chat, los estados o las publicaciones.</p>
+      <p class="tarjeta__nota">
+        {{ funciones.publicaciones && funciones.historias
+          ? 'Puedes bloquear todo o restringir solo el chat, los estados o las publicaciones.'
+          : 'Puedes bloquear todo o solo una parte, como el chat.' }}
+      </p>
 
       <div class="bloqueo">
         <input
@@ -95,36 +101,38 @@
       </ul>
     </article>
 
-    <article class="tarjeta">
-      <h2>Mejores amigos</h2>
-      <p class="tarjeta__nota">Cuando publicas para mejores amigos, solo ellos ven tu contenido.</p>
+    @if (funciones.publicaciones || funciones.historias) {
+      <article class="tarjeta">
+        <h2>Mejores amigos</h2>
+        <p class="tarjeta__nota">Cuando publicas para mejores amigos, solo ellos ven tu contenido.</p>
 
-      <button type="button" class="bloqueo__btn tarjeta__gestionar" (click)="modalAmigos.set(true)">
-        <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar o quitar mejores amigos
-      </button>
+        <button type="button" class="bloqueo__btn tarjeta__gestionar" (click)="modalAmigos.set(true)">
+          <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Agregar o quitar mejores amigos
+        </button>
 
-      <ul class="bloqueados">
-        @for (persona of amigos(); track persona.usuarioId) {
-          <li>
-            <div>
-              <strong>{{ persona.nombre }}</strong>
-              <small>Mejor amigo</small>
-            </div>
-            <button type="button" (click)="quitarAmigo(persona.usuarioId)">Quitar</button>
-          </li>
-        } @empty {
-          <li class="bloqueados__vacio">Todavía no tienes mejores amigos.</li>
+        <ul class="bloqueados">
+          @for (persona of amigos(); track persona.usuarioId) {
+            <li>
+              <div>
+                <strong>{{ persona.nombre }}</strong>
+                <small>Mejor amigo</small>
+              </div>
+              <button type="button" (click)="quitarAmigo(persona.usuarioId)">Quitar</button>
+            </li>
+          } @empty {
+            <li class="bloqueados__vacio">Todavía no tienes mejores amigos.</li>
+          }
+        </ul>
+
+        @if (modalAmigos()) {
+          <app-mejores-amigos-modal (cerrar)="modalAmigos.set(false)" />
         }
-      </ul>
-
-      @if (modalAmigos()) {
-        <app-mejores-amigos-modal (cerrar)="modalAmigos.set(false)" />
-      }
-    </article>
+      </article>
+    }
 
     <article class="tarjeta">
       <h2>Personas restringidas</h2>
-      <p class="tarjeta__nota">Una persona restringida no ve tu presencia ni puede ver tus estados.</p>
+      <p class="tarjeta__nota">Una persona restringida no ve tu presencia{{ funciones.historias ? ' ni puede ver tus estados' : '' }}.</p>
 
       <div class="bloqueo">
         <input

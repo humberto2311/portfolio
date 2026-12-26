@@ -40,6 +40,7 @@ import { EmpresaComponenteVistaComponent } from '../componente-vista/empresa-com
 import { EmpresaRedNavbarComponent } from '../red/empresa-red-navbar.component';
 import { LinkItem } from '../../../core/models/LinkItem';
 import { LinkHubService } from '../../../core/services/link-hub.service';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 
 @Component({
@@ -50,6 +51,8 @@ import { LinkHubService } from '../../../core/services/link-hub.service';
   styleUrls: ['./empresa-publica.component.scss'],
 })
 export class EmpresaPublicaComponent implements OnInit, OnDestroy {
+  readonly funciones = FUNCIONES;
+
   private route = inject(ActivatedRoute);
   private servicio = inject(EmpresaService);
   private diseno = inject(DisenoService);

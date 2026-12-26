@@ -21,6 +21,7 @@ import { TemaService } from '../../../core/services/tema.service';
 import { EmpresaComponenteVistaComponent } from '../componente-vista/empresa-componente-vista.component';
 import { EspacioNavbarComponent } from './espacio-navbar.component';
 import { anclaSeccion, esSinImagen, urlRed } from './espacio-ui';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 interface BloqueTexto {
   titulo: string;
@@ -223,6 +224,7 @@ export class EspacioPublicoComponent implements OnInit, OnDestroy {
   get secciones(): SeccionEspacio[] {
     return [...(this.espacio()?.secciones ?? [])]
       .filter((seccion) => seccion.visible)
+      .filter((seccion) => FUNCIONES.publicaciones || seccion.tipo !== 'PUBLICACIONES')
       .sort((a, b) => a.orden - b.orden);
   }
 

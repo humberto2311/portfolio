@@ -7,15 +7,21 @@
       <div class="hero-content">
         <div class="hero-badge">
           <span class="pulse-dot"></span>
-          Perfil, CRM, IA y empresa
+          {{ funciones.bots ? 'Perfil, CRM, IA y empresa' : 'Tarjeta, contactos y empresa' }}
         </div>
 
         <h1 class="hero-title">
-          La red social donde tu <span class="gradient-text">marca</span> crece
+          @if (funciones.publicaciones) {
+            La red social donde tu <span class="gradient-text">marca</span> crece
+          } @else {
+            Comparte tu <span class="gradient-text">marca</span> con un toque
+          }
         </h1>
 
         <p class="hero-subtitle">
-          Perfil, CRM, IA y gestión empresarial en un solo lugar. Conecta, mide y escala tu red desde el primer toque.
+          {{ funciones.bots
+            ? 'Perfil, CRM, IA y gestión empresarial en un solo lugar. Conecta, mide y escala tu red desde el primer toque.'
+            : 'Tu tarjeta, tus contactos y tu empresa en un solo lugar. Conecta, mide y haz seguimiento desde el primer toque.' }}
         </p>
 
         <div class="hero-actions">
@@ -71,7 +77,11 @@
     <div class="section-header centered">
       <span class="section-eyebrow">Lo que hay dentro</span>
       <h2 class="section-title">Mucho más que una tarjeta</h2>
-      <p class="section-subtitle">Seis piezas que trabajan juntas: identidad, datos, automatización y ventas.</p>
+      <p class="section-subtitle">
+        {{ funciones.bots
+          ? 'Seis piezas que trabajan juntas: identidad, datos, automatización y ventas.'
+          : 'Cinco piezas que trabajan juntas: identidad, contactos, datos y ventas.' }}
+      </p>
     </div>
 
     <div class="bento">
@@ -111,11 +121,13 @@
         </div>
       </article>
 
-      <article class="bento__tarjeta">
-        <span class="bento__icono"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
-        <h3 class="bento__titulo">Bots e IA</h3>
-        <p class="bento__texto">Crea eventos en Calendar o exporta a Sheets desde el chat.</p>
-      </article>
+      @if (funciones.bots) {
+        <article class="bento__tarjeta">
+          <span class="bento__icono"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
+          <h3 class="bento__titulo">Bots e IA</h3>
+          <p class="bento__texto">Crea eventos en Calendar o exporta a Sheets desde el chat.</p>
+        </article>
+      }
 
       <article class="bento__tarjeta">
         <span class="bento__icono"><i class="fa-solid fa-building" aria-hidden="true"></i></span>
@@ -182,8 +194,13 @@
       <article class="paso">
         <span class="paso__icono"><i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i></span>
         <span class="paso__num">03</span>
-        <h3>Escala con IA</h3>
-        <p>Analíticas, comandos y bots trabajando para ti.</p>
+        @if (funciones.bots) {
+          <h3>Escala con IA</h3>
+          <p>Analíticas, comandos y bots trabajando para ti.</p>
+        } @else {
+          <h3>Haz seguimiento</h3>
+          <p>Mira quién tocó tu tarjeta y a quién te falta escribirle.</p>
+        }
       </article>
     </div>
   </section>
@@ -194,8 +211,9 @@
         <span class="b2b__eyebrow"><i class="fa-solid fa-building" aria-hidden="true"></i> Para equipos</span>
         <h2>Potencia a tu equipo</h2>
         <p>
-          Gestiona el rendimiento de tus empleados, usa nuestro sistema POS para ventas,
-          o integra tus herramientas con nuestros bots.
+          {{ funciones.bots
+            ? 'Gestiona el rendimiento de tus empleados, usa nuestro sistema POS para ventas, o integra tus herramientas con nuestros bots.'
+            : 'Gestiona el rendimiento de tus empleados y usa nuestro sistema POS para tus ventas.' }}
         </p>
         <button type="button" class="b2b__boton" (click)="abrirLogin('register')">
           Descubrir Modo Empresa
@@ -207,55 +225,59 @@
         <li><i class="fa-solid fa-users-viewfinder" aria-hidden="true"></i> Rendimiento por empleado</li>
         <li><i class="fa-solid fa-cash-register" aria-hidden="true"></i> Ventas con POS y webhooks</li>
         <li><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Roles y permisos por equipo</li>
-        <li><i class="fa-solid fa-file-export" aria-hidden="true"></i> Exportación a Sheets y Docs</li>
+        @if (funciones.bots) {
+          <li><i class="fa-solid fa-file-export" aria-hidden="true"></i> Exportación a Sheets y Docs</li>
+        }
       </ul>
     </div>
   </section>
 
-  <section id="ia" class="ia-section">
-    <div class="ia">
-      <div class="ia__texto">
-        <span class="section-eyebrow">Chat + IA</span>
-        <h2>Tu red social, ahora se controla con IA</h2>
-        <p>
-          Usa nuestro asistente en el chat para automatizar tareas de Google Workspace
-          y GitHub sin salir de la conversación.
-        </p>
-      </div>
-
-      <div class="ia__mockup" role="img" aria-label="Ejemplo de conversación con el asistente">
-        <div class="mockup__barra">
-          <span class="mockup__punto"></span>
-          <span class="mockup__punto"></span>
-          <span class="mockup__punto"></span>
-          <span class="mockup__titulo">Ayuda IA</span>
+  @if (funciones.bots) {
+    <section id="ia" class="ia-section">
+      <div class="ia">
+        <div class="ia__texto">
+          <span class="section-eyebrow">Chat + IA</span>
+          <h2>Tu red social, ahora se controla con IA</h2>
+          <p>
+            Usa nuestro asistente en el chat para automatizar tareas de Google Workspace
+            y GitHub sin salir de la conversación.
+          </p>
         </div>
 
-        <div class="mockup__cuerpo">
-          <div class="burbuja burbuja--yo">
-            Oye bot, exporta mis contactos de los últimos 7 días a Sheets
+        <div class="ia__mockup" role="img" aria-label="Ejemplo de conversación con el asistente">
+          <div class="mockup__barra">
+            <span class="mockup__punto"></span>
+            <span class="mockup__punto"></span>
+            <span class="mockup__punto"></span>
+            <span class="mockup__titulo">Ayuda IA</span>
           </div>
 
-          <div class="burbuja burbuja--bot">
-            <span class="burbuja__comando"><code>/gsheet-crear</code></span>
-            <p>Contactos NFC, últimos 7 días, 3 columnas. ¿Confirmas?</p>
-            <div class="burbuja__acciones">
-              <span class="burbuja__si">Sí, ejecutar</span>
-              <span class="burbuja__no">No</span>
+          <div class="mockup__cuerpo">
+            <div class="burbuja burbuja--yo">
+              Oye bot, exporta mis contactos de los últimos 7 días a Sheets
+            </div>
+
+            <div class="burbuja burbuja--bot">
+              <span class="burbuja__comando"><code>/gsheet-crear</code></span>
+              <p>Contactos NFC, últimos 7 días, 3 columnas. ¿Confirmas?</p>
+              <div class="burbuja__acciones">
+                <span class="burbuja__si">Sí, ejecutar</span>
+                <span class="burbuja__no">No</span>
+              </div>
+            </div>
+
+            <div class="burbuja burbuja--yo burbuja--corta">
+              /gcal-crear titulo="Demo con Ana" inicio="mañana 10:00"
+            </div>
+
+            <div class="burbuja burbuja--bot burbuja--ok">
+              <i class="fa-solid fa-check" aria-hidden="true"></i>
+              Evento creado e invitados notificados.
             </div>
           </div>
-
-          <div class="burbuja burbuja--yo burbuja--corta">
-            /gcal-crear titulo="Demo con Ana" inicio="mañana 10:00"
-          </div>
-
-          <div class="burbuja burbuja--bot burbuja--ok">
-            <i class="fa-solid fa-check" aria-hidden="true"></i>
-            Evento creado e invitados notificados.
-          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
+  }
 
 </main>

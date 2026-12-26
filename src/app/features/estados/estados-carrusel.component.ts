@@ -9,6 +9,7 @@ import { PerfilService } from '../../core/services/perfil.service';
 import { SidePanelService } from '../../core/services/side-panel.service';
 import { NotasPersonasService } from '../../core/services/notas-personas.service';
 import { DisenoService } from '../../core/services/diseno.service';
+import { FUNCIONES } from '../../core/config/funciones';
 
 @Component({
   selector: 'app-estados-carrusel',
@@ -26,6 +27,9 @@ export class EstadosCarruselComponent implements OnInit, OnDestroy {
   private notas = inject(NotasPersonasService);
   private diseno = inject(DisenoService);
   private svc = inject(SidePanelService);
+
+  /** Con las historias en pausa, esta fila queda para las notas y para abrir chats. */
+  readonly conHistorias = FUNCIONES.historias;
 
   readonly recarga = input<number>(0);
   readonly soloTextoYAudio = input(false);
@@ -51,7 +55,7 @@ export class EstadosCarruselComponent implements OnInit, OnDestroy {
   readonly abrirVisor = output<GrupoEstados>();
 
   readonly grupos = signal<GrupoEstados[]>([]);
-  readonly cargando = signal(true);
+  readonly cargando = signal(FUNCIONES.historias);
   readonly avatarRoto = signal(false);
 
   /** Cuando llega, se pintan estas personas aunque no tengan historia. */
@@ -151,9 +155,9 @@ export class EstadosCarruselComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.cargar();
     this.perfiles.cargarMiAvatar();
-    // El perfil propio trae la nota; se lee de miPerfil para no pisar un perfil ajeno abierto.
+    // El perfil propio trae la nota; se carga aparte para no pisar un perfil ajeno abierto.
     if (!this.perfilSvc.miPerfil()) {
-      this.perfilSvc.cargarPerfil().subscribe({ error: () => undefined });
+      this.perfilSvc.cargarMiPerfil().subscribe({ error: () => undefined });
     }
   }
 
@@ -164,6 +168,8 @@ export class EstadosCarruselComponent implements OnInit, OnDestroy {
   }
 
   cargar(): void {
+    if (!this.conHistorias) return;
+
     this.estados.bandeja().subscribe({
       next: (grupos) => {
         const lista = grupos ?? [];
@@ -230,6 +236,12 @@ export class EstadosCarruselComponent implements OnInit, OnDestroy {
   }
 
   ver(grupo: GrupoEstados): void {
+    // Sin historia que mostrar, el avatar abre el chat: es lo que dice su etiqueta.
+    if (!grupo.estados.length) {
+      this.chatear(grupo);
+      return;
+    }
+
     this.abrirVisor.emit(grupo);
   }
 

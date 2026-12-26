@@ -10,6 +10,7 @@ import { irAElemento } from '../../core/utils/deep-link.util';
 import { CrearPostComponent } from '../perfil/components/crear-post/crear-post.component';
 import { PostCardComponent } from '../perfil/components/post-card/post-card.component';
 import { EstadosComponent } from '../estados/estados.component';
+import { FUNCIONES } from '../../core/config/funciones';
 
 @Component({
   selector: 'app-feed',
@@ -24,6 +25,7 @@ import { EstadosComponent } from '../estados/estados.component';
   styleUrls: ['./feed.component.scss']
 })
 export class FeedComponent implements OnInit {
+  readonly funciones = FUNCIONES;
   private perfilService = inject(PerfilService);
   private authService = inject(AuthService);
   private destroyRef = inject(DestroyRef);

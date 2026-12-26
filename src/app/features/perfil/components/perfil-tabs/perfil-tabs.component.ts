@@ -1,6 +1,14 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TabId } from '../../../../core/models/perfil.model';
+import { FUNCIONES } from '../../../../core/config/funciones';
+
+interface Pestana {
+  id: TabId;
+  label: string;
+  icon: string;
+  soloPc?: boolean;
+}
 
 @Component({
   selector: 'app-perfil-tabs',
@@ -14,15 +22,15 @@ export class PerfilTabsComponent {
   @Input() mostrarEmpresa = false;
   @Output() tabChanged = new EventEmitter<TabId>();
 
-  tabs: { id: TabId; label: string; icon: string; soloPc?: boolean }[] = [
+  tabs: Pestana[] = ([
     { id: 'publicaciones', label: 'Publicaciones', icon: 'fa-newspaper' },
     { id: 'informacion',   label: 'Información',   icon: 'fa-circle-info' },
     { id: 'fotos',         label: 'Fotos',         icon: 'fa-images' },
     { id: 'amigos',        label: 'Contactos',     icon: 'fa-users', soloPc: true },
     { id: 'enlaces',       label: 'Enlaces',       icon: 'fa-link' }
-  ];
+  ] as Pestana[]).filter((tab) => FUNCIONES.publicaciones || tab.id !== 'publicaciones');
 
-  get listaTabs(): { id: TabId; label: string; icon: string; soloPc?: boolean }[] {
+  get listaTabs(): Pestana[] {
     return this.mostrarEmpresa
       ? [...this.tabs, { id: 'empresa', label: 'Mi empresa', icon: 'fa-building' }]
       : this.tabs;

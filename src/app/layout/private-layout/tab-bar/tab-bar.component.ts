@@ -9,6 +9,7 @@ import { ConfirmationModalService } from '../../../core/services/confirmation-mo
 import { PrivacidadService } from '../../../core/services/privacidad.service';
 import { PRESENCIAS, Presencia } from '../../../core/models/privacidad.model';
 import { ToastService } from '../../../core/services/toast.service';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 interface Destino {
   label: string;
@@ -26,6 +27,7 @@ interface Destino {
   styleUrls: ['./tab-bar.component.scss'],
 })
 export class TabBarComponent implements OnInit {
+  readonly funciones = FUNCIONES;
   private router = inject(Router);
   private auth = inject(AuthService);
   private perfiles = inject(UserProfileService);
@@ -51,7 +53,8 @@ export class TabBarComponent implements OnInit {
         { label: 'Diseño (armar secciones)', icon: 'fa-solid fa-pen-ruler', ruta: '/app/empresa/lienzo' },
         { label: 'Mis diseños (componentes)', icon: 'fa-solid fa-folder-open', ruta: '/app/empresa/disenos' },
         { label: 'Panel de la empresa', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel' },
-        { label: 'Vacantes', icon: 'fa-solid fa-briefcase', ruta: '/app/empresa/empleo' },
+        { label: 'Punto de venta', icon: 'fa-solid fa-cash-register', ruta: '/app/empresa/pos' },
+        ...(FUNCIONES.empleo ? [{ label: 'Vacantes', icon: 'fa-solid fa-briefcase', ruta: '/app/empresa/empleo' }] : []),
         { label: 'Equipo de la empresa', icon: 'fa-solid fa-users', ruta: '/app/empresa/ajustes?tab=equipo' },
         { label: 'Ajustes de la empresa', icon: 'fa-solid fa-gear', ruta: '/app/empresa/ajustes' },
         ...(actual
@@ -62,9 +65,10 @@ export class TabBarComponent implements OnInit {
     }
 
     return [
-      { label: 'Mi panel', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel' },
+      // Mi panel y Mi tarjeta van en la barra cuando el muro y el empleo están ocultos.
+      ...(FUNCIONES.publicaciones ? [{ label: 'Mi panel', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel' }] : []),
+      ...(FUNCIONES.empleo ? [{ label: 'Mi tarjeta', icon: 'fa-solid fa-id-card', ruta: '/app/portafolio' }] : []),
       { label: 'Mapa de conexiones', icon: 'fa-solid fa-map-location-dot', ruta: '/app/ubicacion' },
-      { label: 'Portafolio', icon: 'fa-solid fa-briefcase', ruta: '/app/portafolio' },
       { label: 'Proyectos', icon: 'fa-solid fa-diagram-project', ruta: '/app/proyectos' },
       { label: 'Mis enlaces', icon: 'fa-solid fa-link', ruta: '/app/hub' },
       { label: 'Hoja de vida', icon: 'fa-solid fa-file-lines', ruta: '/app/informacion-personal' },
@@ -92,7 +96,8 @@ export class TabBarComponent implements OnInit {
 
   ir(ruta: string): void {
     this.cerrarHoja();
-    this.router.navigate([ruta]);
+    // Por URL, porque algunas llevan parámetros (?tab=equipo).
+    void this.router.navigateByUrl(ruta);
   }
 
   ngOnInit(): void {

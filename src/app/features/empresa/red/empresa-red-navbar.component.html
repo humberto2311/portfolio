@@ -108,7 +108,7 @@
       <span>Tarjetas</span>
     </a>
 
-    @if (haySesion && soyMiembro) {
+    @if (funciones.empleo && haySesion && soyMiembro) {
       <a class="red-nav__boton" [routerLink]="urlEmpleo" (click)="cerraPanel()" title="Bolsa de empleo de la empresa">
         <i class="fa-solid fa-briefcase"></i>
         <span>Bolsa de empleo</span>
@@ -123,10 +123,12 @@
     }
 
     @if (haySesion) {
-      <button type="button" class="red-nav__boton red-nav__boton--publicar" (click)="abrirPropuesta()">
-        <i class="fa-solid fa-pen"></i>
-        <span>Publicar aquí</span>
-      </button>
+      @if (funciones.publicaciones) {
+        <button type="button" class="red-nav__boton red-nav__boton--publicar" (click)="abrirPropuesta()">
+          <i class="fa-solid fa-pen"></i>
+          <span>Publicar aquí</span>
+        </button>
+      }
 
       <button
         type="button"
@@ -187,9 +189,9 @@
       <ul>
         <li class="red-nav__enlace" [class.red-nav__enlace--activo]="!espacioActivo">
           <a [routerLink]="urlPerfil" (click)="cerraPanel()">
-            <i class="fa-solid fa-newspaper"></i>
+            <i class="fa-solid" [class.fa-newspaper]="funciones.publicaciones" [class.fa-building]="!funciones.publicaciones"></i>
             <span>Perfil en la red</span>
-            <small>Publicaciones y miembros</small>
+            <small>{{ funciones.publicaciones ? 'Publicaciones y miembros' : 'Miembros e información' }}</small>
           </a>
         </li>
         @for (espacio of espacios; track espacio.slug) {
@@ -231,7 +233,7 @@
         </button>
         <button type="button" class="cuenta__fila" (click)="irAlFeed()">
           <i class="fa-solid fa-house"></i>
-          <span>Ir al inicio de la red</span>
+          <span>{{ funciones.publicaciones ? 'Ir al inicio de la red' : 'Ir a mi panel' }}</span>
         </button>
       </div>
 
@@ -250,26 +252,32 @@
             <i class="fa-solid fa-building"></i>
             <span>Panel de mi empresa</span>
           </button>
-          <a class="cuenta__fila" [routerLink]="urlEmpleo" (click)="cerraPanel()">
-            <i class="fa-solid fa-briefcase"></i>
-            <span>Bolsa de empleo</span>
-          </a>
+          @if (funciones.empleo) {
+            <a class="cuenta__fila" [routerLink]="urlEmpleo" (click)="cerraPanel()">
+              <i class="fa-solid fa-briefcase"></i>
+              <span>Bolsa de empleo</span>
+            </a>
+          }
         }
       </div>
 
-      <div class="cuenta__bloque">
-        <p class="cuenta__rotulo">En esta empresa</p>
-        <button type="button" class="cuenta__fila" (click)="abrirPropuesta()">
-          <i class="fa-solid fa-pen"></i>
-          <span>Publicar en su muro</span>
-        </button>
-        @if (urlEspacio) {
-          <a class="cuenta__fila" [routerLink]="urlEspacio" (click)="cerraPanel()">
-            <i class="fa-solid fa-globe"></i>
-            <span>Ver su landing</span>
-          </a>
-        }
-      </div>
+      @if (funciones.publicaciones || urlEspacio) {
+        <div class="cuenta__bloque">
+          <p class="cuenta__rotulo">En esta empresa</p>
+          @if (funciones.publicaciones) {
+            <button type="button" class="cuenta__fila" (click)="abrirPropuesta()">
+              <i class="fa-solid fa-pen"></i>
+              <span>Publicar en su muro</span>
+            </button>
+          }
+          @if (urlEspacio) {
+            <a class="cuenta__fila" [routerLink]="urlEspacio" (click)="cerraPanel()">
+              <i class="fa-solid fa-globe"></i>
+              <span>Ver su landing</span>
+            </a>
+          }
+        </div>
+      }
     </div>
   }
 

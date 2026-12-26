@@ -34,6 +34,11 @@ export class UserPhotoService {
     return this.http.get<FotoPerfil>(`${this.API_URL}/id/${photoId}`);
   }
 
+  /** Agrega una foto a mi galería sin crear una publicación. `url` es un data URL png, jpeg o webp. */
+  subir(url: string): Observable<FotoPerfil> {
+    return this.http.post<FotoPerfil>(`${this.API_URL}/me`, { url });
+  }
+
   borrar(photoId: number): Observable<void> {
     return this.http.delete<void>(`${this.API_URL}/${photoId}`);
   }

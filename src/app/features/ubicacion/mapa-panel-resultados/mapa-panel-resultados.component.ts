@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 export type PestanaMapa = 'locales' | 'historial' | 'empleo';
 
@@ -147,9 +148,10 @@ export class MapaPanelResultadosComponent {
   @Output() limpiar = new EventEmitter<void>();
   @Output() cerrar = new EventEmitter<void>();
 
-  readonly pestanas: { valor: PestanaMapa; etiqueta: string; icono: string }[] = [
+  readonly pestanas = ([
     { valor: 'locales', etiqueta: 'Locales', icono: 'fa-store' },
     { valor: 'historial', etiqueta: 'Historial', icono: 'fa-clock-rotate-left' },
     { valor: 'empleo', etiqueta: 'Empleo', icono: 'fa-briefcase' },
-  ];
+  ] as { valor: PestanaMapa; etiqueta: string; icono: string }[])
+    .filter((p) => FUNCIONES.empleo || p.valor !== 'empleo');
 }

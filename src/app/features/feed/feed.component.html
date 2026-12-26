@@ -5,7 +5,9 @@
       <span>Cargando feed...</span>
     </div>
   } @else {
-    <app-estados />
+    @if (funciones.historias) {
+      <app-estados />
+    }
 
     <app-crear-post />
 

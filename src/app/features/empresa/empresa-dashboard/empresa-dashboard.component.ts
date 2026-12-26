@@ -14,6 +14,7 @@ import { EmpresaService } from '../../../core/services/empresa.service';
 import { DisenoService } from '../../../core/services/diseno.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { EmpleoService } from '../../../core/services/empleo.service';
+import { FUNCIONES } from '../../../core/config/funciones';
 import {
   Empresa,
   MiembroEmpresa,
@@ -43,6 +44,7 @@ export class EmpresaDashboardComponent implements OnInit, OnDestroy {
   private auth = inject(AuthService);
   private diseno = inject(DisenoService);
   private empleo = inject(EmpleoService);
+  readonly funciones = FUNCIONES;
   private router = inject(Router);
   private toast = inject(ToastService);
   private host = inject(ElementRef);
@@ -257,9 +259,11 @@ export class EmpresaDashboardComponent implements OnInit, OnDestroy {
     this.cargando.set(true);
     this.error.set(null);
     this.vacantesActivas.set(0);
-    this.empleo.contador('empresa', id).subscribe((r) => {
-      this.vacantesActivas.set(Number(r?.total) || 0);
-    });
+    if (FUNCIONES.empleo) {
+      this.empleo.contador('empresa', id).subscribe((r) => {
+        this.vacantesActivas.set(Number(r?.total) || 0);
+      });
+    }
 
     this.empresa.cargarPanel(id).subscribe((panel) => {
       this.cargando.set(false);

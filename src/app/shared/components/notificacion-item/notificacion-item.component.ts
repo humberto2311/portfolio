@@ -9,6 +9,7 @@ import { ConnectionService } from '../../../core/services/connection.service';
 import { EstadosService } from '../../../core/services/estados.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { FUNCIONES } from '../../../core/config/funciones';
 import { NotificacionRecursoModalComponent } from '../notificacion-recurso-modal/notificacion-recurso-modal.component';
 import { resolverRecursoNotificacion } from '../notificacion-recurso-modal/notificacion-recurso.util';
 import { EstadosVisorComponent } from '../../../features/estados/estados-visor.component';
@@ -361,7 +362,7 @@ export class NotificacionItemComponent implements OnInit {
 
   private cargarEstadoActor(): void {
     const actorId = this.notificacion.actorId;
-    if (!actorId || this.esResumen) return;
+    if (!FUNCIONES.historias || !actorId || this.esResumen) return;
     this.estadosSvc.deUsuario(String(actorId))
       .pipe(catchError(() => of(null)))
       .subscribe((grupo) => this.grupoEstado.set(grupo && grupo.estados?.length ? grupo : null));

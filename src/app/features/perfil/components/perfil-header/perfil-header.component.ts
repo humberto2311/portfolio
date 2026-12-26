@@ -16,6 +16,7 @@ import { SpotifyWidgetComponent } from '../../../../shared/components/spotify-wi
 import { EstadosService } from '../../../../core/services/estados.service';
 import { EstadosVisorComponent } from '../../../estados/estados-visor.component';
 import { GrupoEstados } from '../../../../core/models/estado.model';
+import { FUNCIONES } from '../../../../core/config/funciones';
 import { AudienciaService } from '../../../../core/services/audiencia.service';
 import { NotasUsuarioComponent } from '../../../../shared/components/notas-usuario/notas-usuario.component';
 
@@ -43,6 +44,7 @@ export class PerfilHeaderComponent implements OnChanges {
   @Output() accionMensaje = new EventEmitter<void>();
 
   private readonly estadosSvc = inject(EstadosService);
+  readonly funciones = FUNCIONES;
   private readonly audienciaSvc = inject(AudienciaService);
   private readonly toasts = inject(ToastService);
 
@@ -167,6 +169,8 @@ export class PerfilHeaderComponent implements OnChanges {
   }
 
   cargarEstado(): void {
+    if (!FUNCIONES.historias) return;
+
     this.estadosSvc.deUsuario(String(this.perfil.id)).subscribe({
       next: (grupo) => this.estadosDelPerfil.set(grupo),
       error: () => this.estadosDelPerfil.set(null),

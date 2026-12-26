@@ -19,6 +19,7 @@ import { MetricaModalComponent } from '../metrica-modal/metrica-modal.component'
 import { ToquesOrigenComponent } from '../toques-origen/toques-origen.component';
 import { ToquesUbicacionComponent } from '../toques-ubicacion/toques-ubicacion.component';
 import { EmbudoTarjetaComponent } from '../embudo-tarjeta/embudo-tarjeta.component';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 @Component({
   selector: 'app-panel-estadisticas',
@@ -40,6 +41,8 @@ import { EmbudoTarjetaComponent } from '../embudo-tarjeta/embudo-tarjeta.compone
   styleUrl: './panel-estadisticas.component.scss'
 })
 export class PanelEstadisticasComponent implements OnInit {
+
+  readonly funciones = FUNCIONES;
 
   private estadisticasSvc = inject(EstadisticasService);
   private empresasSvc = inject(EmpresaService);
@@ -63,6 +66,11 @@ export class PanelEstadisticasComponent implements OnInit {
   readonly puedeEmpresa = computed(() => this.empresas().length > 0);
   readonly empresaActiva = computed(() => this.empresasSvc.empresaActual() ?? this.empresas()[0] ?? null);
   readonly empresaId = computed(() => this.ambito() === 'empresa' ? (this.empresaActiva()?.id ?? null) : null);
+
+  /** "Vacantes activas" solo sale con el empleo encendido. */
+  readonly metricas = computed<MetricaEstadistica[]>(() =>
+    (this.panel()?.metricas ?? []).filter((m) => FUNCIONES.empleo || m.clave !== 'vacantes')
+  );
 
   readonly filasTop = computed<FilaTopEstadistica[]>(() => {
     const datos = this.panel();

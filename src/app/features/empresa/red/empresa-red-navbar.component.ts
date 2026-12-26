@@ -10,6 +10,7 @@ import { UserDirectoryService } from '../../../core/services/user-directory.serv
 import { SidePanelService } from '../../../core/services/side-panel.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { BusquedaRedService, ResultadoRed } from '../../../core/services/busqueda-red.service';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 type PanelAbierto = 'miembros' | 'espacios' | 'cuenta' | 'proponer' | null;
 
@@ -21,6 +22,8 @@ type PanelAbierto = 'miembros' | 'espacios' | 'cuenta' | 'proponer' | null;
   styleUrls: ['./empresa-red-navbar.component.scss'],
 })
 export class EmpresaRedNavbarComponent implements OnInit {
+  readonly funciones = FUNCIONES;
+
   @Input({ required: true }) empresa!: Empresa;
   @Input() equipo: MiembroEmpresa[] = [];
   @Input() espacios: { nombre: string; slug: string }[] = [];

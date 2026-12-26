@@ -35,7 +35,9 @@
 
   <app-tab-bar />
   <app-side-panel />
-  <app-llamada />
+  @if (funciones.llamadas) {
+    <app-llamada />
+  }
   <!-- Después del panel: la pastilla/burbuja de Mensajes va siempre por encima. -->
   <app-mensajes-pastilla />
   <!-- Importar hoja de vida: modal centrado, fuera del panel de Mensajes. -->

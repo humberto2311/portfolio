@@ -2,13 +2,13 @@
   <div class="fotos-tab__header">
     <div class="fotos-tab__title-wrap">
       <h2 class="fotos-tab__title"><i class="fa-solid fa-images"></i> Galería</h2>
-      <span class="fotos-tab__count">{{ fotos().length + postsConMedia().length }}</span>
+      <span class="fotos-tab__count">{{ galeria().length + postsConMedia().length }}</span>
     </div>
 
     @if (esMiPerfil) {
       <button type="button" class="btn-subir" [disabled]="subiendo()" (click)="elegirArchivo()">
         <i class="fa-solid" [class.fa-plus]="!subiendo()" [class.fa-spinner]="subiendo()" [class.fa-spin]="subiendo()"></i>
-        {{ subiendo() ? 'Publicando…' : 'Subir foto' }}
+        {{ !subiendo() ? 'Subir foto' : funciones.publicaciones ? 'Publicando…' : 'Subiendo…' }}
       </button>
     }
   </div>
@@ -17,17 +17,19 @@
     <p class="fotos-tab__estado">Cargando fotos…</p>
   }
 
-  @if (fotos().length > 0) {
+  @if (galeria().length > 0) {
     <h3 class="seccion">Fotos del perfil</h3>
     <div class="grid">
-      @for (f of fotos(); track f.id) {
+      @for (f of galeria(); track f.id) {
         <figure class="foto" [attr.id]="'foto-' + f.id" [attr.data-foto-id]="f.id" (click)="ampliar(f)">
           <img [src]="f.url" alt="Foto del perfil" loading="lazy" />
 
-          <figcaption class="foto__pie">
-            <span><i class="fa-solid fa-thumbs-up"></i> {{ f.likesCount ?? 0 }}</span>
-            <span><i class="fa-regular fa-comment"></i> {{ f.commentsCount ?? 0 }}</span>
-          </figcaption>
+          @if (f.id > 0) {
+            <figcaption class="foto__pie">
+              <span><i class="fa-solid fa-thumbs-up"></i> {{ f.likesCount ?? 0 }}</span>
+              <span><i class="fa-regular fa-comment"></i> {{ f.commentsCount ?? 0 }}</span>
+            </figcaption>
+          }
 
           @if (esMiPerfil) {
             <div class="more-options-container" (click)="$event.stopPropagation()">
@@ -49,9 +51,11 @@
                   <button type="button" (click)="descargar(f)">
                     <i class="fa-solid fa-download"></i> Descargar
                   </button>
-                  <button type="button" class="btn-delete" (click)="eliminar(f)">
-                    <i class="fa-solid fa-trash"></i> Eliminar foto
-                  </button>
+                  @if (puedeEliminar(f)) {
+                    <button type="button" class="btn-delete" (click)="eliminar(f)">
+                      <i class="fa-solid fa-trash"></i> Eliminar foto
+                    </button>
+                  }
                 </div>
               }
             </div>
@@ -68,9 +72,13 @@
         <app-post-card [post]="p" />
       }
     </div>
-  } @else if (!cargando()) {
+  } @else if (!cargando() && funciones.publicaciones) {
     <p class="fotos-tab__estado">
       Aquí aparecen las fotos y videos que publiques y las que pongas en tu perfil.
+    </p>
+  } @else if (!cargando() && galeria().length === 0) {
+    <p class="fotos-tab__estado">
+      {{ esMiPerfil ? 'Aquí aparecen las fotos que subas a tu perfil.' : 'Todavía no hay fotos.' }}
     </p>
   }
 </div>
@@ -78,7 +86,7 @@
 @if (ampliada(); as foto) {
   <app-photo-viewer
     [foto]="foto"
-    [galeria]="fotos()"
+    [galeria]="galeria()"
     [esMiPerfil]="esMiPerfil"
     (cerrado)="cerrar()"
     (fotoCambiada)="ampliada.set($event)"

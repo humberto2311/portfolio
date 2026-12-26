@@ -4,6 +4,7 @@ import { LogoComponent } from '../logo/logo.component';
 import { ModalService } from '../../../core/services/modal.service';
 import { TemaService } from '../../../core/services/tema.service';
 import { FondoParticulasComponent } from '../fondo-particulas/fondo-particulas.component';
+import { FUNCIONES } from '../../../core/config/funciones';
 
 export interface DeveloperProfile {
   name: string;
@@ -20,6 +21,7 @@ export interface DeveloperProfile {
   styleUrl: './nfc-profile.component.scss'
 })
 export class NfcProfileComponent {
+  readonly funciones = FUNCIONES;
   private modalSvc = inject(ModalService);
   readonly tema = inject(TemaService);
 

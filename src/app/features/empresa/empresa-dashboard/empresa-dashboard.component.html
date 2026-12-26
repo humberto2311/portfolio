@@ -111,9 +111,11 @@
             <i class="fa-solid fa-globe"></i> Mi espacio
           </a>
 
-          <a class="btn-ghost" routerLink="/app/empresa/empleo">
-            <i class="fa-solid fa-briefcase"></i> Bolsa de empleo
-          </a>
+          @if (funciones.empleo) {
+            <a class="btn-ghost" routerLink="/app/empresa/empleo">
+              <i class="fa-solid fa-briefcase"></i> Bolsa de empleo
+            </a>
+          }
 
           @if (autorizadoDiseno) {
             <a class="btn-ghost" routerLink="/app/empresa/lienzo">
@@ -176,13 +178,15 @@
         </div>
       </article>
 
-      <a class="metrica metrica--enlace" routerLink="/app/empresa/empleo">
-        <span class="metrica__icono"><i class="fa-solid fa-briefcase"></i></span>
-        <div>
-          <strong>{{ vacantesActivas() }}</strong>
-          <span>vacantes activas</span>
-        </div>
-      </a>
+      @if (funciones.empleo) {
+        <a class="metrica metrica--enlace" routerLink="/app/empresa/empleo">
+          <span class="metrica__icono"><i class="fa-solid fa-briefcase"></i></span>
+          <div>
+            <strong>{{ vacantesActivas() }}</strong>
+            <span>vacantes activas</span>
+          </div>
+        </a>
+      }
     </section>
 
     <div class="rejilla">

@@ -73,6 +73,7 @@
             class="rail__item"
             [attr.data-tip]="item.label"
             [routerLink]="item.ruta"
+            [queryParams]="item.parametros"
             routerLinkActive="activo"
             [routerLinkActiveOptions]="{ exact: !!item.exacto }">
             <i class="rail__icon" [class]="item.icon" aria-hidden="true"></i>
@@ -98,13 +99,15 @@
     }
   </ul>
 
-  @if (!empresa.enModoEmpresa()) {
+  @if (funciones.spotify && !empresa.enModoEmpresa()) {
     <div class="rail__spotify" [class.rail__spotify--oculto]="rail.colapsado()">
       <app-spotify-widget [isOwner]="true" />
     </div>
   }
 
-  <app-youtube-widget />
+  @if (funciones.youtube) {
+    <app-youtube-widget />
+  }
 
   <div class="rail__empuje"></div>
 

@@ -10,6 +10,7 @@ import { EmpresaService } from '../../../core/services/empresa.service';
 import { TourService } from '../../../core/services/tour.service';
 import { ConfirmationModalService } from '../../../core/services/confirmation-modal.service';
 import { Empresa } from '../../../core/models/empresa.model';
+import { FUNCIONES } from '../../../core/config/funciones';
 import { LogoComponent } from '../../../shared/components/logo/logo.component';
 import { SpotifyWidgetComponent } from '../../../shared/components/spotify-widget/spotify-widget.component';
 import { YouTubeWidgetComponent } from '../../../shared/components/youtube-widget/youtube-widget.component';
@@ -19,11 +20,12 @@ interface RailItem {
   label: string;
   icon: string;
   ruta?: string;
+  parametros?: Record<string, string>;
   exacto?: boolean;
   accion?: 'mensajes' | 'salir' | 'ajustes' | 'grupo' | 'guia';
   nota?: string;
-  /** 'cv' = Hoja de vida + Portafolio + Enlaces; 'equipo' = Enlaces + Tarjetas del equipo. */
-  grupo?: 'cv' | 'equipo';
+  /** 'equipo' = Enlaces + Tarjetas del equipo. */
+  grupo?: 'equipo';
   /** Entradas desplegables dentro de una fila del riel (el panel). */
   hijos?: RailItem[];
 }
@@ -33,17 +35,21 @@ interface RailItem {
  * Se entra al perfil desde la tarjeta del pie del riel o desde el menú "Más".
  */
 const NAVEGACION_PERSONAL: RailItem[] = [
-  { label: 'Inicio', icon: 'fa-solid fa-house', ruta: '/app', exacto: true },
+  FUNCIONES.publicaciones
+    ? { label: 'Inicio', icon: 'fa-solid fa-house', ruta: '/app', exacto: true }
+    : { label: 'Mi panel', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel' },
+  { label: 'Mi tarjeta', icon: 'fa-solid fa-id-card', ruta: '/app/portafolio' },
+  { label: 'Mis enlaces', icon: 'fa-solid fa-link', ruta: '/app/hub' },
   { label: 'Mapa de conexiones', icon: 'fa-solid fa-map-location-dot', ruta: '/app/ubicacion' },
-  { label: 'Portafolio', icon: 'fa-solid fa-briefcase', accion: 'grupo', grupo: 'cv', nota: 'Tus trabajos y enlaces' },
   { label: 'Proyectos', icon: 'fa-solid fa-diagram-project', ruta: '/app/proyectos' },
 ];
 
 /** Lo que vive en "Más": nada de esto se pierde, solo se pliega. */
 const MENU_MAS: RailItem[] = [
-  { label: 'Mi panel', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel' },
+  // Sin el muro, Mi panel ya es la primera fila del riel.
+  ...(FUNCIONES.publicaciones ? [{ label: 'Mi panel', icon: 'fa-solid fa-chart-pie', ruta: '/app/panel' }] : []),
   { label: 'Hoja de vida', icon: 'fa-solid fa-file-lines', ruta: '/app/informacion-personal' },
-  { label: 'Buscar empleo', icon: 'fa-solid fa-briefcase', ruta: '/app/empleo' },
+  ...(FUNCIONES.empleo ? [{ label: 'Buscar empleo', icon: 'fa-solid fa-briefcase', ruta: '/app/empleo' }] : []),
   { label: 'Emitir por NFC', icon: 'fa-solid fa-tower-broadcast', ruta: '/app/emisora' },
   { label: '¿Cómo funciona la app?', icon: 'fa-solid fa-circle-question', accion: 'guia' },
 ];
@@ -63,18 +69,16 @@ const NAVEGACION_EMPRESA: RailItem[] = [
     ruta: '/app/panel',
     hijos: [],
   },
-  { label: 'Vacantes de la empresa', icon: 'fa-solid fa-briefcase', ruta: '/app/empresa/empleo', nota: 'Publicar y gestionar' },
+  ...(FUNCIONES.empleo
+    ? [{ label: 'Vacantes de la empresa', icon: 'fa-solid fa-briefcase', ruta: '/app/empresa/empleo', nota: 'Publicar y gestionar' }]
+    : []),
   { label: 'Punto de venta', icon: 'fa-solid fa-cash-register', ruta: '/app/empresa/pos', nota: 'Ventas y catálogo' },
-  { label: 'Equipo', icon: 'fa-solid fa-users', ruta: '/app/empresa/ajustes?tab=equipo' },
+  { label: 'Equipo', icon: 'fa-solid fa-users', ruta: '/app/empresa/ajustes', parametros: { tab: 'equipo' } },
   { label: 'Enlaces', icon: 'fa-solid fa-link', accion: 'grupo', grupo: 'equipo', nota: 'Enlaces y tarjetas del equipo' },
 ];
 
 /** Hijos del desplegable de cada grupo. */
-const GRUPOS: Record<'cv' | 'equipo', RailItem[]> = {
-  cv: [
-    { label: 'Portafolio', icon: 'fa-solid fa-briefcase', ruta: '/app/portafolio', nota: 'Tus trabajos' },
-    { label: 'Mis enlaces', icon: 'fa-solid fa-link', ruta: '/app/hub', nota: 'Todo en un link' },
-  ],
+const GRUPOS: Record<'equipo', RailItem[]> = {
   equipo: [
     { label: 'Enlaces del equipo', icon: 'fa-solid fa-link', ruta: '/app/empresa/enlaces', nota: 'Links de cada uno' },
     { label: 'Tarjetas del equipo', icon: 'fa-solid fa-address-card', ruta: '/app/empresa/tarjetas', nota: 'vCards para compartir' },
@@ -89,6 +93,7 @@ const GRUPOS: Record<'cv' | 'equipo', RailItem[]> = {
   styleUrls: ['./side-nav.component.scss'],
 })
 export class SideNavComponent {
+  readonly funciones = FUNCIONES;
   private auth = inject(AuthService);
   private destruir = inject(DestroyRef);
   private perfiles = inject(UserProfileService);
@@ -121,15 +126,15 @@ export class SideNavComponent {
   }
 
   /**
-   * Las tres vistas del panel: tus estadísticas en la red social, las de la empresa
+   * Las tres vistas del panel: tus estadísticas personales, las de la empresa
    * y tu aporte dentro de la empresa. Cada una abre su propia gráfica.
    */
   readonly modosPanel: RailItem[] = [
     {
-      label: 'En la red social',
+      label: 'Personal',
       icon: 'fa-solid fa-user',
       ruta: '/app/panel',
-      nota: 'Tus estadísticas en la red social',
+      nota: 'Tus estadísticas personales',
     },
     {
       label: 'De la empresa',
@@ -146,17 +151,11 @@ export class SideNavComponent {
   ];
 
   get navegacion(): RailItem[] {
-    const base = this.empresa.enModoEmpresa() ? NAVEGACION_EMPRESA : NAVEGACION_PERSONAL;
+    if (!this.empresa.enModoEmpresa()) return NAVEGACION_PERSONAL;
 
-    // El panel siempre lleva sus tres vistas colgando.
-    return base.map((item) =>
-      item.ruta === '/app/panel'
-        ? {
-            ...item,
-            label: this.empresa.enModoEmpresa() ? 'Panel de la empresa' : 'Mi panel',
-            hijos: this.modosPanel,
-          }
-        : item
+    // En modo empresa el panel lleva sus tres vistas colgando.
+    return NAVEGACION_EMPRESA.map((item) =>
+      item.ruta === '/app/panel' ? { ...item, hijos: this.modosPanel } : item
     );
   }
 
@@ -262,13 +261,13 @@ export class SideNavComponent {
     this.masAbierto.set(false);
   }
 
-  /** Grupo desplegado en la barra lateral ('cv' o 'equipo'). */
-  readonly grupoAbierto = signal<'cv' | 'equipo' | null>(null);
+  /** Grupo desplegado en la barra lateral. */
+  readonly grupoAbierto = signal<'equipo' | null>(null);
 
   /** Altura donde arranca el desplegable del grupo en miniatura (pegado a su fila). */
   readonly altoSubmenu = signal(0);
 
-  hijos(grupo: 'cv' | 'equipo'): RailItem[] {
+  hijos(grupo: 'equipo'): RailItem[] {
     return GRUPOS[grupo];
   }
 
@@ -277,7 +276,7 @@ export class SideNavComponent {
     this.grupoAbierto.set(null);
   }
 
-  alternarGrupo(grupo: 'cv' | 'equipo', fila?: EventTarget | null): void {
+  alternarGrupo(grupo: 'equipo', fila?: EventTarget | null): void {
     const abrir = this.grupoAbierto() !== grupo;
     this.grupoAbierto.set(abrir ? grupo : null);
     this.espaciosAbiertos.set(false);

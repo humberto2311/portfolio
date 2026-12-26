@@ -2,7 +2,11 @@
   <header class="pagina-head">
     <div>
       <h1>Notificaciones</h1>
-      <p>Tu actividad general: reacciones, comentarios, seguidores, proyectos y seguridad.</p>
+      <p>
+        {{ funciones.publicaciones
+          ? 'Tu actividad general: reacciones, comentarios, seguidores, proyectos y seguridad.'
+          : 'Tu actividad general: toques, seguidores, proyectos y seguridad.' }}
+      </p>
     </div>
     @if (svc.noLeidas() > 0) {
       <button type="button" class="btn-secundario" (click)="marcarTodas()">
@@ -47,8 +51,12 @@
         <div class="aviso-chat">
           <i class="fa-solid fa-comments" aria-hidden="true"></i>
           <div>
-            <strong>Mensajes y llamadas van aparte</strong>
-            <p>Los avisos de chat, zumbidos y llamadas perdidas viven en el panel de Mensajes.</p>
+            <strong>{{ funciones.llamadas ? 'Mensajes y llamadas van aparte' : 'Los mensajes van aparte' }}</strong>
+            <p>
+              {{ funciones.llamadas
+                ? 'Los avisos de chat, zumbidos y llamadas perdidas viven en el panel de Mensajes.'
+                : 'Los avisos de chat y zumbidos viven en el panel de Mensajes.' }}
+            </p>
           </div>
         </div>
       </aside>
@@ -142,7 +150,7 @@
             <span>En app</span>
             <span>Push</span>
           </div>
-          @for (c of categorias(); track c.categoria) {
+          @for (c of categoriasVisibles(); track c.categoria) {
             <div class="pref-fila">
               <span class="pref-cat">
                 <strong>{{ c.etiqueta }}</strong>

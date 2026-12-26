@@ -60,7 +60,9 @@ export class NotasUsuarioComponent implements OnInit {
     effect(() => {
       if (this.guardando()) return;
 
-      const valor = this.notaEntrada() ?? this.perfiles.perfil()?.nota ?? null;
+      // En Mensajes no hay un perfil abierto: la nota del dueño sale de su propio perfil.
+      const propia = this.propietario() ? this.perfiles.miPerfil()?.nota : null;
+      const valor = this.notaEntrada() ?? this.perfiles.perfil()?.nota ?? propia ?? null;
       this.nota.set(valor && valor.trim() ? valor : null);
     }, { allowSignalWrites: true });
 

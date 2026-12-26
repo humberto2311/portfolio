@@ -3,8 +3,8 @@
     type="button"
     class="chat-avisos__btn"
     [class.activo]="abierto()"
-    title="Avisos de chat y llamadas"
-    aria-label="Avisos de chat y llamadas"
+    [title]="titulo"
+    [attr.aria-label]="titulo"
     [attr.aria-expanded]="abierto()"
     (click)="toggle()">
     <i class="fa-solid fa-bell" aria-hidden="true"></i>
@@ -14,10 +14,10 @@
   </button>
 
   @if (abierto()) {
-    <section class="chat-avisos__panel" role="dialog" aria-label="Avisos de chat y llamadas">
+    <section class="chat-avisos__panel" role="dialog" [attr.aria-label]="titulo">
       <header class="chat-avisos__head">
-        <h4>Avisos de chat y llamadas</h4>
-        <span class="chat-avisos__nota">Solo mensajes, zumbidos y llamadas</span>
+        <h4>{{ titulo }}</h4>
+        <span class="chat-avisos__nota">{{ nota }}</span>
       </header>
       <div class="chat-avisos__body">
         @if (chat().length === 0) {

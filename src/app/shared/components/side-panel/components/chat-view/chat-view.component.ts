@@ -27,6 +27,7 @@ import {
 import { ToastService } from '../../../../../core/services/toast.service';
 import { SalaYouTubeService } from '../../../../../core/services/sala-youtube.service';
 import { RespuestaComando } from '../../../../../core/models/comando.model';
+import { FUNCIONES } from '../../../../../core/config/funciones';
 import { environment } from '../../../../../../environments/environment';
 
 interface GrupoMensajes {
@@ -44,6 +45,7 @@ interface GrupoMensajes {
   styleUrls: ['./chat-view.component.scss'],
 })
 export class ChatViewComponent implements OnDestroy {
+  readonly funciones = FUNCIONES;
   svc = inject(SidePanelService);
   private chatService = inject(ChatService);
   private confirmationModal = inject(ConfirmationModalService);
@@ -642,7 +644,9 @@ export class ChatViewComponent implements OnDestroy {
     return estado === 'RECHAZADA' || estado === 'REPORTADA';
   }
 
+  /** Con los bots en pausa, "/algo" y "@algo" son mensajes normales. */
   get textoEsComando(): boolean {
+    if (!FUNCIONES.bots) return false;
     return this.message().trim().startsWith('/') || this.message().trim().startsWith('@');
   }
 
@@ -1030,7 +1034,7 @@ export class ChatViewComponent implements OnDestroy {
     const contact = this.svc.activeContact();
     if (!text || !contact || !this.puedeEscribir) return;
 
-    if (text.startsWith('/') || text.startsWith('@')) {
+    if (this.textoEsComando) {
       this.ejecutarComando(text);
       return;
     }
@@ -1179,6 +1183,8 @@ export class ChatViewComponent implements OnDestroy {
   ];
 
   sugerenciasComando(): { nombre: string; descripcion: string }[] {
+    if (!FUNCIONES.bots) return [];
+
     const escrito = this.message().trim();
     if (!escrito.includes(' ')) {
       const prefijo = escrito.toLowerCase();
@@ -1201,6 +1207,8 @@ export class ChatViewComponent implements OnDestroy {
   }
 
   private cargarCatalogo(): void {
+    if (!FUNCIONES.bots) return;
+
     this.comandos.getGuia().pipe(take(1)).subscribe({
       next: (catalogo) => this.sugerencias.set(catalogo.comandos),
       error: () => this.sugerencias.set([]),
@@ -1336,7 +1344,7 @@ export class ChatViewComponent implements OnDestroy {
   }
 
   private cargarComandos(contact: Contact): void {
-    if (!contact.conversationId) return;
+    if (!FUNCIONES.bots || !contact.conversationId) return;
 
     this.comandos.historial(contact.conversationId)
       .pipe(take(1))

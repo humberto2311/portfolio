@@ -1,7 +1,9 @@
 import { Component, HostListener, Input, OnChanges, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { finalize, of, switchMap } from 'rxjs';
+import { Observable, finalize, of, switchMap } from 'rxjs';
 import { PerfilService } from '../../../../core/services/perfil.service';
+import { PostService } from '../../../../core/services/post.service';
+import { imagenDePerfilComoDataUrl } from '../../../../core/utils/imagen.util';
 import { Publicacion } from '../../../../core/models/perfil.model';
 import { FotoPerfil, UserPhotoService } from '../../../../core/services/user-photo.service';
 import { UserProfileService } from '../../../../core/services/user-profile.service';
@@ -12,6 +14,12 @@ import { ArchivoService } from '../../../../core/services/archivo.service';
 import { ConfirmationModalService } from '../../../../core/services/confirmation-modal.service';
 import { PostCardComponent } from '../post-card/post-card.component';
 import { PhotoViewerComponent } from '../photo-viewer/photo-viewer.component';
+import { FUNCIONES } from '../../../../core/config/funciones';
+
+/** Foto que se subió como publicación. Solo se puede borrar desde aquí si no llevaba texto. */
+interface FotoDelMuro extends FotoPerfil {
+  publicacionId: string | null;
+}
 
 @Component({
   selector: 'app-tab-fotos',
@@ -24,8 +32,11 @@ export class TabFotosComponent implements OnChanges {
   @Input({ required: true }) userId!: string;
   @Input() esMiPerfil = false;
 
+  readonly funciones = FUNCIONES;
+
   private fotosSvc = inject(UserPhotoService);
   private perfilService = inject(PerfilService);
+  private posts = inject(PostService);
   private miPerfil = inject(UserProfileService);
   private resume = inject(ResumeService);
   private resumeSave = inject(ResumeSaveService);
@@ -44,8 +55,16 @@ export class TabFotosComponent implements OnChanges {
 
   /** Todo lo que se publica con imagen vive aquí, con sus likes y comentarios. */
   postsConMedia = computed<Publicacion[]>(() =>
-    this.publicaciones().filter(p => !!p.imagen)
+    FUNCIONES.publicaciones ? this.publicaciones().filter(p => !!p.imagen) : []
   );
+
+  /** Con el muro oculto, las fotos que ya se habían subido como publicación siguen en la galería. */
+  private readonly fotosDelMuro = signal<FotoDelMuro[]>([]);
+
+  readonly galeria = computed<FotoPerfil[]>(() => {
+    const yaEstan = new Set(this.fotos().map(f => f.url));
+    return [...this.fotos(), ...this.fotosDelMuro().filter(f => !yaEstan.has(f.url))];
+  });
 
   ngOnChanges(): void {
     this.cargar();
@@ -67,7 +86,34 @@ export class TabFotosComponent implements OnChanges {
       }
     });
 
-    this.perfilService.cargarPublicaciones(this.userId);
+    if (FUNCIONES.publicaciones) this.perfilService.cargarPublicaciones(this.userId);
+    else this.cargarFotosDelMuro(this.userId);
+  }
+
+  private cargarFotosDelMuro(userId: string): void {
+    this.fotosDelMuro.set([]);
+
+    this.posts.feed(userId).subscribe({
+      next: (pagina) => {
+        if (userId !== this.userId) return;
+
+        // Id negativo: el visor las abre sin "me gusta" ni comentarios, que son de la publicación.
+        this.fotosDelMuro.set(
+          pagina.content
+            .filter(p => !!p.imageUrl && String(p.author?.id) === String(userId))
+            .map((p, i) => ({ id: -(i + 1), url: p.imageUrl!, publicacionId: p.content?.trim() ? null : p.id }))
+        );
+      },
+      error: () => undefined,
+    });
+  }
+
+  puedeEliminar(foto: FotoPerfil): boolean {
+    return foto.id > 0 || !!this.publicacionDe(foto);
+  }
+
+  private publicacionDe(foto: FotoPerfil): string | null {
+    return this.fotosDelMuro().find(f => f.id === foto.id)?.publicacionId ?? null;
   }
 
   toggleMenu(foto: FotoPerfil, event: Event): void {
@@ -90,7 +136,10 @@ export class TabFotosComponent implements OnChanges {
     const confirmed = await this.confirmationModal.confirmDelete('esta foto');
     if (!confirmed) return;
 
-    this.fotosSvc.borrar(foto.id).subscribe({
+    const publicacion = this.publicacionDe(foto);
+    const borrado: Observable<void> = publicacion ? this.posts.delete(publicacion) : this.fotosSvc.borrar(foto.id);
+
+    borrado.subscribe({
       next: () => {
         this.alEliminar(foto.id);
         this.toast.show('Foto eliminada');
@@ -100,9 +149,10 @@ export class TabFotosComponent implements OnChanges {
   }
 
   alEliminar(photoId: number): void {
-    const borrada = this.fotos().find(f => f.id === photoId);
+    const borrada = this.galeria().find(f => f.id === photoId);
 
     this.fotos.update(list => list.filter(f => f.id !== photoId));
+    this.fotosDelMuro.update(list => list.filter(f => f.id !== photoId));
     this.cerrar();
     if (borrada) this.despegarDelPerfil(borrada);
   }
@@ -171,7 +221,7 @@ export class TabFotosComponent implements OnChanges {
     });
   }
 
-  /** La galería sube como publicación: así hereda like, comentarios y compartir. */
+  /** Con el muro, la foto sube como publicación (con sus likes y comentarios). Sin él, va directo a la galería. */
   elegirArchivo(): void {
     if (!this.esMiPerfil || this.subiendo()) return;
 
@@ -180,9 +230,32 @@ export class TabFotosComponent implements OnChanges {
     input.accept = 'image/*';
     input.onchange = () => {
       const archivo = input.files?.[0];
-      if (archivo) this.publicar(archivo);
+      if (!archivo) return;
+      if (FUNCIONES.publicaciones) this.publicar(archivo);
+      else void this.guardarEnGaleria(archivo);
     };
     input.click();
+  }
+
+  private async guardarEnGaleria(archivo: File): Promise<void> {
+    this.subiendo.set(true);
+
+    let url: string;
+    try {
+      url = await imagenDePerfilComoDataUrl(archivo, 'portada');
+    } catch {
+      this.subiendo.set(false);
+      this.toast.show('No se pudo leer el archivo');
+      return;
+    }
+
+    this.fotosSvc.subir(url).pipe(finalize(() => this.subiendo.set(false))).subscribe({
+      next: (foto) => {
+        this.fotos.update(list => [foto, ...list]);
+        this.toast.show('Foto agregada a tu galería');
+      },
+      error: () => this.toast.show('No se pudo subir la foto'),
+    });
   }
 
   private publicar(archivo: File): void {
